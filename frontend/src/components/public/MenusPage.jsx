@@ -1,95 +1,93 @@
-import { useState } from "react";
+import { usePublicLanguage } from "../../context/PublicLanguageContext";
 
-const MENU_ITEMS = [
+const FALLBACK_ITEMS = [
   {
     id: "m1",
     name: "Slow-Roasted Beef & Gravy",
-    category: "Mains",
-    description: "Tender cuts simmered in rich savory seasoning for buffet or plated service.",
+    description:
+      "Tender cuts simmered in rich savory seasoning for buffet or plated service.",
   },
   {
     id: "m2",
     name: "Crispy Herb Chicken",
-    category: "Mains",
-    description: "Golden-seared chicken portions seasoned with classic kitchen herbs.",
+    description:
+      "Golden-seared chicken portions seasoned with classic kitchen herbs.",
   },
   {
     id: "m3",
     name: "Pilau & Steamed Basmati",
-    category: "Accompaniments",
-    description: "Aromatic rice dishes prepared fresh to pair with meats, stews, and greens.",
+    description:
+      "Aromatic rice dishes prepared fresh to pair with meats, stews, and greens.",
   },
   {
     id: "m4",
     name: "Garden Kachumbari & Greens",
-    category: "Accompaniments",
-    description: "Crisp seasonal salads and fresh accompaniments to balance hearty plates.",
+    description:
+      "Crisp seasonal salads and fresh accompaniments to balance hearty plates.",
   },
   {
     id: "m5",
     name: "Tropical Juice & Spiced Tea",
-    category: "Beverages",
-    description: "Chilled fruit blends and hot tea/coffee service for guests and meetings.",
+    description:
+      "Chilled fruit blends and hot tea or coffee service for guests and meetings.",
   },
 ];
 
 export default function MenusPage({ onBookInquiry }) {
-  const [selectedCategory, setSelectedCategory] = useState("All");
-  const categories = ["All", "Mains", "Accompaniments", "Beverages"];
+  const { tp } = usePublicLanguage();
+  const translatedItems = tp("menusItems");
+  const visibleItems = Array.isArray(translatedItems)
+    ? translatedItems
+    : FALLBACK_ITEMS;
 
-  const visibleItems =
-    selectedCategory === "All"
-      ? MENU_ITEMS
-      : MENU_ITEMS.filter((item) => item.category === selectedCategory);
+  const heading = tp("menusTitle");
+  const subtitle = tp("menusSubtitle");
+  const buttonLabel = tp("menusIncludeBtn");
 
   return (
-    <div className="gk-page space-y-8 py-4">
-      <section className="gk-surface-card p-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <span className="gk-badge-red">Sample Spreads</span>
-          <h1 className="text-3xl md:text-4xl">Event Menus</h1>
-          <p className="text-sm max-w-2xl leading-relaxed">
-            Mix and match dishes for weddings, corporate sessions, and family events. Final menus are confirmed with your quote in KES.
-          </p>
-        </div>
+    <main
+      className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-8 sm:py-10"
+      style={{ backgroundColor: "var(--gk-surface)" }}
+    >
+      <div className="mx-auto max-w-7xl space-y-6">
+        <section className="min-w-0 max-w-full space-y-2 text-center">
+          <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+            {heading && heading !== "menusTitle" ? heading : "Event Menus"}
+          </h1>
+          {subtitle && subtitle !== "menusSubtitle" && (
+            <p className="mx-auto max-w-2xl text-sm leading-relaxed break-words">
+              {subtitle}
+            </p>
+          )}
+        </section>
 
-        <div className="flex flex-wrap gap-2">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`gk-btn ${
-                selectedCategory === cat ? "gk-btn-red" : "gk-btn-black"
-              }`}
+        <section className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {visibleItems.map((item, idx) => (
+            <article
+              key={item.id || idx}
+              className="gk-card flex h-full min-w-0 max-w-full flex-col justify-between space-y-4 p-6"
             >
-              {cat}
-            </button>
+              <div className="space-y-2">
+                <h2 className="text-xl font-bold leading-snug break-words">
+                  {item.name}
+                </h2>
+                <p className="text-sm leading-relaxed break-words">
+                  {item.description}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onBookInquiry(`Menu: ${item.name}`)}
+                className="gk-btn gk-btn-white w-full"
+              >
+                {buttonLabel && buttonLabel !== "menusIncludeBtn"
+                  ? buttonLabel
+                  : "Include in Quote"}
+              </button>
+            </article>
           ))}
-        </div>
-      </section>
-
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {visibleItems.map((item) => (
-          <article
-            key={item.id}
-            className="gk-card p-6 flex flex-col justify-between space-y-4"
-          >
-            <div className="space-y-2">
-              <span className="gk-badge-black">{item.category}</span>
-              <h2 className="text-xl pt-1">{item.name}</h2>
-              <p className="text-sm leading-relaxed">{item.description}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onBookInquiry(`Menu: ${item.name}`)}
-              className="gk-btn gk-btn-white w-full"
-            >
-              Include in Quote
-            </button>
-          </article>
-        ))}
-      </section>
-    </div>
+        </section>
+      </div>
+    </main>
   );
 }

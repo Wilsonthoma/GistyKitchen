@@ -42,131 +42,149 @@ export default function ContactPage({ preselectedPackage = "" }) {
       setEventDate("");
       setMessage("");
     } catch (err) {
-      setError(err.message || "Could not submit your inquiry. Please try again.");
+      setError(
+        err.message || "Could not submit your inquiry. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
   }
 
+  const heading = tp("contactTitle");
+  const subtitle = tp("contactSubtitle");
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-8">
-      <form
-        onSubmit={handleSubmit}
-        className="lg:col-span-2 gk-card p-6 md:p-8 space-y-4"
-      >
-        <div className="space-y-1">
-          <span className="gk-badge-red">{tp("contactBadge")}</span>
-          <h1 className="text-3xl pt-1">{tp("contactTitle")}</h1>
-          <p className="text-sm leading-relaxed">{tp("contactSubtitle")}</p>
-        </div>
-
-        {submittedRef && (
-          <div
-            className="rounded-lg p-4 text-sm font-bold border"
-            style={{
-              backgroundColor: "var(--gk-surface)",
-              borderColor: "var(--gk-black)",
-              color: "var(--gk-black)",
-            }}
-          >
-            {submittedRef}
+    <main
+      className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-8 sm:py-10"
+      style={{ backgroundColor: "var(--gk-surface)" }}
+    >
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 lg:grid-cols-3">
+        <form
+          onSubmit={handleSubmit}
+          className="gk-card min-w-0 max-w-full space-y-4 p-6 md:p-8 lg:col-span-2"
+        >
+          <div className="space-y-2 text-center lg:text-left">
+            <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+              {heading && heading !== "contactTitle" ? heading : "Book Your Event"}
+            </h1>
+            {subtitle && subtitle !== "contactSubtitle" && (
+              <p className="text-sm leading-relaxed break-words">{subtitle}</p>
+            )}
           </div>
-        )}
 
-        {error && (
-          <div
-            className="rounded-lg p-4 text-sm font-bold border"
-            style={{
-              backgroundColor: "var(--gk-red-soft)",
-              borderColor: "var(--gk-red)",
-              color: "var(--gk-red)",
-            }}
-          >
-            {error}
+          {submittedRef && (
+            <div
+              className="rounded-lg border p-4 text-sm font-bold break-words"
+              style={{
+                backgroundColor: "var(--gk-surface)",
+                borderColor: "var(--gk-black)",
+                color: "var(--gk-black)",
+              }}
+            >
+              {submittedRef}
+            </div>
+          )}
+
+          {error && (
+            <div
+              className="rounded-lg border p-4 text-sm font-bold break-words"
+              style={{
+                backgroundColor: "var(--gk-red-soft)",
+                borderColor: "var(--gk-red)",
+                color: "var(--gk-red)",
+              }}
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block min-w-0 space-y-1">
+              <span className="text-sm font-bold">{tp("contactName")}</span>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Grace Wanjiku"
+                required
+                className="w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
+              />
+            </label>
+
+            <label className="block min-w-0 space-y-1">
+              <span className="text-sm font-bold">{tp("contactPhone")}</span>
+              <input
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="0712345678 or 254712345678"
+                required
+                className="w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
+              />
+            </label>
+
+            <label className="block min-w-0 space-y-1">
+              <span className="text-sm font-bold">{tp("contactDate")}</span>
+              <input
+                type="date"
+                value={eventDate}
+                onChange={(e) => setEventDate(e.target.value)}
+                required
+                className="w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
+              />
+            </label>
+
+            <label className="block min-w-0 space-y-1">
+              <span className="text-sm font-bold">{tp("contactPackage")}</span>
+              <input
+                type="text"
+                value={pkg}
+                onChange={(e) => setPkg(e.target.value)}
+                className="w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
+              />
+            </label>
           </div>
-        )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="block space-y-1">
-            <span className="text-sm font-bold">{tp("contactName")}</span>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Grace Wanjiku"
-              required
-              className="w-full rounded-lg border px-3 py-2 text-sm"
+          <label className="block min-w-0 space-y-1">
+            <span className="text-sm font-bold">{tp("contactMessage")}</span>
+            <textarea
+              rows="4"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={tp("contactMessagePlaceholder")}
+              className="w-full min-w-0 rounded-lg border px-3 py-2 text-sm"
             />
           </label>
 
-          <label className="block space-y-1">
-            <span className="text-sm font-bold">{tp("contactPhone")}</span>
-            <input
-              type="text"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="0712345678 or 254712345678"
-              required
-              className="w-full rounded-lg border px-3 py-2 text-sm"
-            />
-          </label>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="gk-btn gk-btn-red w-full sm:w-auto"
+          >
+            {submitting ? tp("contactSubmitting") : tp("contactSubmit")}
+          </button>
+        </form>
 
-          <label className="block space-y-1">
-            <span className="text-sm font-bold">{tp("contactDate")}</span>
-            <input
-              type="date"
-              value={eventDate}
-              onChange={(e) => setEventDate(e.target.value)}
-              required
-              className="w-full rounded-lg border px-3 py-2 text-sm"
-            />
-          </label>
-
-          <label className="block space-y-1">
-            <span className="text-sm font-bold">{tp("contactPackage")}</span>
-            <input
-              type="text"
-              value={pkg}
-              onChange={(e) => setPkg(e.target.value)}
-              className="w-full rounded-lg border px-3 py-2 text-sm"
-            />
-          </label>
-        </div>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-bold">{tp("contactMessage")}</span>
-          <textarea
-            rows="4"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder={tp("contactMessagePlaceholder")}
-            className="w-full rounded-lg border px-3 py-2 text-sm"
-          />
-        </label>
-
-        <button type="submit" disabled={submitting} className="gk-btn gk-btn-red">
-          {submitting ? tp("contactSubmitting") : tp("contactSubmit")}
-        </button>
-      </form>
-
-      <aside className="gk-surface-card p-6 space-y-4 h-fit">
-        <span className="gk-badge-black">{tp("regionBadge")}</span>
-        <h2 className="text-2xl pt-1">{tp("contactDirectTitle")}</h2>
-        <div className="space-y-2.5 text-sm">
-          <p>
-            <strong>{tp("contactPhoneLabel")}:</strong> +254 712 345 678
-          </p>
-          <p>
-            <strong>{tp("contactEmailLabel")}:</strong> bookings@gistykitchen.co.ke
-          </p>
-          <p>
-            <strong>{tp("contactCurrencyLabel")}:</strong> KES &bull; Africa/Nairobi
-          </p>
-          <p>
-            <strong>{tp("contactPlanLabel")}:</strong> {tp("contactPlanValue")}
-          </p>
-        </div>
-      </aside>
-    </div>
+        <aside className="gk-surface-card h-fit min-w-0 max-w-full space-y-4 p-6">
+          <h2 className="text-xl font-bold break-words">
+            {tp("contactDirectTitle")}
+          </h2>
+          <div className="space-y-2.5 text-sm break-words">
+            <p>
+              <strong>{tp("contactPhoneLabel")}:</strong> +254 712 345 678
+            </p>
+            <p>
+              <strong>{tp("contactEmailLabel")}:</strong> bookings@gistykitchen.co.ke
+            </p>
+            <p>
+              <strong>{tp("contactCurrencyLabel")}:</strong> KES · Africa/Nairobi
+            </p>
+            <p>
+              <strong>{tp("contactPlanLabel")}:</strong> {tp("contactPlanValue")}
+            </p>
+          </div>
+        </aside>
+      </div>
+    </main>
   );
 }

@@ -1,37 +1,83 @@
-export default function TestimonialsFaqTeaserSection({ onNavigate }) {
-  return (
-    <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div className="gk-card p-6 space-y-3">
-        <span className="gk-badge-red">Client Feedback</span>
-        <h2 className="text-2xl">What Hosts Say</h2>
-        <p className="text-sm leading-relaxed">
-          &ldquo;Food arrived hot, guests loved every dish, and tracking our agreed deposit and balance in KES kept everything clear.&rdquo;
-        </p>
-        <p className="text-xs font-bold">
-          &mdash; Event Host, Nakuru County
-        </p>
-        <button
-          type="button"
-          onClick={() => onNavigate("blog")}
-          className="gk-btn gk-btn-white"
-        >
-          Read Catering Tips
-        </button>
-      </div>
+import { usePublicLanguage } from "../../../context/PublicLanguageContext";
 
-      <div className="gk-card p-6 space-y-3">
-        <span className="gk-badge-black">Quick Answers</span>
-        <h2 className="text-2xl">Booking &amp; Payment FAQ</h2>
-        <p className="text-sm leading-relaxed">
-          Bookings run on an agreed deposit to lock your date and remaining balance before the event, with M-Pesa payments tracked in KES under Africa/Nairobi time.
-        </p>
-        <button
-          type="button"
-          onClick={() => onNavigate("faq")}
-          className="gk-btn gk-btn-black"
-        >
-          View All FAQs
-        </button>
+const COPY = {
+  en: {
+    feedbackHeading: "What Hosts Say",
+    quote:
+      "Hot food, smooth service, and clear deposit and balance tracking in KES.",
+    author: "Event Host, Nakuru County",
+    blogCta: "Catering Tips",
+    faqHeading: "Booking & Payment FAQ",
+    faqText:
+      "Lock your date with an agreed deposit, settle the balance before the event, and pay in KES via M-Pesa.",
+    faqCta: "View FAQs",
+  },
+  sw: {
+    feedbackHeading: "Wanachosema Wenyeji",
+    quote:
+      "Chakula kilifika moto, huduma ilikuwa nzuri, na malipo ya awali na salio kwa KES yalikuwa wazi.",
+    author: "Mwenyeji wa Hafla, Nakuru",
+    blogCta: "Vidokezo vya Upishi",
+    faqHeading: "Maswali ya Uhifadhi na Malipo",
+    faqText:
+      "Hifadhi tarehe kwa malipo ya awali, maliza salio kabla ya tukio, na ulipe kwa KES kupitia M-Pesa.",
+    faqCta: "Angalia Maswali",
+  },
+};
+
+export default function TestimonialsFaqTeaserSection({ onNavigate }) {
+  const { publicLang, tp } = usePublicLanguage();
+  const lang = publicLang === "sw" ? "sw" : "en";
+  const copy = COPY[lang];
+
+  return (
+    <section
+      className="w-full min-w-0 max-w-full px-4 py-8 sm:px-8 sm:py-10"
+      style={{ backgroundColor: "var(--gk-surface)" }}
+    >
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+        <div className="gk-card flex min-w-0 flex-col justify-between gap-4 p-2 text-center">
+          <div className="min-w-0 space-y-3">
+            <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+              {tp("homeTestimonialsHeading") || copy.feedbackHeading}
+            </h1>
+            <p className="text-sm leading-relaxed break-words">
+              &ldquo;{copy.quote}&rdquo;
+            </p>
+            <p className="text-xs font-bold break-words">
+              &mdash; {copy.author}
+            </p>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={() => onNavigate("blog")}
+              className="gk-btn gk-btn-surface w-full sm:w-auto"
+            >
+              {tp("homeBlogCta") || copy.blogCta}
+            </button>
+          </div>
+        </div>
+
+        <div className="gk-card flex min-w-0 flex-col justify-between gap-4 p-2 text-center">
+          <div className="min-w-0 space-y-3">
+            <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+              {tp("homeFaqHeading") || copy.faqHeading}
+            </h1>
+            <p className="text-sm leading-relaxed break-words">
+              {copy.faqText}
+            </p>
+          </div>
+          <div>
+            <button
+              type="button"
+              onClick={() => onNavigate("faq")}
+              className="gk-btn gk-btn-surface w-full sm:w-auto"
+            >
+              {tp("homeFaqCta") || copy.faqCta}
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );

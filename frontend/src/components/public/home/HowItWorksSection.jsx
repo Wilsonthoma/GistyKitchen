@@ -1,38 +1,355 @@
-const STEPS = [
-  {
-    step: "Step 1",
-    title: "Confirm Menu & Quote",
-    detail: "Choose your event date, guest estimate, and menu package priced in KES.",
-  },
-  {
-    step: "Step 2",
-    title: "Pay Agreed Deposit",
-    detail: "Secure your booking slot with the deposit amount agreed upon with GistyKitchen via M-Pesa.",
-  },
-  {
-    step: "Step 3",
-    title: "Settle Remaining Balance",
-    detail: "Complete the remaining balance ahead of event day for full service dispatch.",
-  },
+import { useEffect, useRef, useState } from "react";
+import { usePublicLanguage } from "../../../context/PublicLanguageContext";
+import { useTheme } from "../../../context/ThemeContext";
+import image1 from "../../../assets/image1.jpg";
+import image2 from "../../../assets/image2.jpg";
+import image3 from "../../../assets/image3.jpg";
+
+const STEP_IMAGES = [
+  { src: image1, alt: "Share event details and menu preferences" },
+  { src: image2, alt: "Confirm agreed deposit and balance schedule in KES" },
+  { src: image3, alt: "Pay via M-Pesa and enjoy seamless catering service" },
 ];
 
 export default function HowItWorksSection() {
-  return (
-    <section className="gk-surface-card p-8 space-y-6">
-      <div>
-        <span className="gk-badge-red">Flexible Payment Plan</span>
-        <h2 className="text-2xl md:text-3xl mt-2">How Booking &amp; Deposits Work</h2>
-      </div>
+  const { tp } = usePublicLanguage();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {STEPS.map((item) => (
-          <div key={item.step} className="gk-card p-5 space-y-2">
-            <span className="gk-badge-black">{item.step}</span>
-            <h3 className="text-xl pt-1">{item.title}</h3>
-            <p className="text-sm leading-relaxed">{item.detail}</p>
+  const rawSteps = Array.isArray(tp("howItWorksSteps"))
+    ? tp("howItWorksSteps")
+    : [];
+
+  const steps = rawSteps.map((step, i) => ({
+    title: step.title,
+    desc: step.desc,
+    imageUrl: STEP_IMAGES[i % STEP_IMAGES.length].src,
+    imageAlt: step.alt || STEP_IMAGES[i % STEP_IMAGES.length].alt,
+  }));
+
+  const containerRef = useRef(null);
+  const [progress, setProgress] = useState(0);
+
+  const SCROLL_ROOM_VH = 165;
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return undefined;
+
+    let rafId = 0;
+    let target = 0;
+    let current = 0;
+    let animating = false;
+
+    const computeTarget = () => {
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const scrollable = rect.height - vh;
+      if (scrollable <= 0) return 0;
+      const scrolled = -rect.top;
+      return Math.max(0, Math.min(1, scrolled / scrollable));
+    };
+
+    const tick = () => {
+      const diff = target - current;
+      if (Math.abs(diff) < 0.0005) {
+        current = target;
+        animating = false;
+      } else {
+        current += diff * 0.14;
+        animating = true;
+      }
+      setProgress(current);
+      if (animating) rafId = requestAnimationFrame(tick);
+    };
+
+    const onScroll = () => {
+      target = computeTarget();
+      if (!animating) {
+        animating = true;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    target = computeTarget();
+    current = target;
+    tick();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  const getStepState = (index) => {
+    const STAGGER = 0.28;
+    const DURATION = 0.34;
+
+    const start = index * STAGGER;
+    const end = start + DURATION;
+    const tVal = Math.max(0, Math.min(1, (progress - start) / (end - start)));
+    const eased = 1 - Math.pow(1 - tVal, 5);
+
+    return {
+      opacity: eased,
+      transform: `translateY(${24 * (1 - eased)}px) scale(${0.96 + 0.04 * eased})`,
+      transition: "none",
+    };
+  };
+
+  const SNAKE_END = 0.94;
+  const pathProgress = Math.max(0, Math.min(1, progress / SNAKE_END));
+
+  const accentStart = isDark ? "#ff5c77" : "#e4002b";
+  const accentMid = isDark ? "#ff3b5c" : "#c80024";
+  const accentEnd = isDark ? "#e4002b" : "#99001c";
+  const trackBase = isDark ? "rgb(63, 63, 70)" : "rgb(203, 213, 225)";
+  const badgeRing = isDark ? "#0b0b0d" : "#ffffff";
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative w-full min-w-0 max-w-full"
+      style={{
+        height: `calc(100vh + ${SCROLL_ROOM_VH}vh)`,
+        backgroundColor: "var(--gk-surface)",
+      }}
+    >
+      <section
+        className="sticky top-0 flex h-[100dvh] w-full min-w-0 max-w-full items-center overflow-hidden transition-colors duration-300"
+        style={{ backgroundColor: "var(--gk-surface)" }}
+      >
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: isDark
+              ? "radial-gradient(ellipse 45% 40% at 50% 45%, rgba(255, 59, 92, 0.08), rgba(255, 59, 92, 0) 70%)"
+              : "radial-gradient(ellipse 45% 40% at 50% 45%, rgba(228, 0, 43, 0.06), rgba(228, 0, 43, 0) 70%)",
+          }}
+        />
+
+        <div className="relative z-10 mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-8 sm:py-10">
+          <div className="mb-8 text-center md:mb-12">
+            <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+              {tp("howItWorksTitle")}
+            </h1>
           </div>
-        ))}
-      </div>
-    </section>
+
+          {/* ---------- DESKTOP SNAKE ---------- */}
+          <div className="relative hidden md:block">
+            <svg
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              viewBox="0 0 1000 380"
+              preserveAspectRatio="none"
+              fill="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient
+                  id="gkSnakeGrad"
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="0%"
+                >
+                  <stop offset="0%" stopColor={accentStart} />
+                  <stop offset="50%" stopColor={accentMid} />
+                  <stop offset="100%" stopColor={accentEnd} />
+                </linearGradient>
+
+                <filter
+                  id="gkSnakeGlow"
+                  x="-25%"
+                  y="-25%"
+                  width="150%"
+                  height="150%"
+                >
+                  <feGaussianBlur
+                    stdDeviation={isDark ? "6" : "4"}
+                    result="blur"
+                  />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <path
+                d="M 100 95
+                   C 220 -10, 320 -10, 400 95
+                   S 620 220, 700 120
+                   C 760 45, 860 45, 900 105"
+                stroke={trackBase}
+                strokeWidth="3"
+                strokeDasharray="10 12"
+                strokeLinecap="round"
+                fill="none"
+              />
+
+              <path
+                d="M 100 95
+                   C 220 -10, 320 -10, 400 95
+                   S 620 220, 700 120
+                   C 760 45, 860 45, 900 105"
+                stroke="url(#gkSnakeGrad)"
+                strokeWidth="4"
+                strokeLinecap="round"
+                fill="none"
+                filter="url(#gkSnakeGlow)"
+                style={{
+                  strokeDasharray: 1400,
+                  strokeDashoffset: 1400 * (1 - pathProgress),
+                  transition:
+                    "stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              />
+            </svg>
+
+            <div className="relative grid min-h-[380px] grid-cols-3 gap-6 lg:gap-8">
+              {steps.map((step, i) => {
+                const state = getStepState(i);
+                const nodeTop =
+                  i === 0 ? "top-4" : i === 1 ? "top-28" : "top-6";
+
+                return (
+                  <div
+                    key={step.title}
+                    className={`relative flex min-w-0 flex-col items-center ${nodeTop}`}
+                    style={{
+                      opacity: state.opacity,
+                      transform: state.transform,
+                      willChange: "transform, opacity",
+                    }}
+                  >
+                    <div className="relative mb-4">
+                      <div
+                        className="absolute inset-0 animate-pulse rounded-full opacity-70 blur-md"
+                        style={{ backgroundColor: accentStart }}
+                      />
+                      <div
+                        className="relative flex h-12 w-12 items-center justify-center rounded-full text-base font-bold text-white transition-all duration-500"
+                        style={{
+                          background: `linear-gradient(135deg, ${accentStart}, ${accentEnd})`,
+                          boxShadow: `0 10px 30px -8px ${accentStart}`,
+                          outline: `4px solid ${badgeRing}`,
+                        }}
+                      >
+                        {i + 1}
+                      </div>
+                    </div>
+
+                    <div className="gk-card mb-4 w-full max-w-[240px] overflow-hidden p-0">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden">
+                        <img
+                          src={step.imageUrl}
+                          alt={step.imageAlt}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                          decoding="async"
+                          draggable={false}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="max-w-xs min-w-0 px-2 text-center">
+                      <h3
+                        className="gk-heading mb-1.5 text-lg font-bold break-words lg:text-xl"
+                        style={{
+                          fontFamily: "var(--gk-font-heading)",
+                          color: "var(--gk-black)",
+                        }}
+                      >
+                        {step.title}
+                      </h3>
+                      <p className="text-xs leading-relaxed break-words lg:text-sm">
+                        {step.desc}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ---------- MOBILE VERTICAL ---------- */}
+          <div className="relative pl-14 sm:pl-16 md:hidden">
+            <div
+              className="absolute top-2 bottom-2 left-6 w-[3px] overflow-hidden rounded-full transition-colors duration-500 sm:left-7"
+              style={{ backgroundColor: trackBase }}
+            >
+              <div
+                className="w-full origin-top transition-colors duration-500"
+                style={{
+                  height: `${pathProgress * 100}%`,
+                  background: `linear-gradient(to bottom, ${accentStart}, ${accentMid}, ${accentEnd})`,
+                  transition:
+                    "height 0.35s cubic-bezier(0.22, 1, 0.36, 1)",
+                  boxShadow: `0 0 12px ${accentStart}`,
+                }}
+              />
+            </div>
+
+            {steps.map((step, i) => {
+              const state = getStepState(i);
+
+              return (
+                <div
+                  key={step.title}
+                  className="relative mb-7 min-w-0 last:mb-0 sm:mb-9"
+                  style={{
+                    opacity: state.opacity,
+                    transform: state.transform,
+                    willChange: "transform, opacity",
+                  }}
+                >
+                  <div
+                    className="absolute top-0 -left-14 flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold text-white transition-all duration-500 sm:-left-16"
+                    style={{
+                      background: `linear-gradient(135deg, ${accentStart}, ${accentEnd})`,
+                      boxShadow: `0 8px 20px -6px ${accentStart}`,
+                      outline: `4px solid ${badgeRing}`,
+                    }}
+                  >
+                    {i + 1}
+                  </div>
+
+                  <div className="flex min-w-0 items-start gap-3.5">
+                    <div className="gk-card w-24 shrink-0 overflow-hidden p-0 sm:w-28">
+                      <img
+                        src={step.imageUrl}
+                        alt={step.imageAlt}
+                        className="aspect-[4/3] w-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <h3
+                        className="gk-heading mb-1 text-base font-bold break-words sm:text-lg"
+                        style={{
+                          fontFamily: "var(--gk-font-heading)",
+                          color: "var(--gk-black)",
+                        }}
+                      >
+                        {step.title}
+                      </h3>
+                      <p className="text-xs leading-relaxed break-words sm:text-sm">
+                        {step.desc}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

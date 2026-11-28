@@ -1,27 +1,41 @@
-const PARTNERS = [
-  "Rift Valley Venues",
-  "Nakuru Event Planners",
-  "Savanna Sound & Tent",
-  "Kenya Fresh Produce Co.",
-];
+import { usePublicLanguage } from "../../../context/PublicLanguageContext";
+import EventCard from "../../shared/EventCard";
+import image7 from "../../../assets/image7.jpg";
+import image8 from "../../../assets/image8.jpg";
+
+const PARTNER_IMAGES = [image7, image8];
 
 export default function PartnersSection() {
-  return (
-    <section className="gk-surface-card p-8 space-y-5">
-      <div>
-        <span className="gk-badge-black">Trusted Network</span>
-        <h2 className="text-2xl md:text-3xl mt-2">Our Event Partners</h2>
-        <p className="text-sm mt-1">
-          Working alongside local venues, suppliers, and event coordinators across Kenya.
-        </p>
-      </div>
+  const { tp } = usePublicLanguage();
+  const partners = Array.isArray(tp("homePartners")) ? tp("homePartners") : [];
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        {PARTNERS.map((partner) => (
-          <div key={partner} className="gk-card p-4 text-center">
-            <p className="text-sm font-bold">{partner}</p>
-          </div>
-        ))}
+  return (
+    <section
+      className="w-full min-w-0 max-w-full px-4 py-8 sm:px-8 sm:py-10"
+      style={{ backgroundColor: "var(--gk-surface)" }}
+    >
+      <div className="mx-auto max-w-7xl space-y-6">
+        <div className="min-w-0 max-w-full text-center">
+          <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+            {tp("homePartnersHeading")}
+          </h1>
+          <p className="mt-2 text-sm break-words">
+            {tp("homePartnersSubtitle")}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-4">
+          {partners.map((partner, idx) => (
+            <EventCard
+              key={partner.name}
+              id={`partner-${idx + 1}`}
+              variant="partner"
+              title={partner.name}
+              caption={partner.note || partner.role || ""}
+              imageUrl={PARTNER_IMAGES[idx % PARTNER_IMAGES.length]}
+            />
+          ))}
+        </div>
       </div>
     </section>
   );

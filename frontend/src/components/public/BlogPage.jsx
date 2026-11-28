@@ -2,24 +2,35 @@ import { usePublicLanguage } from "../../context/PublicLanguageContext";
 
 export default function BlogPage() {
   const { tp } = usePublicLanguage();
-  const posts = tp("blogPosts") || [];
+  const posts = Array.isArray(tp("blogPosts")) ? tp("blogPosts") : [];
+  const heading = tp("blogTitle");
 
   return (
-    <div className="space-y-8 pb-8">
-      <section className="space-y-2">
-        <span className="gk-badge-red">{tp("blogBadge")}</span>
-        <h1 className="text-3xl md:text-4xl pt-1">{tp("blogTitle")}</h1>
-      </section>
+    <main
+      className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-8 sm:py-10"
+      style={{ backgroundColor: "var(--gk-surface)" }}
+    >
+      <div className="mx-auto max-w-7xl space-y-6">
+        <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+          {heading && heading !== "blogTitle" ? heading : "Catering Stories & Guides"}
+        </h1>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {posts.map((post, idx) => (
-          <article key={idx} className="gk-card p-6 space-y-2">
-            <span className="gk-badge-black">{tp("regionBadge")}</span>
-            <h2 className="text-2xl pt-1">{post.title}</h2>
-            <p className="text-sm leading-relaxed">{post.summary}</p>
-          </article>
-        ))}
-      </section>
-    </div>
+        <section className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
+          {posts.map((post, idx) => (
+            <article
+              key={idx}
+              className="gk-card flex h-full min-w-0 max-w-full flex-col space-y-2 p-6"
+            >
+              <h2 className="text-xl font-bold leading-snug break-words">
+                {post.title}
+              </h2>
+              <p className="text-sm leading-relaxed break-words">
+                {post.summary}
+              </p>
+            </article>
+          ))}
+        </section>
+      </div>
+    </main>
   );
 }

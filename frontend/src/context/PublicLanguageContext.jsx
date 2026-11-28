@@ -19,26 +19,106 @@ const PUBLIC_CONTENT = {
     navContact: "Contact",
     toggleLabel: "Kiswahili",
     homeBadge: "Nairobi & Rift Valley Catering",
-    homeTitle: "Memorable Catering with Clear, Flexible Payment Plans",
+    homeTitle: "Thoughtful Flavors & Seamless Event Catering",
     homeSubtitle:
-      "From weddings and graduations to corporate lunches and family gatherings, GistyKitchen delivers fresh Kenyan and continental dishes in KES with an agreed deposit and clear balance schedule.",
-    homeBookCta: "Book an Event",
+      "From menu planning to on-site service, we deliver dependable catering with an agreed deposit and clear balance schedule in KES.",
+    homeBookCta: "Book Your Event",
     homeExploreMenus: "Explore Menus",
-    howItWorksTitle: "How Booking & Payment Works",
-    howItWorksSteps: [
+    homeServicesCta: "Explore Services",
+    homePhrases: [
+      "Weddings & Formal Receptions",
+      "Corporate Lunches & Executive Events",
+      "Private Celebrations & Family Gatherings",
+      "Curated Kenyan & Continental Menus",
+    ],
+    homePackagesHeading: "Catering Packages",
+    homeSeeAllPackages: "All Packages",
+    homeRequestQuote: "Request Quote",
+    homePackages: [
       {
-        title: "1. Share Your Event Details",
-        desc: "Tell us your date, guest count, and preferred menu package in KES.",
+        name: "Classic Buffet Spread",
+        summary: "Mains, sides, accompaniments, and full serving setup.",
+        alt: "Classic Buffet Spread catering presentation by GistyKitchen",
       },
       {
-        title: "2. Agree on Deposit & Balance",
-        desc: "Lock in a custom agreed deposit and clear remaining balance schedule before event day.",
+        name: "Executive Day Catering",
+        summary: "Tea breaks, midday meals, and clean service for teams.",
+        alt: "Executive Day Catering meals and refreshments",
       },
       {
-        title: "3. Pay via M-Pesa & Celebrate",
-        desc: "Settle installments smoothly via M-Pesa STK Push or recorded manual payments.",
+        name: "Custom Event Menu",
+        summary: "Tailored dishes and guest counts for your venue and schedule.",
+        alt: "Custom Event Menu plated dishes",
       },
     ],
+    homeEventsHeading: "Events We Serve",
+    homeEventHighlights: [
+      {
+        title: "Weddings & Celebrations",
+        description: "Buffet setups, warm stations, and attentive crew.",
+        alt: "Wedding and celebration catering setup",
+      },
+      {
+        title: "Corporate & Conferences",
+        description: "Timely tea breaks, business lunches, and team meals.",
+        alt: "Corporate event and conference catering",
+      },
+      {
+        title: "Private & Family Milestones",
+        description: "Fresh dishes and smooth service for home and family events.",
+        alt: "Private family event catering spread",
+      },
+    ],
+    howItWorksTitle: "How It Works",
+    howItWorksSteps: [
+      {
+        number: "01",
+        title: "Share Event Details",
+        desc: "Pick your event date, guest count, venue, and preferred menu.",
+      },
+      {
+        number: "02",
+        title: "Pay Agreed Deposit",
+        desc: "Lock your booking in KES via M-Pesa with a clear balance schedule.",
+      },
+      {
+        number: "03",
+        title: "Enjoy Seamless Service",
+        desc: "Settle the remaining balance on schedule while we handle prep and service.",
+      },
+    ],
+    homeTestimonialsHeading: "What Hosts Say",
+    homeTestimonialQuote:
+      "Hot food, smooth service, and clear deposit and balance tracking in KES.",
+    homeTestimonialAuthor: "Event Host, Nakuru County",
+    homeBlogCta: "Catering Tips",
+    homeFaqHeading: "Booking & Payment FAQ",
+    homeFaqText:
+      "Lock your date with an agreed deposit, settle the balance before the event, and pay in KES via M-Pesa.",
+    homeFaqCta: "View FAQs",
+    homePartnersHeading: "Event Partners",
+    homePartnersSubtitle: "Venues, planners, and suppliers across Kenya.",
+    homePartners: [
+      {
+        name: "Rift Valley Venues",
+        alt: "Rift Valley Venues partner visual",
+      },
+      {
+        name: "Nakuru Event Planners",
+        alt: "Nakuru Event Planners partner visual",
+      },
+      {
+        name: "Savanna Sound & Tent",
+        alt: "Savanna Sound and Tent partner visual",
+      },
+      {
+        name: "Kenya Fresh Produce Co.",
+        alt: "Kenya Fresh Produce Co partner visual",
+      },
+    ],
+    homeCtaHeading: "Ready to Plan Your Event?",
+    homeCtaSubtitle: "Share your event date and guest count to start.",
+    homeCtaButton: "Contact GistyKitchen",
     aboutBadge: "Our Story",
     aboutTitle: "Crafted in Kenya for Every Milestone",
     aboutBody:
@@ -84,10 +164,40 @@ const PUBLIC_CONTENT = {
     ],
     galleryBadge: "Event Gallery",
     galleryTitle: "Highlights from Recent Celebrations",
+    gallerySubtitle: "Buffet stations, corporate spreads, and event service setups.",
     galleryItems: [
-      { title: "Garden Reception Buffet", caption: "Warm chafing stations and full table setup." },
-      { title: "Corporate Luncheon", caption: "Individually balanced platters and hot mains." },
-      { title: "Graduation Celebration", caption: "Generous Kenyan classics served fresh on site." },
+      {
+        title: "Live Buffet & Service",
+        caption: "On-site catering setup, warm stations, and attentive service.",
+      },
+      {
+        title: "Garden Reception Buffet",
+        caption: "Warm chafing stations and full table setup.",
+      },
+      {
+        title: "Corporate Luncheon",
+        caption: "Individually balanced platters and hot mains.",
+      },
+      {
+        title: "Graduation Celebration",
+        caption: "Generous Kenyan classics served fresh on site.",
+      },
+      {
+        title: "Formal Banquet Table",
+        caption: "Neat linen presentation and organized serving stations.",
+      },
+      {
+        title: "Executive Tea & Refreshments",
+        caption: "Timely morning and afternoon service for meetings.",
+      },
+      {
+        title: "Family Milestone Spread",
+        caption: "Homestyle favorites prepared for close gatherings.",
+      },
+      {
+        title: "Signature Plated & Buffet Finish",
+        caption: "Balanced sides, accompaniments, and dessert service.",
+      },
     ],
     pricingBadge: "Transparent Pricing in KES",
     pricingTitle: "Packages & Agreed Deposit Plans",
@@ -197,26 +307,106 @@ const PUBLIC_CONTENT = {
     navContact: "Wasiliana",
     toggleLabel: "English",
     homeBadge: "Upishi Nairobi & Bonde la Ufa",
-    homeTitle: "Upishi Bora wenye Mipango Wazi ya Malipo",
+    homeTitle: "Ladha Halisi na Upishi wa Kuaminika",
     homeSubtitle:
-      "Kuanzia harusi na mahafali hadi chakula cha ofisini na sherehe za familia, GistyKitchen huandaa vyakula vitamu vya Kenya na kimataifa kwa bei ya KES pamoja na amana iliyokubaliwa na ratiba wazi ya salio.",
-    homeBookCta: "Weka Nafasi ya Tukio",
+      "Tunapanga, kupika, na kuhudumia karamu za kukumbukwa kwa mpangilio wa malipo ya awali na salio unaolingana na tukio lako kwa KES.",
+    homeBookCta: "Weka Nafasi ya Hafla",
     homeExploreMenus: "Tazama Menyu",
-    howItWorksTitle: "Jinsi Kuhifadhi na Kulipa Kunavyofanya Kazi",
-    howItWorksSteps: [
+    homeServicesCta: "Chunguza Huduma",
+    homePhrases: [
+      "Harusi za Kifahari na Sherehe",
+      "Mikutano ya Kibiashara na Makampuni",
+      "Sherehe za Familia na Siku za Kuzaliwa",
+      "Vyakula Vitamu vya Kienyeji na Kisasa",
+    ],
+    homePackagesHeading: "Vifurushi vya Upishi",
+    homeSeeAllPackages: "Vifurushi Vyote",
+    homeRequestQuote: "Omba Makadirio",
+    homePackages: [
       {
-        title: "1. Shiriki Maelezo ya Tukio",
-        desc: "Tuambie tarehe ya tukio, idadi ya wageni, na kifurushi cha menyu unachotaka kwa KES.",
+        name: "Bafe ya Kawaida",
+        summary: "Vyakula vikuu, mboga, na mpangilio kamili wa kuhudumia.",
+        alt: "Mpangilio wa Bafe ya Kawaida kutoka GistyKitchen",
       },
       {
-        title: "2. Kubaliana Amana na Salio",
-        desc: "Hifadhi nafasi kwa amana maalum iliyokubaliwa na mpango wazi wa salio kabla ya siku ya tukio.",
+        name: "Upishi wa Ofisi na Mikutano",
+        summary: "Chai ya asubuhi, chakula cha mchana, na huduma safi kwa timu.",
+        alt: "Vyakula vya mikutano na ofisi",
       },
       {
-        title: "3. Lipa kupitia M-Pesa na Usherehekee",
-        desc: "Lipa awamu kwa urahisi kupitia M-Pesa STK Push au malipo ya mkono yaliyorekodiwa.",
+        name: "Menyu Maalum ya Hafla",
+        summary: "Chakula na idadi ya wageni kulingana na ukumbi na ratiba yako.",
+        alt: "Menyu maalum ya hafla iliyoandaliwa",
       },
     ],
+    homeEventsHeading: "Hafla Tunazohudumia",
+    homeEventHighlights: [
+      {
+        title: "Harusi na Sherehe",
+        description: "Mpangilio wa bafe, vyakula vya moto, na wahudumu makini.",
+        alt: "Mpangilio wa upishi wa harusi na sherehe",
+      },
+      {
+        title: "Mikutano na Makampuni",
+        description: "Chai kwa wakati, chakula cha mchana, na huduma ya haraka.",
+        alt: "Huduma ya chakula kwa mikutano ya makampuni",
+      },
+      {
+        title: "Sherehe za Familia",
+        description: "Vyakula vibichi na huduma bora kwa siku za kuzaliwa na nyumbani.",
+        alt: "Chakula cha sherehe za kifamilia",
+      },
+    ],
+    howItWorksTitle: "Jinsi Inavyofanya Kazi",
+    howItWorksSteps: [
+      {
+        number: "01",
+        title: "Tuma Maelezo ya Hafla",
+        desc: "Chagua tarehe ya tukio, idadi ya wageni, ukumbi, na menyu unayopenda.",
+      },
+      {
+        number: "02",
+        title: "Lipa Malipo ya Awali",
+        desc: "Thibitisha nafasi yako kwa KES kupitia M-Pesa na ratiba wazi ya salio.",
+      },
+      {
+        number: "03",
+        title: "Furahia Huduma Kamili",
+        desc: "Maliza salio kwa ratiba iliyopangwa huku tukishughulikia upishi na huduma.",
+      },
+    ],
+    homeTestimonialsHeading: "Wanachosema Wenyeji",
+    homeTestimonialQuote:
+      "Chakula kilifika moto, huduma ilikuwa nzuri, na malipo ya awali na salio kwa KES yalikuwa wazi.",
+    homeTestimonialAuthor: "Mwenyeji wa Hafla, Nakuru",
+    homeBlogCta: "Vidokezo vya Upishi",
+    homeFaqHeading: "Maswali ya Uhifadhi na Malipo",
+    homeFaqText:
+      "Hifadhi tarehe kwa malipo ya awali, maliza salio kabla ya tukio, na ulipe kwa KES kupitia M-Pesa.",
+    homeFaqCta: "Angalia Maswali",
+    homePartnersHeading: "Washirika wa Hafla",
+    homePartnersSubtitle: "Kumbi, wapangaji, na wasambazaji kote Kenya.",
+    homePartners: [
+      {
+        name: "Rift Valley Venues",
+        alt: "Picha ya mshirika Rift Valley Venues",
+      },
+      {
+        name: "Nakuru Event Planners",
+        alt: "Picha ya mshirika Nakuru Event Planners",
+      },
+      {
+        name: "Savanna Sound & Tent",
+        alt: "Picha ya mshirika Savanna Sound and Tent",
+      },
+      {
+        name: "Kenya Fresh Produce Co.",
+        alt: "Picha ya mshirika Kenya Fresh Produce Co",
+      },
+    ],
+    homeCtaHeading: "Tayari Kupanga Hafla Yako?",
+    homeCtaSubtitle: "Tuma tarehe ya tukio na idadi ya wageni kuanza.",
+    homeCtaButton: "Wasiliana na GistyKitchen",
     aboutBadge: "Historia Yetu",
     aboutTitle: "Tumeandaliwa Kenya kwa Kila Hatua Muhimu",
     aboutBody:
@@ -262,10 +452,40 @@ const PUBLIC_CONTENT = {
     ],
     galleryBadge: "Picha za Matukio",
     galleryTitle: "Matukio ya Hivi Karibuni",
+    gallerySubtitle: "Meza za bafe, vyakula vya mikutano, na huduma za matukio.",
     galleryItems: [
-      { title: "Bafe ya Sherehe Bustanini", caption: "Vyombo vya joto na mpangilio kamili wa meza." },
-      { title: "Chakula cha Mchana Ofisini", caption: "Sahani zilizopangwa vizuri na vyakula vya moto." },
-      { title: "Sherehe ya Mahafali", caption: "Vyakula vitamu vya Kenya vilivyoandaliwa siku ya tukio." },
+      {
+        title: "Huduma ya Moja kwa Moja",
+        caption: "Maandalizi ya chakula ukumbini, vyombo vya moto, na huduma makini.",
+      },
+      {
+        title: "Bafe ya Sherehe Bustanini",
+        caption: "Vyombo vya joto na mpangilio kamili wa meza.",
+      },
+      {
+        title: "Chakula cha Mchana Ofisini",
+        caption: "Sahani zilizopangwa vizuri na vyakula vya moto.",
+      },
+      {
+        title: "Sherehe ya Mahafali",
+        caption: "Vyakula vitamu vya Kenya vilivyoandaliwa siku ya tukio.",
+      },
+      {
+        title: "Meza ya Sherehe Rasmi",
+        caption: "Mpangilio nadhifu wa vitambaa na meza za kuhudumia wageni.",
+      },
+      {
+        title: "Chai na Vinywaji vya Mikutano",
+        caption: "Huduma ya asubuhi na mchana kwa wakati unaofaa.",
+      },
+      {
+        title: "Hafla ya Familia",
+        caption: "Vyakula vibichi vilivyoandaliwa kwa mikusanyiko ya kifamilia.",
+      },
+      {
+        title: "Vyakula na Kitindamlo",
+        caption: "Viambatanisho, mboga, na kitindamlo kilichoandaliwa vizuri.",
+      },
     ],
     pricingBadge: "Bei Wazi kwa KES",
     pricingTitle: "Vifurushi na Mipango ya Amana",
