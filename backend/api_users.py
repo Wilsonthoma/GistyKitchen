@@ -1,0 +1,87 @@
+﻿from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.shortcuts import get_object_or_404
+from rest_framework import permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+User = get_user_model()
+
+
+class IsAdminOrSuperuser(permissions.BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        return bool(
+            user.is_superuser
+            or user.groups.filter(name__iexact="Admin").exists()
+        )
+
+
+def serialize_user_row(user):
+    roles = list(user.groups.values_list("name", flat=True))
+    return {
+        "id": user.id,
+        "username": user.username,
+        "email": user.email,
+        "is_active": user.is_active,
+        "is_staff": user.is_staff,
+        "is_superuser": user.is_superuser,
+        "roles": roles,
+    }
+
+
+class UserListView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsAdminOrSuperuser]
+
+    def get(self, request):
+        users = User.objects.prefetch_related("groups").order_by("id")
+        return Response([serialize_user_row(u) for u in users])
+
+
+class UserDetailUpdateView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsAdminOrSuperuser]
+
+    def patch(self, request, user_id):
+        target = get_object_or_404(User.objects.prefetch_related("groups"), pk=user_id)
+        role = request.data.get("role")
+        is_active = request.data.get("is_active")
+
+        if role is not None:
+            if target.is_superuser:
+                return Response(
+                    {"detail": "Superuser roles cannot be changed here."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if role not in ("Admin", "Staff"):
+                return Response(
+                    {"detail": "Role must be 'Admin' or 'Staff'."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            admin_group, _ = Group.objects.get_or_create(name="Admin")
+            staff_group, _ = Group.objects.get_or_create(name="Staff")
+            target.groups.remove(admin_group, staff_group)
+            target.groups.add(admin_group if role == "Admin" else staff_group)
+
+        if is_active is not None:
+            if not isinstance(is_active, bool):
+                return Response(
+                    {"detail": "is_active must be a boolean."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if target.pk == request.user.pk and not is_active:
+                return Response(
+                    {"detail": "You cannot deactivate your own account."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if target.is_superuser and not is_active:
+                return Response(
+                    {"detail": "Superuser accounts cannot be deactivated here."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            target.is_active = is_active
+
+        target.save()
+        target.refresh_from_db()
+        return Response(serialize_user_row(target))

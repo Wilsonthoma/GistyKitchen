@@ -123,7 +123,7 @@ REST_FRAMEWORK = {
     ],
 }
 
-# Business & M-Pesa Daraja configuration
+# Business & M-Pesa Daraja configurationjkm b 
 BUSINESS_NAME = os.environ.get("BUSINESS_NAME", "GistyKitchen")
 MPESA_ENV = os.environ.get("MPESA_ENV", "sandbox")
 MPESA_CONSUMER_KEY = os.environ.get("MPESA_CONSUMER_KEY", "")

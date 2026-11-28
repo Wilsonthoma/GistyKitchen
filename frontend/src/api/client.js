@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
+﻿const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
 
 function getCookie(name) {
   const match = document.cookie
@@ -90,6 +90,15 @@ export const cateringApi = {
   recordManualPayment: (installmentId, payload) =>
     apiRequest(`/payments/installments/${installmentId}/record-manual/`, {
       method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const usersApi = {
+  list: () => apiRequest("/users/"),
+  updateRole: (userId, payload) =>
+    apiRequest(`/users/${userId}/`, {
+      method: "PATCH",
       body: JSON.stringify(payload),
     }),
 };
