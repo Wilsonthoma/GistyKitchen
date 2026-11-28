@@ -1,0 +1,95 @@
+const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
+
+function getCookie(name) {
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.split("=")[1]) : "";
+}
+
+export async function ensureCsrfCookie() {
+  const res = await fetch(`${API_BASE}/auth/csrf/`, {
+    credentials: "include",
+  });
+  if (!res.ok) {
+    throw new Error("Could not initialize CSRF token from backend.");
+  }
+  const data = await res.json();
+  return data.csrftoken || getCookie("csrftoken");
+}
+
+export async function apiRequest(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const needsCsrf = !["GET", "HEAD", "OPTIONS"].includes(method);
+
+  let csrfToken = getCookie("csrftoken");
+  if (needsCsrf && !csrfToken) {
+    csrfToken = await ensureCsrfCookie();
+  }
+
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
+
+  if (needsCsrf && csrfToken) {
+    headers["X-CSRFToken"] = csrfToken;
+  }
+
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    credentials: "include",
+    headers,
+  });
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message =
+      payload.detail ||
+      (typeof payload === "object"
+        ? JSON.stringify(payload)
+        : `Request failed (${response.status})`);
+    throw new Error(message);
+  }
+
+  return payload;
+}
+
+export const authApi = {
+  csrf: ensureCsrfCookie,
+  me: () => apiRequest("/auth/me/"),
+  login: (username, password) =>
+    apiRequest("/auth/login/", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    }),
+  logout: () =>
+    apiRequest("/auth/logout/", {
+      method: "POST",
+    }),
+};
+
+export const cateringApi = {
+  dashboardSummary: () => apiRequest("/dashboard/summary/"),
+  listEvents: () => apiRequest("/events/"),
+  createEvent: (data) =>
+    apiRequest("/events/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  listInstallments: () => apiRequest("/installments/"),
+  requestStkPush: (installmentId, phone) =>
+    apiRequest(`/payments/installments/${installmentId}/request-stk/`, {
+      method: "POST",
+      body: JSON.stringify(phone ? { phone } : {}),
+    }),
+  recordManualPayment: (installmentId, payload) =>
+    apiRequest(`/payments/installments/${installmentId}/record-manual/`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};

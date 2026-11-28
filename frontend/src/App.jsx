@@ -1,122 +1,127 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useState } from "react";
+import { authApi, cateringApi } from "./api/client";
+import LoginView from "./components/LoginView";
+import SummaryCards from "./components/SummaryCards";
+import CreateEventForm from "./components/CreateEventForm";
+import EventsAndInstallments from "./components/EventsAndInstallments";
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [summary, setSummary] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [loadingData, setLoadingData] = useState(false);
+
+  const canManageEvents = Boolean(
+    user && (user.is_superuser || (Array.isArray(user.roles) && user.roles.includes("Admin")))
+  );
+
+  const loadWorkspace = useCallback(async () => {
+    setLoadingData(true);
+    try {
+      const [sumData, eventsData] = await Promise.all([
+        cateringApi.dashboardSummary(),
+        cateringApi.listEvents(),
+      ]);
+      setSummary(sumData);
+      setEvents(Array.isArray(eventsData) ? eventsData : eventsData.results || []);
+    } finally {
+      setLoadingData(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const me = await authApi.me();
+        if (active) {
+          setUser(me);
+          await loadWorkspace();
+        }
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setCheckingAuth(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [loadWorkspace]);
+
+  async function handleLoginSuccess(loggedInUser) {
+    setUser(loggedInUser);
+    await loadWorkspace();
+  }
+
+  async function handleLogout() {
+    try {
+      await authApi.logout();
+    } finally {
+      setUser(null);
+      setSummary(null);
+      setEvents([]);
+    }
+  }
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-sm text-stone-600">
+        Checking GistyKitchen session...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <LoginView onLoginSuccess={handleLoginSuccess} />;
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="min-h-screen bg-stone-100">
+      <header className="bg-emerald-950 text-white px-6 py-4 shadow-xs">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+              GistyKitchen &bull; KES &bull; Africa/Nairobi
+            </p>
+            <h1 className="text-xl font-bold mt-0.5">
+              Catering Payment Management
+            </h1>
+          </div>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-stone-100">
+              {user.username} ({(user.roles || []).join(", ") || "Staff"})
+            </span>
+            <button
+              type="button"
+              onClick={loadWorkspace}
+              disabled={loadingData}
+              className="rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-60 px-3 py-1.5 text-xs font-medium transition cursor-pointer"
+            >
+              {loadingData ? "Refreshing..." : "Refresh"}
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-medium transition cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <main className="max-w-6xl mx-auto p-6 space-y-6">
+        <SummaryCards summary={summary} />
+        {canManageEvents && <CreateEventForm onCreated={loadWorkspace} />}
+        <EventsAndInstallments
+          events={events}
+          canManageEvents={canManageEvents}
+          onActionComplete={loadWorkspace}
+        />
+      </main>
+    </div>
+  );
 }
-
-export default App
