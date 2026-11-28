@@ -26,7 +26,7 @@ class Payment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Payment {self.id} - KES {self.amount} ({self.status})"
+        return f"Payment #{self.id} - KES {self.amount} ({self.status})"
 
 
 class MpesaCallback(models.Model):

@@ -1,11 +1,9 @@
-# backend/events/views.py
 from decimal import Decimal
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-
+from auditing.services import record_audit
 from .models import Customer, Event, Installment
 from .permissions import IsAdminOrStaffReadOnly
 from .serializers import CustomerSerializer, EventSerializer, InstallmentSerializer
@@ -16,11 +14,39 @@ class CustomerViewSet(viewsets.ModelViewSet):
     serializer_class = CustomerSerializer
     permission_classes = [IsAdminOrStaffReadOnly]
 
+    def perform_create(self, serializer):
+        customer = serializer.save()
+        record_audit(
+            actor=self.request.user,
+            action="customer.created",
+            target_model="Customer",
+            target_id=customer.id,
+            details={"name": customer.name, "phone": customer.phone},
+        )
+
 
 class EventViewSet(viewsets.ModelViewSet):
-    queryset = Event.objects.select_related("customer").prefetch_related("installments").order_by("event_date")
+    queryset = (
+        Event.objects.select_related("customer", "payment_plan")
+        .prefetch_related("installments")
+        .order_by("event_date")
+    )
     serializer_class = EventSerializer
     permission_classes = [IsAdminOrStaffReadOnly]
+
+    def perform_create(self, serializer):
+        event = serializer.save()
+        record_audit(
+            actor=self.request.user,
+            action="event.created_with_plan",
+            target_model="Event",
+            target_id=event.id,
+            details={
+                "event_name": event.event_name,
+                "total_quote": str(event.total_quote),
+                "customer_phone": event.customer.phone,
+            },
+        )
 
 
 class InstallmentViewSet(viewsets.ReadOnlyModelViewSet):

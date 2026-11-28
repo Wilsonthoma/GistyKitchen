@@ -1,0 +1,163 @@
+from datetime import timedelta
+from decimal import Decimal, ROUND_HALF_UP
+from django.db import transaction
+from django.utils import timezone
+from rest_framework import serializers
+from .models import Customer, Event, Installment, PaymentPlan
+from .utils import normalize_kenyan_phone
+
+
+class CustomerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Customer
+        fields = ["id", "name", "phone", "created_at"]
+        read_only_fields = ["created_at"]
+
+    def validate_phone(self, value):
+        return normalize_kenyan_phone(value)
+
+
+class InstallmentSerializer(serializers.ModelSerializer):
+    customer_name = serializers.CharField(source="event.customer.name", read_only=True)
+    customer_phone = serializers.CharField(source="event.customer.phone", read_only=True)
+    event_name = serializers.CharField(source="event.event_name", read_only=True)
+
+    class Meta:
+        model = Installment
+        fields = [
+            "id",
+            "event",
+            "event_name",
+            "customer_name",
+            "customer_phone",
+            "label",
+            "amount",
+            "due_date",
+            "status",
+            "checkout_request_id",
+            "mpesa_receipt",
+            "paid_at",
+        ]
+        read_only_fields = ["status", "checkout_request_id", "mpesa_receipt", "paid_at"]
+
+
+class EventSerializer(serializers.ModelSerializer):
+    customer = CustomerSerializer(read_only=True)
+    customer_id = serializers.PrimaryKeyRelatedField(
+        queryset=Customer.objects.all(),
+        source="customer",
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
+    customer_name = serializers.CharField(write_only=True, required=False)
+    customer_phone = serializers.CharField(write_only=True, required=False)
+    deposit_percent = serializers.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        write_only=True,
+        required=False,
+        default=Decimal("50.00"),
+    )
+    installments = InstallmentSerializer(many=True, read_only=True)
+    paid_total = serializers.SerializerMethodField()
+    balance_due = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Event
+        fields = [
+            "id",
+            "event_name",
+            "event_type",
+            "event_date",
+            "total_quote",
+            "status",
+            "customer",
+            "customer_id",
+            "customer_name",
+            "customer_phone",
+            "deposit_percent",
+            "installments",
+            "paid_total",
+            "balance_due",
+            "created_at",
+        ]
+        read_only_fields = ["created_at"]
+
+    def get_paid_total(self, obj) -> str:
+        total = sum(
+            (inst.amount for inst in obj.installments.all() if inst.status == Installment.Status.PAID),
+            Decimal("0.00"),
+        )
+        return f"{total:.2f}"
+
+    def get_balance_due(self, obj) -> str:
+        total = sum(
+            (inst.amount for inst in obj.installments.all() if inst.status != Installment.Status.PAID),
+            Decimal("0.00"),
+        )
+        return f"{total:.2f}"
+
+    def validate_total_quote(self, value):
+        if value <= Decimal("0.00"):
+            raise serializers.ValidationError("Total quote must be greater than zero.")
+        return value
+
+    def validate(self, attrs):
+        if self.instance is None:
+            has_id = bool(attrs.get("customer"))
+            has_details = bool(attrs.get("customer_name") and attrs.get("customer_phone"))
+            if not has_id and not has_details:
+                raise serializers.ValidationError(
+                    "Provide either customer_id or both customer_name and customer_phone."
+                )
+        return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        customer = validated_data.pop("customer", None)
+        customer_name = (validated_data.pop("customer_name", "") or "").strip()
+        customer_phone_raw = validated_data.pop("customer_phone", "") or ""
+        deposit_percent = validated_data.pop("deposit_percent", Decimal("50.00"))
+
+        if customer is None:
+            normalized_phone = normalize_kenyan_phone(customer_phone_raw)
+            customer, created = Customer.objects.get_or_create(
+                phone=normalized_phone,
+                defaults={"name": customer_name},
+            )
+            if not created and customer_name and customer.name != customer_name:
+                customer.name = customer_name
+                customer.save(update_fields=["name"])
+
+        event = Event.objects.create(customer=customer, **validated_data)
+
+        plan = PaymentPlan.objects.create(
+            event=event,
+            deposit_percent=deposit_percent,
+        )
+
+        deposit_amount = (
+            event.total_quote * (plan.deposit_percent / Decimal("100.00"))
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        balance_amount = (event.total_quote - deposit_amount).quantize(Decimal("0.01"))
+
+        today = timezone.localdate()
+        balance_due_date = max(today, event.event_date - timedelta(days=3))
+
+        Installment.objects.create(
+            event=event,
+            label="Deposit",
+            amount=deposit_amount,
+            due_date=today,
+            status=Installment.Status.PENDING,
+        )
+        Installment.objects.create(
+            event=event,
+            label="Balance",
+            amount=balance_amount,
+            due_date=balance_due_date,
+            status=Installment.Status.PENDING,
+        )
+
+        return event

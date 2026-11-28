@@ -7,7 +7,7 @@ class SmsLog(models.Model):
     installment = models.ForeignKey(Installment, on_delete=models.SET_NULL, null=True, blank=True)
     phone = models.CharField(max_length=15)
     message = models.TextField()
-    status = models.CharField(max_length=30, default="queued")  # queued, sent, failed
+    status = models.CharField(max_length=30, default="queued")
     provider_message_id = models.CharField(max_length=120, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 

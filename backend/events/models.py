@@ -3,7 +3,7 @@ from django.db import models
 
 class Customer(models.Model):
     name = models.CharField(max_length=200)
-    phone = models.CharField(max_length=15, unique=True)  # Format: 2547XXXXXXXX
+    phone = models.CharField(max_length=15, unique=True)  # Format: 2547XXXXXXXX or 2541XXXXXXXX
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -53,7 +53,7 @@ class Installment(models.Model):
         FAILED = "failed", "Failed"
 
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="installments")
-    label = models.CharField(max_length=100)  # e.g., "Deposit", "Balance"
+    label = models.CharField(max_length=100)  # "Deposit", "Balance"
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     due_date = models.DateField()
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
