@@ -1,14 +1,31 @@
 ﻿import { useCallback, useEffect, useState } from "react";
+import "./styles/theme.css";
 import { authApi, cateringApi, usersApi } from "./api/client";
 import LoginView from "./components/LoginView";
 import SummaryCards from "./components/SummaryCards";
 import CreateEventForm from "./components/CreateEventForm";
 import EventsAndInstallments from "./components/EventsAndInstallments";
 import UsersView from "./components/UsersView";
+import Navbar from "./components/layout/Navbar";
+import Footer from "./components/layout/Footer";
+import HomePage from "./components/public/HomePage";
+import AboutPage from "./components/public/AboutPage";
+import ServicesPage from "./components/public/ServicesPage";
+import MenusPage from "./components/public/MenusPage";
+import GalleryPage from "./components/public/GalleryPage";
+import PricingPage from "./components/public/PricingPage";
+import FaqPage from "./components/public/FaqPage";
+import BlogPage from "./components/public/BlogPage";
+import TestimonialsPage from "./components/public/TestimonialsPage";
+import ContactPage from "./components/public/ContactPage";
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [showLogin, setShowLogin] = useState(false);
+  const [mode, setMode] = useState("public");
+  const [publicPage, setPublicPage] = useState("home");
+  const [selectedPackage, setSelectedPackage] = useState("");
   const [activeTab, setActiveTab] = useState("dashboard");
   const [summary, setSummary] = useState(null);
   const [events, setEvents] = useState([]);
@@ -45,7 +62,7 @@ export default function App() {
     (async () => {
       try {
         const me = await authApi.me();
-        if (active) {
+        if (active && me) {
           setUser(me);
           const isAdminUser = Boolean(
             me.is_superuser || (Array.isArray(me.roles) && me.roles.includes("Admin"))
@@ -65,6 +82,8 @@ export default function App() {
 
   async function handleLoginSuccess(loggedInUser) {
     setUser(loggedInUser);
+    setShowLogin(false);
+    setMode("portal");
     setActiveTab("dashboard");
     const isAdminUser = Boolean(
       loggedInUser.is_superuser ||
@@ -78,6 +97,8 @@ export default function App() {
       await authApi.logout();
     } finally {
       setUser(null);
+      setShowLogin(false);
+      setMode("public");
       setActiveTab("dashboard");
       setSummary(null);
       setEvents([]);
@@ -85,103 +106,188 @@ export default function App() {
     }
   }
 
+  function handleSelectPublicPage(page) {
+    setMode("public");
+    setShowLogin(false);
+    setPublicPage(page);
+  }
+
+  function handleBookPackage(pkgName) {
+    setSelectedPackage(pkgName);
+    setMode("public");
+    setShowLogin(false);
+    setPublicPage("contact");
+  }
+
+  function handleOpenPortal() {
+    if (user) {
+      setShowLogin(false);
+      setMode("portal");
+    } else {
+      setShowLogin(true);
+    }
+  }
+
   if (checkingAuth) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-sm text-stone-600">
-        Checking GistyKitchen session...
+      <div className="gk-page flex items-center justify-center text-sm">
+        Loading GistyKitchen...
       </div>
     );
   }
 
-  if (!user) {
-    return <LoginView onLoginSuccess={handleLoginSuccess} />;
+  if (showLogin && !user) {
+    return (
+      <div className="gk-page">
+        <div className="max-w-6xl mx-auto px-6 pt-6">
+          <button
+            type="button"
+            onClick={() => setShowLogin(false)}
+            className="gk-btn gk-btn-black"
+          >
+            &larr; Back to Public Site
+          </button>
+        </div>
+        <LoginView onLoginSuccess={handleLoginSuccess} />
+      </div>
+    );
+  }
+
+  if (mode === "portal" && user) {
+    return (
+      <div className="gk-page">
+        <header
+          className="px-6 py-4 border-b"
+          style={{
+            backgroundColor: "var(--gk-black)",
+            color: "var(--gk-white)",
+            borderColor: "var(--gk-black)",
+          }}
+        >
+          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="gk-badge-red">GistyKitchen &bull; KES &bull; Africa/Nairobi</span>
+              <h1
+                className="text-2xl mt-1"
+                style={{
+                  fontFamily: "var(--gk-font-heading)",
+                  color: "var(--gk-white)",
+                }}
+              >
+                Catering Payment Management
+              </h1>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMode("public")}
+                className="gk-btn gk-btn-white"
+              >
+                Public Site
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("dashboard")}
+                className={`gk-btn ${
+                  activeTab === "dashboard" ? "gk-btn-red" : "gk-btn-white"
+                }`}
+              >
+                Dashboard
+              </button>
+
+              {canManageEvents && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("users")}
+                  className={`gk-btn ${
+                    activeTab === "users" ? "gk-btn-red" : "gk-btn-white"
+                  }`}
+                >
+                  Users
+                </button>
+              )}
+
+              <span className="gk-badge-red">
+                {user.username} ({(user.roles || []).join(", ") || "Staff"})
+              </span>
+
+              <button
+                type="button"
+                onClick={() => loadWorkspace(canManageEvents)}
+                disabled={loadingData}
+                className="gk-btn gk-btn-white"
+              >
+                {loadingData ? "Refreshing..." : "Refresh"}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="gk-btn gk-btn-red"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main className="max-w-6xl mx-auto p-6 space-y-6">
+          {activeTab === "users" && canManageEvents ? (
+            <UsersView
+              users={users}
+              currentUser={user}
+              onUsersChanged={() => loadWorkspace(true)}
+            />
+          ) : (
+            <>
+              <SummaryCards summary={summary} />
+              {canManageEvents && (
+                <CreateEventForm onCreated={() => loadWorkspace(canManageEvents)} />
+              )}
+              <EventsAndInstallments
+                events={events}
+                canManageEvents={canManageEvents}
+                onActionComplete={() => loadWorkspace(canManageEvents)}
+              />
+            </>
+          )}
+        </main>
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-stone-100">
-      <header className="bg-emerald-950 text-white px-6 py-4 shadow-xs">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-              GistyKitchen &bull; KES &bull; Africa/Nairobi
-            </p>
-            <h1 className="text-xl font-bold mt-0.5">
-              Catering Payment Management
-            </h1>
-          </div>
+    <div className="gk-page flex flex-col">
+      <Navbar
+        activePage={publicPage}
+        onSelectPage={handleSelectPublicPage}
+        user={user}
+        onOpenLogin={handleOpenPortal}
+        onOpenPortal={handleOpenPortal}
+        onLogout={handleLogout}
+      />
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setActiveTab("dashboard")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                activeTab === "dashboard"
-                  ? "bg-emerald-700 text-white"
-                  : "bg-white/10 hover:bg-white/20 text-stone-100"
-              }`}
-            >
-              Dashboard
-            </button>
-
-            {canManageEvents && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("users")}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  activeTab === "users"
-                    ? "bg-emerald-700 text-white"
-                    : "bg-white/10 hover:bg-white/20 text-stone-100"
-                }`}
-              >
-                Users
-              </button>
-            )}
-
-            <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-stone-100">
-              {user.username} ({(user.roles || []).join(", ") || "Staff"})
-            </span>
-
-            <button
-              type="button"
-              onClick={() => loadWorkspace(canManageEvents)}
-              disabled={loadingData}
-              className="rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-60 px-3 py-1.5 text-xs font-medium transition cursor-pointer"
-            >
-              {loadingData ? "Refreshing..." : "Refresh"}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-medium transition cursor-pointer"
-            >
-              Sign Out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-6xl mx-auto p-6 space-y-6">
-        {activeTab === "users" && canManageEvents ? (
-          <UsersView
-            users={users}
-            currentUser={user}
-            onUsersChanged={() => loadWorkspace(true)}
-          />
-        ) : (
-          <>
-            <SummaryCards summary={summary} />
-            {canManageEvents && (
-              <CreateEventForm onCreated={() => loadWorkspace(canManageEvents)} />
-            )}
-            <EventsAndInstallments
-              events={events}
-              canManageEvents={canManageEvents}
-              onActionComplete={() => loadWorkspace(canManageEvents)}
-            />
-          </>
+      <main className="flex-1 max-w-6xl w-full mx-auto px-6 pt-6">
+        {publicPage === "home" && <HomePage onNavigate={handleSelectPublicPage} />}
+        {publicPage === "about" && <AboutPage onNavigate={handleSelectPublicPage} />}
+        {publicPage === "services" && <ServicesPage onBookInquiry={handleBookPackage} />}
+        {publicPage === "menus" && <MenusPage onBookInquiry={handleBookPackage} />}
+        {publicPage === "gallery" && <GalleryPage />}
+        {publicPage === "pricing" && <PricingPage onBookInquiry={handleBookPackage} />}
+        {publicPage === "faq" && <FaqPage onNavigate={handleSelectPublicPage} />}
+        {publicPage === "blog" && <BlogPage />}
+        {publicPage === "testimonials" && (
+          <TestimonialsPage onNavigate={handleSelectPublicPage} />
         )}
+        {publicPage === "contact" && <ContactPage preselectedPackage={selectedPackage} />}
       </main>
+
+      <Footer
+        onSelectPage={handleSelectPublicPage}
+        onOpenLogin={handleOpenPortal}
+      />
     </div>
   );
 }

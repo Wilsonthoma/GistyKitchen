@@ -1,0 +1,134 @@
+@import url("https://fonts.googleapis.com/css2?family=Kaushan+Script&display=swap");
+
+:root {
+  --gk-font-heading: "Kaushan Script", cursive;
+  --gk-font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  --gk-red: #e4002b;
+  --gk-red-dark: #c4122f;
+  --gk-red-soft: #fff1f3;
+  --gk-black: #000000;
+  --gk-black-soft: #1a1a1a;
+  --gk-white: #ffffff;
+  --gk-surface: #f7f7f7;
+  --gk-border: #e5e5e5;
+  --gk-text-body: #000000;
+  --gk-text-muted: #404040;
+
+  --gk-radius-md: 0.5rem;
+  --gk-radius-lg: 0.75rem;
+  --gk-radius-xl: 1rem;
+  --gk-radius-pill: 9999px;
+}
+
+.gk-page {
+  min-height: 100vh;
+  background-color: var(--gk-white);
+  color: var(--gk-text-body);
+  font-family: var(--gk-font-body);
+}
+
+.gk-page h1,
+.gk-page h2,
+.gk-page h3,
+.gk-heading {
+  font-family: var(--gk-font-heading);
+  color: var(--gk-black);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.gk-page p,
+.gk-page li,
+.gk-page span,
+.gk-body-text {
+  font-family: var(--gk-font-body);
+  color: var(--gk-text-body);
+}
+
+.gk-muted-text {
+  font-family: var(--gk-font-body);
+  color: var(--gk-text-muted);
+}
+
+.gk-card {
+  background-color: var(--gk-white);
+  border: 1px solid var(--gk-border);
+  border-radius: var(--gk-radius-xl);
+}
+
+.gk-surface-card {
+  background-color: var(--gk-surface);
+  border: 1px solid var(--gk-border);
+  border-radius: var(--gk-radius-xl);
+}
+
+.gk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--gk-radius-md);
+  font-family: var(--gk-font-body);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 0.625rem 1.25rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.gk-btn-red {
+  background-color: var(--gk-red);
+  color: var(--gk-white);
+  border: 1px solid var(--gk-red);
+}
+
+.gk-btn-red:hover {
+  background-color: var(--gk-red-dark);
+  border-color: var(--gk-red-dark);
+}
+
+.gk-btn-black {
+  background-color: var(--gk-black);
+  color: var(--gk-white);
+  border: 1px solid var(--gk-black);
+}
+
+.gk-btn-black:hover {
+  background-color: var(--gk-black-soft);
+}
+
+.gk-btn-white {
+  background-color: var(--gk-white);
+  color: var(--gk-black);
+  border: 1px solid var(--gk-border);
+}
+
+.gk-btn-white:hover {
+  background-color: var(--gk-surface);
+}
+
+.gk-badge-red {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--gk-red);
+  color: var(--gk-white);
+  border-radius: var(--gk-radius-pill);
+  font-family: var(--gk-font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.75rem;
+}
+
+.gk-badge-black {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--gk-black);
+  color: var(--gk-white);
+  border-radius: var(--gk-radius-pill);
+  font-family: var(--gk-font-body);
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.75rem;
+}

@@ -1,46 +1,62 @@
+function formatKes(value) {
+  const num = Number(value || 0);
+  return `KES ${num.toLocaleString("en-KE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 export default function SummaryCards({ summary }) {
-  if (!summary) return null;
+  const data = summary || {};
+  const cards = [
+    {
+      label: "Total Events",
+      value: data.total_events ?? 0,
+      badge: "Bookings",
+      highlight: false,
+    },
+    {
+      label: "Total Quoted",
+      value: formatKes(data.total_quoted_amount ?? data.total_quoted ?? 0),
+      badge: "KES",
+      highlight: false,
+    },
+    {
+      label: "Total Collected",
+      value: formatKes(data.total_collected_amount ?? data.total_collected ?? 0),
+      badge: "Paid",
+      highlight: true,
+    },
+    {
+      label: "Pending Balance",
+      value: formatKes(data.total_pending_amount ?? data.pending_balance ?? 0),
+      badge: "Due",
+      highlight: false,
+    },
+  ];
 
   return (
-    <section
-      aria-label="Payment Summary"
-      className="grid grid-cols-1 sm:grid-cols-3 gap-4"
-    >
-      <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs">
-        <span className="text-xs font-medium uppercase tracking-wide text-stone-500">
-          Unpaid Deposits
-        </span>
-        <p className="text-2xl font-bold text-stone-900 mt-1.5">
-          KES {summary.unpaid_deposits_total}
-        </p>
-        <span className="text-xs text-stone-500 mt-1 block">
-          {summary.unpaid_deposits_count} installment(s)
-        </span>
-      </div>
-
-      <div className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs">
-        <span className="text-xs font-medium uppercase tracking-wide text-stone-500">
-          Upcoming Balances
-        </span>
-        <p className="text-2xl font-bold text-stone-900 mt-1.5">
-          KES {summary.upcoming_balances_total}
-        </p>
-        <span className="text-xs text-stone-500 mt-1 block">
-          {summary.upcoming_balances_count} installment(s)
-        </span>
-      </div>
-
-      <div className="bg-white border border-stone-200 border-l-4 border-l-red-600 rounded-xl p-5 shadow-xs">
-        <span className="text-xs font-medium uppercase tracking-wide text-red-700">
-          Overdue Payments
-        </span>
-        <p className="text-2xl font-bold text-stone-900 mt-1.5">
-          KES {summary.overdue_total}
-        </p>
-        <span className="text-xs text-stone-500 mt-1 block">
-          {summary.overdue_count} installment(s)
-        </span>
-      </div>
+    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {cards.map((card) => (
+        <article
+          key={card.label}
+          className={card.highlight ? "gk-card p-5 space-y-2 border-2" : "gk-surface-card p-5 space-y-2"}
+          style={card.highlight ? { borderColor: "var(--gk-red)" } : undefined}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase">{card.label}</span>
+            <span className={card.highlight ? "gk-badge-red" : "gk-badge-black"}>
+              {card.badge}
+            </span>
+          </div>
+          <p
+            className="text-2xl font-bold pt-1"
+            style={{ color: card.highlight ? "var(--gk-red)" : "var(--gk-black)" }}
+          >
+            {card.value}
+          </p>
+        </article>
+      ))}
     </section>
   );
 }

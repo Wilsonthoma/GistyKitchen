@@ -1,165 +1,186 @@
 import { useState } from "react";
 import { cateringApi } from "../api/client";
 
-const EVENT_TYPES = [
-  { value: "wedding", label: "Wedding" },
-  { value: "corporate", label: "Corporate" },
-  { value: "birthday", label: "Birthday" },
-  { value: "graduation", label: "Graduation" },
-  { value: "funeral", label: "Funeral" },
-  { value: "other", label: "Other" },
-];
-
 export default function CreateEventForm({ onCreated }) {
-  const [eventName, setEventName] = useState("");
-  const [eventType, setEventType] = useState("wedding");
-  const [eventDate, setEventDate] = useState("");
-  const [totalQuote, setTotalQuote] = useState("");
-  const [depositPercent, setDepositPercent] = useState("50.00");
+  const [title, setTitle] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [eventDate, setEventDate] = useState("");
+  const [totalAmount, setTotalAmount] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setSubmitting(true);
+    setFeedback("");
     setError("");
-    setSaving(true);
     try {
       await cateringApi.createEvent({
-        event_name: eventName,
-        event_type: eventType,
+        title: title.trim(),
+        customer_name: customerName.trim(),
+        customer_phone: customerPhone.trim(),
         event_date: eventDate,
-        total_quote: totalQuote,
-        deposit_percent: depositPercent,
-        customer_name: customerName,
-        customer_phone: customerPhone,
+        total_amount: totalAmount,
+        notes: notes.trim(),
       });
-      setEventName("");
-      setEventDate("");
-      setTotalQuote("");
+      setFeedback("Event created with 50% deposit and 50% balance installments.");
+      setTitle("");
       setCustomerName("");
       setCustomerPhone("");
+      setEventDate("");
+      setTotalAmount("");
+      setNotes("");
       await onCreated();
     } catch (err) {
-      setError(err.message || "Failed to create event.");
+      setError(err.message || "Could not create catering event.");
     } finally {
-      setSaving(false);
+      setSubmitting(false);
     }
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs space-y-4"
-    >
-      <h2 className="text-lg font-semibold text-stone-900">
-        New Catering Event (Auto 50/50 Plan)
-      </h2>
+    <form onSubmit={handleSubmit} className="gk-card p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span className="gk-badge-red">New Booking</span>
+          <h2 className="text-2xl pt-1">Create Catering Event (50/50 Plan)</h2>
+        </div>
+        <span className="gk-badge-black">KES &bull; Africa/Nairobi</span>
+      </div>
+
+      {feedback && (
+        <div
+          className="rounded-lg p-3.5 text-sm font-bold border"
+          style={{
+            backgroundColor: "var(--gk-surface)",
+            borderColor: "var(--gk-black)",
+            color: "var(--gk-black)",
+          }}
+        >
+          {feedback}
+        </div>
+      )}
 
       {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-800">
+        <div
+          className="rounded-lg p-3.5 text-sm font-bold border"
+          style={{
+            backgroundColor: "var(--gk-red-soft)",
+            borderColor: "var(--gk-red)",
+            color: "var(--gk-black)",
+          }}
+        >
           {error}
         </div>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-stone-700">Event Name</span>
+          <span className="text-sm font-bold">Event Title</span>
           <input
             type="text"
-            value={eventName}
-            onChange={(e) => setEventName(e.target.value)}
-            placeholder="Njoro Garden Reception"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Wanjiku Wedding Reception"
             required
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-white)",
+            }}
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-stone-700">Event Type</span>
-          <select
-            value={eventType}
-            onChange={(e) => setEventType(e.target.value)}
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm bg-white focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
-          >
-            {EVENT_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-stone-700">Event Date</span>
-          <input
-            type="date"
-            value={eventDate}
-            onChange={(e) => setEventDate(e.target.value)}
-            required
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
-          />
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-stone-700">Total Quote (KES)</span>
-          <input
-            type="number"
-            step="0.01"
-            min="1"
-            value={totalQuote}
-            onChange={(e) => setTotalQuote(e.target.value)}
-            placeholder="100000.00"
-            required
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
-          />
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-stone-700">Deposit %</span>
-          <input
-            type="number"
-            step="0.01"
-            min="1"
-            max="100"
-            value={depositPercent}
-            onChange={(e) => setDepositPercent(e.target.value)}
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
-          />
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-medium text-stone-700">Customer Name</span>
+          <span className="text-sm font-bold">Customer Name</span>
           <input
             type="text"
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             placeholder="Grace Wanjiku"
             required
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-white)",
+            }}
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-stone-700">Customer Phone</span>
+          <span className="text-sm font-bold">M-Pesa Phone</span>
           <input
             type="text"
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
-            placeholder="0712345678"
+            placeholder="254712345678"
             required
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-white)",
+            }}
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-sm font-bold">Event Date</span>
+          <input
+            type="date"
+            value={eventDate}
+            onChange={(e) => setEventDate(e.target.value)}
+            required
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-white)",
+            }}
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-sm font-bold">Total Quote (KES)</span>
+          <input
+            type="number"
+            min="1"
+            step="0.01"
+            value={totalAmount}
+            onChange={(e) => setTotalAmount(e.target.value)}
+            placeholder="150000"
+            required
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-white)",
+            }}
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-sm font-bold">Notes / Venue</span>
+          <input
+            type="text"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Nakuru Garden Venue, 150 guests"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-white)",
+            }}
           />
         </label>
       </div>
 
       <button
         type="submit"
-        disabled={saving}
-        className="rounded-lg bg-emerald-800 hover:bg-emerald-900 disabled:opacity-60 text-white text-sm font-medium px-4 py-2.5 transition cursor-pointer disabled:cursor-not-allowed"
+        disabled={submitting}
+        className="gk-btn gk-btn-red"
       >
-        {saving ? "Creating Event..." : "Create Event & Generate Plan"}
+        {submitting ? "Creating Event..." : "Create Event & Installments"}
       </button>
     </form>
   );

@@ -26,9 +26,13 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
     setFeedback("");
     setError("");
     try {
-      await usersApi.updateRole(targetUser.id, { is_active: !targetUser.is_active });
+      await usersApi.updateRole(targetUser.id, {
+        is_active: !targetUser.is_active,
+      });
       setFeedback(
-        `${targetUser.username} is now ${!targetUser.is_active ? "active" : "inactive"}.`
+        `${targetUser.username} is now ${
+          !targetUser.is_active ? "active" : "inactive"
+        }.`
       );
       await onUsersChanged();
     } catch (err) {
@@ -39,37 +43,56 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
   }
 
   return (
-    <section className="bg-white border border-stone-200 rounded-xl p-5 shadow-xs space-y-4">
+    <section className="gk-card p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-stone-900">
-            Team &amp; User Accounts
-          </h2>
-          <p className="text-xs text-stone-600 mt-0.5">
-            Admins can create events and trigger STK Push; Staff can view schedules and record manual payments.
+          <span className="gk-badge-red">Access Control</span>
+          <h2 className="text-2xl pt-1">Team &amp; User Accounts</h2>
+          <p className="text-xs mt-0.5">
+            Admins create events and trigger M-Pesa STK Push; Staff view schedules and record manual payments.
           </p>
         </div>
-        <span className="text-xs font-medium text-stone-500">
-          {users.length} account(s)
-        </span>
+        <span className="gk-badge-black">{users.length} account(s)</span>
       </div>
 
       {feedback && (
-        <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-sm text-emerald-800">
+        <div
+          className="rounded-lg p-3.5 text-sm font-bold border"
+          style={{
+            backgroundColor: "var(--gk-surface)",
+            borderColor: "var(--gk-black)",
+            color: "var(--gk-black)",
+          }}
+        >
           {feedback}
         </div>
       )}
 
       {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-800">
+        <div
+          className="rounded-lg p-3.5 text-sm font-bold border"
+          style={{
+            backgroundColor: "var(--gk-red-soft)",
+            borderColor: "var(--gk-red)",
+            color: "var(--gk-black)",
+          }}
+        >
           {error}
         </div>
       )}
 
-      <div className="overflow-x-auto border border-stone-200 rounded-lg">
+      <div
+        className="overflow-x-auto rounded-lg border"
+        style={{ borderColor: "var(--gk-border)" }}
+      >
         <table className="w-full text-sm text-left">
-          <thead className="bg-stone-100 text-stone-600 text-xs uppercase">
-            <tr>
+          <thead
+            style={{
+              backgroundColor: "var(--gk-black)",
+              color: "var(--gk-white)",
+            }}
+          >
+            <tr className="text-xs uppercase">
               <th className="py-2.5 px-3">Username</th>
               <th className="py-2.5 px-3">Email</th>
               <th className="py-2.5 px-3">Roles</th>
@@ -77,36 +100,32 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
               <th className="py-2.5 px-3">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-100">
+          <tbody>
             {users.map((u) => {
               const roles = Array.isArray(u.roles) ? u.roles : [];
               const primaryRole = roles.includes("Admin") ? "Admin" : "Staff";
               const isSelf = currentUser && currentUser.id === u.id;
 
               return (
-                <tr key={u.id} className="hover:bg-stone-50/70">
-                  <td className="py-2.5 px-3 font-medium text-stone-900">
+                <tr
+                  key={u.id}
+                  className="border-t"
+                  style={{ borderColor: "var(--gk-border)" }}
+                >
+                  <td className="py-2.5 px-3 font-bold">
                     {u.username}
                     {u.is_superuser && (
-                      <span className="ml-2 inline-block rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-xs font-medium">
-                        Superuser
-                      </span>
+                      <span className="gk-badge-red ml-2">Superuser</span>
                     )}
                   </td>
-                  <td className="py-2.5 px-3 text-stone-600">{u.email || "—"}</td>
+                  <td className="py-2.5 px-3">{u.email || "—"}</td>
                   <td className="py-2.5 px-3">
-                    <span className="inline-block rounded-full bg-stone-100 text-stone-800 px-2.5 py-0.5 text-xs font-medium">
+                    <span className="gk-badge-black">
                       {roles.length > 0 ? roles.join(", ") : "Staff"}
                     </span>
                   </td>
                   <td className="py-2.5 px-3">
-                    <span
-                      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        u.is_active
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-red-100 text-red-800"
-                      }`}
-                    >
+                    <span className={u.is_active ? "gk-badge-black" : "gk-badge-red"}>
                       {u.is_active ? "Active" : "Inactive"}
                     </span>
                   </td>
@@ -117,7 +136,11 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                         value={primaryRole}
                         disabled={busyId === u.id || u.is_superuser}
                         onChange={(e) => handleRoleChange(u, e.target.value)}
-                        className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs text-stone-800 disabled:opacity-60"
+                        className="rounded-lg border px-2 py-1 text-xs font-bold disabled:opacity-60"
+                        style={{
+                          borderColor: "var(--gk-border)",
+                          backgroundColor: "var(--gk-white)",
+                        }}
                       >
                         <option value="Admin">Admin</option>
                         <option value="Staff">Staff</option>
@@ -127,7 +150,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                         type="button"
                         disabled={busyId === u.id || isSelf || u.is_superuser}
                         onClick={() => handleToggleActive(u)}
-                        className="rounded-md bg-stone-200 hover:bg-stone-300 disabled:opacity-50 text-stone-800 text-xs font-medium px-2.5 py-1 transition cursor-pointer disabled:cursor-not-allowed"
+                        className="gk-btn gk-btn-black text-xs py-1 px-2.5"
                       >
                         {u.is_active ? "Deactivate" : "Activate"}
                       </button>

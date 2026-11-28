@@ -4,80 +4,86 @@ import { authApi } from "../api/client";
 export default function LoginView({ onLoginSuccess }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setLoading(true);
     setError("");
-    setSubmitting(true);
     try {
       await authApi.csrf();
-      const result = await authApi.login(username, password);
-      onLoginSuccess(result.user);
+      const user = await authApi.login(username.trim(), password);
+      onLoginSuccess(user);
     } catch (err) {
-      setError(err.message || "Unable to sign in.");
+      setError(err.message || "Sign in failed. Check your credentials.");
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-stone-100">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-md bg-white border border-stone-200 rounded-xl shadow-sm p-6 space-y-4"
-      >
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            GistyKitchen Operations
-          </p>
-          <h1 className="text-2xl font-bold text-stone-900 mt-1">
-            Admin &amp; Staff Sign In
-          </h1>
-          <p className="text-sm text-stone-600 mt-1">
-            Sign in to manage catering events, 50/50 payment plans, and M-Pesa STK Push collections.
+    <div className="max-w-md mx-auto px-6 py-12">
+      <form onSubmit={handleSubmit} className="gk-card p-8 space-y-5">
+        <div className="space-y-1">
+          <span className="gk-badge-red">GistyKitchen Portal</span>
+          <h1 className="text-3xl pt-1">Team Sign In</h1>
+          <p className="text-sm leading-relaxed">
+            Sign in with your Admin or Staff account to manage catering events and M-Pesa installments in KES.
           </p>
         </div>
 
         {error && (
-          <div className="rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-800">
+          <div
+            className="rounded-lg p-3.5 text-sm font-bold border"
+            style={{
+              backgroundColor: "var(--gk-red-soft)",
+              borderColor: "var(--gk-red)",
+              color: "var(--gk-black)",
+            }}
+          >
             {error}
           </div>
         )}
 
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium text-stone-700">Username</span>
+        <label className="block space-y-1">
+          <span className="text-sm font-bold">Username</span>
           <input
             type="text"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="admin_username"
-            autoComplete="username"
             required
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+            autoComplete="username"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-white)",
+            }}
           />
         </label>
 
-        <label className="block space-y-1.5">
-          <span className="text-sm font-medium text-stone-700">Password</span>
+        <label className="block space-y-1">
+          <span className="text-sm font-bold">Password</span>
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            autoComplete="current-password"
             required
-            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
+            autoComplete="current-password"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-white)",
+            }}
           />
         </label>
 
         <button
           type="submit"
-          disabled={submitting}
-          className="w-full rounded-lg bg-emerald-800 hover:bg-emerald-900 disabled:opacity-60 text-white font-medium py-2.5 px-4 text-sm transition cursor-pointer disabled:cursor-not-allowed"
+          disabled={loading}
+          className="gk-btn gk-btn-red w-full"
         >
-          {submitting ? "Signing in..." : "Sign In"}
+          {loading ? "Signing in..." : "Sign In"}
         </button>
       </form>
     </div>
