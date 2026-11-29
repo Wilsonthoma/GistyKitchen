@@ -6,7 +6,7 @@ export default function HeroSection({ onNavigate }) {
         Bold Flavors &amp; Reliable Event Catering Across Kenya
       </h1>
       <p className="mt-4 text-base max-w-2xl leading-relaxed">
-        We plan, cook, and serve memorable spreads in KES with a clear 50% deposit and 50% balance schedule for stress-free event hosting.
+        We plan, cook, and serve memorable spreads in KES with a flexible agreed deposit and remaining balance schedule tailored to your event.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
         <button

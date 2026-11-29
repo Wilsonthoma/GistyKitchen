@@ -4,7 +4,7 @@ const TESTIMONIALS = [
     client: "Grace Wanjiku",
     event: "Wedding Reception",
     quote:
-      "Every dish arrived hot and well-presented, and the 50/50 payment schedule in KES made budgeting effortless.",
+      "Every dish arrived hot and well-presented, and agreeing on a deposit and remaining balance in KES made budgeting effortless.",
   },
   {
     id: "t2",

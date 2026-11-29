@@ -6,6 +6,7 @@ import SummaryCards from "./components/SummaryCards";
 import CreateEventForm from "./components/CreateEventForm";
 import EventsAndInstallments from "./components/EventsAndInstallments";
 import UsersView from "./components/UsersView";
+import AnalyticsView from "./components/AnalyticsView";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 import HomePage from "./components/public/HomePage";
@@ -28,6 +29,7 @@ export default function App() {
   const [selectedPackage, setSelectedPackage] = useState("");
   const [activeTab, setActiveTab] = useState("dashboard");
   const [summary, setSummary] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
   const [events, setEvents] = useState([]);
   const [users, setUsers] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
@@ -36,21 +38,27 @@ export default function App() {
     user && (user.is_superuser || (Array.isArray(user.roles) && user.roles.includes("Admin")))
   );
 
-  const loadWorkspace = useCallback(async (allowUsersFetch = false) => {
+  const loadWorkspace = useCallback(async (isAdmin = false) => {
     setLoadingData(true);
     try {
       const requests = [
         cateringApi.dashboardSummary(),
         cateringApi.listEvents(),
       ];
-      if (allowUsersFetch) {
+      if (isAdmin) {
         requests.push(usersApi.list());
+        requests.push(cateringApi.analytics());
       }
       const results = await Promise.all(requests);
       setSummary(results[0]);
       setEvents(Array.isArray(results[1]) ? results[1] : results[1].results || []);
-      if (allowUsersFetch && results[2]) {
-        setUsers(Array.isArray(results[2]) ? results[2] : results[2].results || []);
+      if (isAdmin) {
+        if (results[2]) {
+          setUsers(Array.isArray(results[2]) ? results[2] : results[2].results || []);
+        }
+        if (results[3]) {
+          setAnalytics(results[3]);
+        }
       }
     } finally {
       setLoadingData(false);
@@ -101,6 +109,7 @@ export default function App() {
       setMode("public");
       setActiveTab("dashboard");
       setSummary(null);
+      setAnalytics(null);
       setEvents([]);
       setUsers([]);
     }
@@ -198,15 +207,27 @@ export default function App() {
               </button>
 
               {canManageEvents && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("users")}
-                  className={`gk-btn ${
-                    activeTab === "users" ? "gk-btn-red" : "gk-btn-white"
-                  }`}
-                >
-                  Users
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("analytics")}
+                    className={`gk-btn ${
+                      activeTab === "analytics" ? "gk-btn-red" : "gk-btn-white"
+                    }`}
+                  >
+                    Analytics
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("users")}
+                    className={`gk-btn ${
+                      activeTab === "users" ? "gk-btn-red" : "gk-btn-white"
+                    }`}
+                  >
+                    Users
+                  </button>
+                </>
               )}
 
               <span className="gk-badge-red">
@@ -234,7 +255,9 @@ export default function App() {
         </header>
 
         <main className="max-w-6xl mx-auto p-6 space-y-6">
-          {activeTab === "users" && canManageEvents ? (
+          {activeTab === "analytics" && canManageEvents ? (
+            <AnalyticsView analytics={analytics} />
+          ) : activeTab === "users" && canManageEvents ? (
             <UsersView
               users={users}
               currentUser={user}

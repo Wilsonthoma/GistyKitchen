@@ -52,13 +52,13 @@ class EventSerializer(serializers.ModelSerializer):
     )
     customer_name = serializers.CharField(write_only=True, required=False)
     customer_phone = serializers.CharField(write_only=True, required=False)
-    deposit_percent = serializers.DecimalField(
-        max_digits=5,
+    deposit_amount = serializers.DecimalField(
+        max_digits=12,
         decimal_places=2,
         write_only=True,
-        required=False,
-        default=Decimal("50.00"),
+        required=True,
     )
+    agreed_deposit = serializers.SerializerMethodField()
     installments = InstallmentSerializer(many=True, read_only=True)
     paid_total = serializers.SerializerMethodField()
     balance_due = serializers.SerializerMethodField()
@@ -71,18 +71,29 @@ class EventSerializer(serializers.ModelSerializer):
             "event_type",
             "event_date",
             "total_quote",
+            "notes",
             "status",
             "customer",
             "customer_id",
             "customer_name",
             "customer_phone",
-            "deposit_percent",
+            "deposit_amount",
+            "agreed_deposit",
             "installments",
             "paid_total",
             "balance_due",
             "created_at",
         ]
         read_only_fields = ["created_at"]
+
+    def get_agreed_deposit(self, obj) -> str:
+        if hasattr(obj, "payment_plan") and obj.payment_plan.deposit_amount is not None:
+            return f"{obj.payment_plan.deposit_amount:.2f}"
+        deposit_inst = next(
+            (i for i in obj.installments.all() if i.label.lower() == "deposit"),
+            None,
+        )
+        return f"{deposit_inst.amount:.2f}" if deposit_inst else "0.00"
 
     def get_paid_total(self, obj) -> str:
         total = sum(
@@ -103,6 +114,11 @@ class EventSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Total quote must be greater than zero.")
         return value
 
+    def validate_deposit_amount(self, value):
+        if value <= Decimal("0.00"):
+            raise serializers.ValidationError("Agreed deposit must be greater than zero.")
+        return value
+
     def validate(self, attrs):
         if self.instance is None:
             has_id = bool(attrs.get("customer"))
@@ -111,6 +127,14 @@ class EventSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     "Provide either customer_id or both customer_name and customer_phone."
                 )
+
+            total_quote = attrs.get("total_quote")
+            deposit_amount = attrs.get("deposit_amount")
+            if total_quote is not None and deposit_amount is not None:
+                if deposit_amount > total_quote:
+                    raise serializers.ValidationError(
+                        {"deposit_amount": "Agreed deposit cannot exceed total quote."}
+                    )
         return attrs
 
     @transaction.atomic
@@ -118,7 +142,9 @@ class EventSerializer(serializers.ModelSerializer):
         customer = validated_data.pop("customer", None)
         customer_name = (validated_data.pop("customer_name", "") or "").strip()
         customer_phone_raw = validated_data.pop("customer_phone", "") or ""
-        deposit_percent = validated_data.pop("deposit_percent", Decimal("50.00"))
+        deposit_amount = validated_data.pop("deposit_amount").quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
 
         if customer is None:
             normalized_phone = normalize_kenyan_phone(customer_phone_raw)
@@ -132,14 +158,16 @@ class EventSerializer(serializers.ModelSerializer):
 
         event = Event.objects.create(customer=customer, **validated_data)
 
-        plan = PaymentPlan.objects.create(
+        effective_percent = (
+            (deposit_amount / event.total_quote) * Decimal("100.00")
+        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+        PaymentPlan.objects.create(
             event=event,
-            deposit_percent=deposit_percent,
+            deposit_amount=deposit_amount,
+            deposit_percent=effective_percent,
         )
 
-        deposit_amount = (
-            event.total_quote * (plan.deposit_percent / Decimal("100.00"))
-        ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         balance_amount = (event.total_quote - deposit_amount).quantize(Decimal("0.01"))
 
         today = timezone.localdate()
@@ -152,12 +180,13 @@ class EventSerializer(serializers.ModelSerializer):
             due_date=today,
             status=Installment.Status.PENDING,
         )
-        Installment.objects.create(
-            event=event,
-            label="Balance",
-            amount=balance_amount,
-            due_date=balance_due_date,
-            status=Installment.Status.PENDING,
-        )
+        if balance_amount > Decimal("0.00"):
+            Installment.objects.create(
+                event=event,
+                label="Balance",
+                amount=balance_amount,
+                due_date=balance_due_date,
+                status=Installment.Status.PENDING,
+            )
 
         return event

@@ -75,6 +75,7 @@ export const authApi = {
 
 export const cateringApi = {
   dashboardSummary: () => apiRequest("/dashboard/summary/"),
+  analytics: () => apiRequest("/analytics/"),
   listEvents: () => apiRequest("/events/"),
   createEvent: (data) =>
     apiRequest("/events/", {
@@ -96,6 +97,11 @@ export const cateringApi = {
 
 export const usersApi = {
   list: () => apiRequest("/users/"),
+  create: (payload) =>
+    apiRequest("/users/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   updateRole: (userId, payload) =>
     apiRequest(`/users/${userId}/`, {
       method: "PATCH",

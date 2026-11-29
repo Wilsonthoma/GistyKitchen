@@ -2,8 +2,8 @@ import { useState } from "react";
 
 const FAQS = [
   {
-    q: "How does the 50% deposit and 50% balance payment plan work?",
-    a: "Once your event quote in KES is confirmed, a 50% deposit reserves your event date, and the remaining 50% balance is settled ahead of the event date.",
+    q: "How does the deposit and balance payment plan work?",
+    a: "Once your event quote in KES is confirmed, you pay the deposit amount agreed upon with GistyKitchen to reserve your date, and the remaining balance is settled ahead of the event.",
   },
   {
     q: "Can we pay via M-Pesa?",
@@ -15,7 +15,7 @@ const FAQS = [
   },
   {
     q: "Can we adjust guest counts or menu items after initial inquiry?",
-    a: "Yes. Final guest counts and menu selections are confirmed prior to locking in your final event schedule and balance.",
+    a: "Yes. Final guest counts and menu selections are confirmed prior to locking in your final event schedule and remaining balance.",
   },
 ];
 
@@ -28,7 +28,7 @@ export default function FaqPage({ onNavigate }) {
         <span className="gk-badge-red">Common Questions</span>
         <h1 className="text-3xl md:text-4xl">Frequently Asked Questions</h1>
         <p className="text-sm max-w-2xl leading-relaxed">
-          Clear answers on KES billing, 50/50 deposits, M-Pesa payments, and catering bookings.
+          Clear answers on KES billing, agreed deposits, M-Pesa payments, and catering bookings.
         </p>
       </section>
 

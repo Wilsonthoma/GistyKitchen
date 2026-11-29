@@ -1,18 +1,17 @@
-
 const SERVICES = [
   {
     name: "Weddings & Receptions",
     badge: "Full Service",
     description:
       "Multi-course buffets, warm chafing stations, uniformed servers, and full table/station cleanup.",
-    paymentNote: "50% deposit to lock date + 50% balance before event day (KES).",
+    paymentNote: "Agreed deposit to lock date + remaining balance before event day (KES).",
   },
   {
     name: "Corporate & Conferences",
     badge: "On Schedule",
     description:
       "Morning tea/coffee breaks, executive lunches, and conference catering timed to your agenda.",
-    paymentNote: "50% deposit + 50% balance tracked in KES (Africa/Nairobi).",
+    paymentNote: "Agreed deposit + remaining balance tracked in KES (Africa/Nairobi).",
   },
   {
     name: "Private & Milestone Events",
@@ -32,7 +31,7 @@ export default function ServicesPage({ onBookInquiry }) {
           Tailored Event Catering Across Kenya
         </h1>
         <p className="text-base max-w-2xl leading-relaxed">
-          Every event booking runs on a straightforward 50% deposit and 50% balance plan in KES, backed by M-Pesa STK Push and payment tracking.
+          Every event booking runs on an agreed deposit and remaining balance plan in KES, backed by M-Pesa STK Push and payment tracking.
         </p>
       </section>
 

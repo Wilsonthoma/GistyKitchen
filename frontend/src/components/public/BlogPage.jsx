@@ -11,13 +11,13 @@ const POSTS = [
     body: "Start with confirmed guests plus a modest buffer for late arrivals. Pairing hearty mains with complementary sides and salads keeps variety high without excess waste.",
   },
   {
-    id: "fifty-fifty-schedule",
+    id: "agreed-deposit-schedule",
     title: "Why Locking Your Event Date Early Matters",
     category: "Bookings",
     readTime: "3 min read",
     excerpt:
-      "Peak dates fill fast. A 50% deposit plus 50% balance schedule keeps event planning clear.",
-    body: "Paying a 50% deposit reserves your event date and starts menu planning, while settling the remaining 50% balance ahead of event day keeps final logistics smooth.",
+      "Peak dates fill fast. Paying an agreed upfront deposit reserves your date while keeping the remaining balance clear.",
+    body: "Paying your agreed deposit reserves your event date and starts menu planning, while settling the remaining balance ahead of event day keeps final logistics smooth.",
   },
   {
     id: "corporate-menus",

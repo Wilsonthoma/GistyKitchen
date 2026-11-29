@@ -7,7 +7,7 @@ const PILLARS = [
   {
     title: "Clear KES Quoting",
     detail:
-      "Transparent event estimates in KES with a straightforward 50% deposit to lock your date and 50% balance ahead of service.",
+      "Transparent event estimates in KES with an agreed upfront deposit to lock your date and remaining balance ahead of service.",
   },
   {
     title: "Dependable Crew & Setup",
@@ -25,7 +25,7 @@ export default function AboutPage({ onNavigate }) {
           Crafted Catering for Gatherings That Bring People Together
         </h1>
         <p className="text-base max-w-3xl leading-relaxed">
-          GistyKitchen serves weddings, corporate meetings, graduations, and family celebrations with hearty menus, reliable logistics, and clear payment milestones in KES.
+          GistyKitchen serves weddings, corporate meetings, graduations, and family celebrations with hearty menus, reliable logistics, and flexible agreed deposit milestones in KES.
         </p>
         <div className="pt-2 flex flex-wrap gap-3">
           <button

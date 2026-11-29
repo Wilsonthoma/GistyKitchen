@@ -1,4 +1,17 @@
 export default function Footer({ onSelectPage, onOpenLogin }) {
+  const pages = [
+    ["home", "Home"],
+    ["about", "About"],
+    ["services", "Services"],
+    ["menus", "Menus"],
+    ["gallery", "Gallery"],
+    ["pricing", "Pricing"],
+    ["faq", "FAQ"],
+    ["blog", "Blog"],
+    ["testimonials", "Testimonials"],
+    ["contact", "Contact"],
+  ];
+
   return (
     <footer
       className="gk-page mt-16 border-t"
@@ -21,7 +34,7 @@ export default function Footer({ onSelectPage, onOpenLogin }) {
             GistyKitchen
           </h2>
           <p className="text-sm leading-relaxed" style={{ color: "var(--gk-white)" }}>
-            Event catering across Kenya with clear quoting in KES, 50/50 deposit &amp; balance plans, and M-Pesa payment support.
+            Event catering across Kenya with clear quoting in KES, agreed deposit &amp; balance plans, and M-Pesa payment support.
           </p>
         </div>
 
@@ -36,106 +49,18 @@ export default function Footer({ onSelectPage, onOpenLogin }) {
             Pages
           </h3>
           <ul className="space-y-1.5 text-sm">
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("home")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                Home
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("about")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                About
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("services")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                Services
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("menus")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                Menus
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("gallery")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                Gallery
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("pricing")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                Pricing
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("faq")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                FAQ
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("blog")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                Blog
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("testimonials")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                Testimonials
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                onClick={() => onSelectPage("contact")}
-                className="font-bold hover:underline cursor-pointer"
-                style={{ color: "var(--gk-white)" }}
-              >
-                Contact
-              </button>
-            </li>
+            {pages.map(([id, label]) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectPage(id)}
+                  className="font-bold hover:underline cursor-pointer"
+                  style={{ color: "var(--gk-white)" }}
+                >
+                  {label}
+                </button>
+              </li>
+            ))}
           </ul>
         </div>
 
@@ -149,9 +74,15 @@ export default function Footer({ onSelectPage, onOpenLogin }) {
           >
             Contact &amp; Operations
           </h3>
-          <p style={{ color: "var(--gk-white)" }}>Currency: KES &bull; Timezone: Africa/Nairobi</p>
-          <p style={{ color: "var(--gk-white)" }}>Phone / WhatsApp: +254 712 345 678</p>
-          <p style={{ color: "var(--gk-white)" }}>Email: bookings@gistykitchen.co.ke</p>
+          <p style={{ color: "var(--gk-white)" }}>
+            Currency: KES &bull; Timezone: Africa/Nairobi
+          </p>
+          <p style={{ color: "var(--gk-white)" }}>
+            Phone / WhatsApp: +254 712 345 678
+          </p>
+          <p style={{ color: "var(--gk-white)" }}>
+            Email: bookings@gistykitchen.co.ke
+          </p>
           <button
             type="button"
             onClick={onOpenLogin}
@@ -173,4 +104,4 @@ export default function Footer({ onSelectPage, onOpenLogin }) {
       </div>
     </footer>
   );
-}j
+}

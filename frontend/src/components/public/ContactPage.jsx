@@ -128,7 +128,7 @@ export default function ContactPage({ preselectedPackage = "" }) {
             <strong>Currency &amp; Timezone:</strong> KES &bull; Africa/Nairobi
           </p>
           <p>
-            <strong>Payment Plan:</strong> 50% Deposit + 50% Balance
+            <strong>Payment Plan:</strong> Agreed Deposit + Remaining Balance
           </p>
         </div>
       </aside>

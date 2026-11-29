@@ -6,13 +6,13 @@ const STEPS = [
   },
   {
     step: "Step 2",
-    title: "Pay 50% Deposit",
-    detail: "Secure your booking slot with a 50% deposit via M-Pesa STK Push or manual recording.",
+    title: "Pay Agreed Deposit",
+    detail: "Secure your booking slot with the deposit amount agreed upon with GistyKitchen via M-Pesa.",
   },
   {
     step: "Step 3",
-    title: "Settle 50% Balance",
-    detail: "Complete the remaining 50% balance ahead of event day for full service dispatch.",
+    title: "Settle Remaining Balance",
+    detail: "Complete the remaining balance ahead of event day for full service dispatch.",
   },
 ];
 
@@ -20,8 +20,8 @@ export default function HowItWorksSection() {
   return (
     <section className="gk-surface-card p-8 space-y-6">
       <div>
-        <span className="gk-badge-red">Simple Payment Plan</span>
-        <h2 className="text-2xl md:text-3xl mt-2">How 50/50 Booking Works</h2>
+        <span className="gk-badge-red">Flexible Payment Plan</span>
+        <h2 className="text-2xl md:text-3xl mt-2">How Booking &amp; Deposits Work</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
