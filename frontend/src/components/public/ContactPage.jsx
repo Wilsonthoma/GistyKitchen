@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { cateringApi } from "../../api/client";
+import { usePublicLanguage } from "../../context/PublicLanguageContext";
 
 export default function ContactPage({ preselectedPackage = "" }) {
+  const { tp } = usePublicLanguage();
+
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [eventDate, setEventDate] = useState("");
@@ -32,7 +35,7 @@ export default function ContactPage({ preselectedPackage = "" }) {
         message: message.trim(),
       });
       setSubmittedRef(
-        `Thank you, ${created.name}! Your inquiry (#${created.id}) for "${created.package_topic}" on ${created.event_date} has been received.`
+        `#${created.id} — ${created.name} (${created.package_topic}, ${created.event_date})`
       );
       setName("");
       setPhone("");
@@ -46,17 +49,15 @@ export default function ContactPage({ preselectedPackage = "" }) {
   }
 
   return (
-    <div className="gk-page grid grid-cols-1 lg:grid-cols-3 gap-6 py-4">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pb-8">
       <form
         onSubmit={handleSubmit}
         className="lg:col-span-2 gk-card p-6 md:p-8 space-y-4"
       >
         <div className="space-y-1">
-          <span className="gk-badge-red">Get in Touch</span>
-          <h1 className="text-3xl pt-1">Send an Event Inquiry</h1>
-          <p className="text-sm leading-relaxed">
-            Share your event date, guest estimate, and preferred package in KES.
-          </p>
+          <span className="gk-badge-red">{tp("contactBadge")}</span>
+          <h1 className="text-3xl pt-1">{tp("contactTitle")}</h1>
+          <p className="text-sm leading-relaxed">{tp("contactSubtitle")}</p>
         </div>
 
         {submittedRef && (
@@ -78,7 +79,7 @@ export default function ContactPage({ preselectedPackage = "" }) {
             style={{
               backgroundColor: "var(--gk-red-soft)",
               borderColor: "var(--gk-red)",
-              color: "var(--gk-black)",
+              color: "var(--gk-red)",
             }}
           >
             {error}
@@ -87,7 +88,7 @@ export default function ContactPage({ preselectedPackage = "" }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block space-y-1">
-            <span className="text-sm font-bold">Your Name</span>
+            <span className="text-sm font-bold">{tp("contactName")}</span>
             <input
               type="text"
               value={name}
@@ -95,12 +96,11 @@ export default function ContactPage({ preselectedPackage = "" }) {
               placeholder="Grace Wanjiku"
               required
               className="w-full rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: "var(--gk-border)", backgroundColor: "var(--gk-white)" }}
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-sm font-bold">Phone / WhatsApp</span>
+            <span className="text-sm font-bold">{tp("contactPhone")}</span>
             <input
               type="text"
               value={phone}
@@ -108,66 +108,62 @@ export default function ContactPage({ preselectedPackage = "" }) {
               placeholder="0712345678 or 254712345678"
               required
               className="w-full rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: "var(--gk-border)", backgroundColor: "var(--gk-white)" }}
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-sm font-bold">Target Event Date</span>
+            <span className="text-sm font-bold">{tp("contactDate")}</span>
             <input
               type="date"
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
               required
               className="w-full rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: "var(--gk-border)", backgroundColor: "var(--gk-white)" }}
             />
           </label>
 
           <label className="block space-y-1">
-            <span className="text-sm font-bold">Package / Topic</span>
+            <span className="text-sm font-bold">{tp("contactPackage")}</span>
             <input
               type="text"
               value={pkg}
               onChange={(e) => setPkg(e.target.value)}
               className="w-full rounded-lg border px-3 py-2 text-sm"
-              style={{ borderColor: "var(--gk-border)", backgroundColor: "var(--gk-white)" }}
             />
           </label>
         </div>
 
         <label className="block space-y-1">
-          <span className="text-sm font-bold">Event Details &amp; Guest Estimate</span>
+          <span className="text-sm font-bold">{tp("contactMessage")}</span>
           <textarea
             rows="4"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Estimated guests, venue location, and menu preferences..."
+            placeholder={tp("contactMessagePlaceholder")}
             className="w-full rounded-lg border px-3 py-2 text-sm"
-            style={{ borderColor: "var(--gk-border)", backgroundColor: "var(--gk-white)" }}
           />
         </label>
 
         <button type="submit" disabled={submitting} className="gk-btn gk-btn-red">
-          {submitting ? "Sending Inquiry..." : "Submit Inquiry"}
+          {submitting ? tp("contactSubmitting") : tp("contactSubmit")}
         </button>
       </form>
 
       <aside className="gk-surface-card p-6 space-y-4 h-fit">
-        <span className="gk-badge-black">Direct Contact</span>
-        <h2 className="text-2xl pt-1">GistyKitchen Desk</h2>
+        <span className="gk-badge-black">{tp("regionBadge")}</span>
+        <h2 className="text-2xl pt-1">{tp("contactDirectTitle")}</h2>
         <div className="space-y-2.5 text-sm">
           <p>
-            <strong>Phone / WhatsApp:</strong> +254 712 345 678
+            <strong>{tp("contactPhoneLabel")}:</strong> +254 712 345 678
           </p>
           <p>
-            <strong>Email:</strong> bookings@gistykitchen.co.ke
+            <strong>{tp("contactEmailLabel")}:</strong> bookings@gistykitchen.co.ke
           </p>
           <p>
-            <strong>Currency &amp; Timezone:</strong> KES &bull; Africa/Nairobi
+            <strong>{tp("contactCurrencyLabel")}:</strong> KES &bull; Africa/Nairobi
           </p>
           <p>
-            <strong>Payment Plan:</strong> Agreed Deposit + Remaining Balance
+            <strong>{tp("contactPlanLabel")}:</strong> {tp("contactPlanValue")}
           </p>
         </div>
       </aside>

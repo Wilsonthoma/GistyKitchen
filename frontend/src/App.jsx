@@ -1,27 +1,33 @@
-﻿import { useCallback, useEffect, useState } from "react";
+﻿import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import "./styles/theme.css";
+import { ThemeProvider } from "./context/ThemeContext";
+import { PublicLanguageProvider } from "./context/PublicLanguageContext";
 import { authApi, cateringApi, usersApi } from "./api/client";
+import ThemeToggle from "./components/ThemeToggle";
+import LoadingSpinner from "./components/LoadingSpinner";
 import LoginView from "./components/LoginView";
 import SummaryCards from "./components/SummaryCards";
 import CreateEventForm from "./components/CreateEventForm";
 import EventsAndInstallments from "./components/EventsAndInstallments";
-import UsersView from "./components/UsersView";
-import AnalyticsView from "./components/AnalyticsView";
-import InquiriesView from "./components/InquiriesView";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
-import HomePage from "./components/public/HomePage";
-import AboutPage from "./components/public/AboutPage";
-import ServicesPage from "./components/public/ServicesPage";
-import MenusPage from "./components/public/MenusPage";
-import GalleryPage from "./components/public/GalleryPage";
-import PricingPage from "./components/public/PricingPage";
-import FaqPage from "./components/public/FaqPage";
-import BlogPage from "./components/public/BlogPage";
-import TestimonialsPage from "./components/public/TestimonialsPage";
-import ContactPage from "./components/public/ContactPage";
 
-export default function App() {
+const HomePage = lazy(() => import("./components/public/HomePage"));
+const AboutPage = lazy(() => import("./components/public/AboutPage"));
+const ServicesPage = lazy(() => import("./components/public/ServicesPage"));
+const MenusPage = lazy(() => import("./components/public/MenusPage"));
+const GalleryPage = lazy(() => import("./components/public/GalleryPage"));
+const PricingPage = lazy(() => import("./components/public/PricingPage"));
+const FaqPage = lazy(() => import("./components/public/FaqPage"));
+const BlogPage = lazy(() => import("./components/public/BlogPage"));
+const TestimonialsPage = lazy(() => import("./components/public/TestimonialsPage"));
+const ContactPage = lazy(() => import("./components/public/ContactPage"));
+
+const InquiriesView = lazy(() => import("./components/InquiriesView"));
+const AnalyticsView = lazy(() => import("./components/AnalyticsView"));
+const UsersView = lazy(() => import("./components/UsersView"));
+
+function GistyKitchenApp() {
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [showLogin, setShowLogin] = useState(false);
@@ -37,7 +43,9 @@ export default function App() {
   const [loadingData, setLoadingData] = useState(false);
 
   const canManageEvents = Boolean(
-    user && (user.is_superuser || (Array.isArray(user.roles) && user.roles.includes("Admin")))
+    user &&
+      (user.is_superuser ||
+        (Array.isArray(user.roles) && user.roles.includes("Admin")))
   );
 
   const loadWorkspace = useCallback(async (isAdmin = false) => {
@@ -54,11 +62,17 @@ export default function App() {
       }
       const results = await Promise.all(requests);
       setSummary(results[0]);
-      setEvents(Array.isArray(results[1]) ? results[1] : results[1].results || []);
-      setInquiries(Array.isArray(results[2]) ? results[2] : results[2].results || []);
+      setEvents(
+        Array.isArray(results[1]) ? results[1] : results[1].results || []
+      );
+      setInquiries(
+        Array.isArray(results[2]) ? results[2] : results[2].results || []
+      );
       if (isAdmin) {
         if (results[3]) {
-          setUsers(Array.isArray(results[3]) ? results[3] : results[3].results || []);
+          setUsers(
+            Array.isArray(results[3]) ? results[3] : results[3].results || []
+          );
         }
         if (results[4]) {
           setAnalytics(results[4]);
@@ -77,7 +91,8 @@ export default function App() {
         if (active && me) {
           setUser(me);
           const isAdminUser = Boolean(
-            me.is_superuser || (Array.isArray(me.roles) && me.roles.includes("Admin"))
+            me.is_superuser ||
+              (Array.isArray(me.roles) && me.roles.includes("Admin"))
           );
           await loadWorkspace(isAdminUser);
         }
@@ -92,6 +107,22 @@ export default function App() {
     };
   }, [loadWorkspace]);
 
+  useEffect(() => {
+    const syncHashPortal = () => {
+      if (window.location.hash === "#/portal" || window.location.hash === "#portal") {
+        if (user) {
+          setShowLogin(false);
+          setMode("portal");
+        } else {
+          setShowLogin(true);
+        }
+      }
+    };
+    syncHashPortal();
+    window.addEventListener("hashchange", syncHashPortal);
+    return () => window.removeEventListener("hashchange", syncHashPortal);
+  }, [user]);
+
   async function handleLoginSuccess(loggedInUser) {
     setUser(loggedInUser);
     setShowLogin(false);
@@ -99,7 +130,8 @@ export default function App() {
     setActiveTab("dashboard");
     const isAdminUser = Boolean(
       loggedInUser.is_superuser ||
-        (Array.isArray(loggedInUser.roles) && loggedInUser.roles.includes("Admin"))
+        (Array.isArray(loggedInUser.roles) &&
+          loggedInUser.roles.includes("Admin"))
     );
     await loadWorkspace(isAdminUser);
   }
@@ -124,6 +156,7 @@ export default function App() {
     setMode("public");
     setShowLogin(false);
     setPublicPage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function handleBookPackage(pkgName) {
@@ -131,6 +164,7 @@ export default function App() {
     setMode("public");
     setShowLogin(false);
     setPublicPage("contact");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function handleOpenPortal() {
@@ -143,17 +177,13 @@ export default function App() {
   }
 
   if (checkingAuth) {
-    return (
-      <div className="gk-page flex items-center justify-center text-sm">
-        Loading GistyKitchen...
-      </div>
-    );
+    return <LoadingSpinner fullscreen label="Loading GistyKitchen..." />;
   }
 
   if (showLogin && !user) {
     return (
       <div className="gk-page">
-        <div className="max-w-6xl mx-auto px-6 pt-6">
+        <div className="max-w-6xl mx-auto px-6 pt-6 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => setShowLogin(false)}
@@ -161,6 +191,7 @@ export default function App() {
           >
             &larr; Back to Public Site
           </button>
+          <ThemeToggle />
         </div>
         <LoginView onLoginSuccess={handleLoginSuccess} />
       </div>
@@ -175,30 +206,33 @@ export default function App() {
         <header
           className="px-6 py-4 border-b"
           style={{
-            backgroundColor: "var(--gk-black)",
-            color: "var(--gk-white)",
-            borderColor: "var(--gk-black)",
+            backgroundColor: "var(--gk-surface)",
+            color: "var(--gk-text-body)",
+            borderColor: "var(--gk-border)",
           }}
         >
           <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="gk-badge-red">GistyKitchen &bull; KES &bull; Africa/Nairobi</span>
+              <span className="gk-badge-red">
+                GistyKitchen &bull; KES &bull; Africa/Nairobi
+              </span>
               <h1
                 className="text-2xl mt-1"
                 style={{
                   fontFamily: "var(--gk-font-heading)",
-                  color: "var(--gk-white)",
                 }}
               >
                 Catering Payment Management
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <ThemeToggle />
+
               <button
                 type="button"
                 onClick={() => setMode("public")}
-                className="gk-btn gk-btn-white"
+                className="gk-btn gk-btn-white text-xs"
               >
                 Public Site
               </button>
@@ -206,7 +240,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab("dashboard")}
-                className={`gk-btn ${
+                className={`gk-btn text-xs ${
                   activeTab === "dashboard" ? "gk-btn-red" : "gk-btn-white"
                 }`}
               >
@@ -216,7 +250,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab("inquiries")}
-                className={`gk-btn ${
+                className={`gk-btn text-xs ${
                   activeTab === "inquiries" ? "gk-btn-red" : "gk-btn-white"
                 }`}
               >
@@ -228,7 +262,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab("analytics")}
-                    className={`gk-btn ${
+                    className={`gk-btn text-xs ${
                       activeTab === "analytics" ? "gk-btn-red" : "gk-btn-white"
                     }`}
                   >
@@ -238,7 +272,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab("users")}
-                    className={`gk-btn ${
+                    className={`gk-btn text-xs ${
                       activeTab === "users" ? "gk-btn-red" : "gk-btn-white"
                     }`}
                   >
@@ -255,7 +289,7 @@ export default function App() {
                 type="button"
                 onClick={() => loadWorkspace(canManageEvents)}
                 disabled={loadingData}
-                className="gk-btn gk-btn-white"
+                className="gk-btn gk-btn-white text-xs"
               >
                 {loadingData ? "Refreshing..." : "Refresh"}
               </button>
@@ -263,7 +297,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="gk-btn gk-btn-red"
+                className="gk-btn gk-btn-red text-xs"
               >
                 Sign Out
               </button>
@@ -272,32 +306,40 @@ export default function App() {
         </header>
 
         <main className="max-w-6xl mx-auto p-6 space-y-6">
-          {activeTab === "inquiries" ? (
-            <InquiriesView
-              inquiries={inquiries}
-              canManageEvents={canManageEvents}
-              onInquiriesChanged={() => loadWorkspace(canManageEvents)}
-            />
-          ) : activeTab === "analytics" && canManageEvents ? (
-            <AnalyticsView analytics={analytics} />
-          ) : activeTab === "users" && canManageEvents ? (
-            <UsersView
-              users={users}
-              currentUser={user}
-              onUsersChanged={() => loadWorkspace(true)}
-            />
+          {loadingData ? (
+            <LoadingSpinner label="Syncing workspace data..." />
           ) : (
-            <>
-              <SummaryCards summary={summary} />
-              {canManageEvents && (
-                <CreateEventForm onCreated={() => loadWorkspace(canManageEvents)} />
+            <Suspense fallback={<LoadingSpinner label="Loading workspace view..." />}>
+              {activeTab === "inquiries" ? (
+                <InquiriesView
+                  inquiries={inquiries}
+                  canManageEvents={canManageEvents}
+                  onInquiriesChanged={() => loadWorkspace(canManageEvents)}
+                />
+              ) : activeTab === "analytics" && canManageEvents ? (
+                <AnalyticsView analytics={analytics} />
+              ) : activeTab === "users" && canManageEvents ? (
+                <UsersView
+                  users={users}
+                  currentUser={user}
+                  onUsersChanged={() => loadWorkspace(true)}
+                />
+              ) : (
+                <>
+                  <SummaryCards summary={summary} />
+                  {canManageEvents && (
+                    <CreateEventForm
+                      onCreated={() => loadWorkspace(canManageEvents)}
+                    />
+                  )}
+                  <EventsAndInstallments
+                    events={events}
+                    canManageEvents={canManageEvents}
+                    onActionComplete={() => loadWorkspace(canManageEvents)}
+                  />
+                </>
               )}
-              <EventsAndInstallments
-                events={events}
-                canManageEvents={canManageEvents}
-                onActionComplete={() => loadWorkspace(canManageEvents)}
-              />
-            </>
+            </Suspense>
           )}
         </main>
       </div>
@@ -305,35 +347,57 @@ export default function App() {
   }
 
   return (
-    <div className="gk-page flex flex-col">
-      <Navbar
-        activePage={publicPage}
-        onSelectPage={handleSelectPublicPage}
-        user={user}
-        onOpenLogin={handleOpenPortal}
-        onOpenPortal={handleOpenPortal}
-        onLogout={handleLogout}
-      />
+    <PublicLanguageProvider>
+      <div className="gk-page flex flex-col pt-16 md:pt-[70px]">
+        <Navbar
+          activePage={publicPage}
+          onSelectPage={handleSelectPublicPage}
+          user={user}
+          onOpenPortal={handleOpenPortal}
+          onLogout={handleLogout}
+        />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 pt-6">
-        {publicPage === "home" && <HomePage onNavigate={handleSelectPublicPage} />}
-        {publicPage === "about" && <AboutPage onNavigate={handleSelectPublicPage} />}
-        {publicPage === "services" && <ServicesPage onBookInquiry={handleBookPackage} />}
-        {publicPage === "menus" && <MenusPage onBookInquiry={handleBookPackage} />}
-        {publicPage === "gallery" && <GalleryPage />}
-        {publicPage === "pricing" && <PricingPage onBookInquiry={handleBookPackage} />}
-        {publicPage === "faq" && <FaqPage onNavigate={handleSelectPublicPage} />}
-        {publicPage === "blog" && <BlogPage />}
-        {publicPage === "testimonials" && (
-          <TestimonialsPage onNavigate={handleSelectPublicPage} />
-        )}
-        {publicPage === "contact" && <ContactPage preselectedPackage={selectedPackage} />}
-      </main>
+        <main className="flex-1 max-w-6xl w-full mx-auto px-6 pt-6">
+          <Suspense fallback={<LoadingSpinner label="Loading page..." />}>
+            {publicPage === "home" && (
+              <HomePage onNavigate={handleSelectPublicPage} />
+            )}
+            {publicPage === "about" && (
+              <AboutPage onNavigate={handleSelectPublicPage} />
+            )}
+            {publicPage === "services" && (
+              <ServicesPage onBookInquiry={handleBookPackage} />
+            )}
+            {publicPage === "menus" && (
+              <MenusPage onBookInquiry={handleBookPackage} />
+            )}
+            {publicPage === "gallery" && <GalleryPage />}
+            {publicPage === "pricing" && (
+              <PricingPage onBookInquiry={handleBookPackage} />
+            )}
+            {publicPage === "faq" && (
+              <FaqPage onNavigate={handleSelectPublicPage} />
+            )}
+            {publicPage === "blog" && <BlogPage />}
+            {publicPage === "testimonials" && (
+              <TestimonialsPage onNavigate={handleSelectPublicPage} />
+            )}
+            {publicPage === "contact" && (
+              <ContactPage preselectedPackage={selectedPackage} />
+            )}
+          </Suspense>
+        </main>
 
-      <Footer
-        onSelectPage={handleSelectPublicPage}
-        onOpenLogin={handleOpenPortal}
-      />
-    </div>
+        <Footer onSelectPage={handleSelectPublicPage} />
+      </div>
+    </PublicLanguageProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <GistyKitchenApp />
+    </ThemeProvider>
   );
 }
