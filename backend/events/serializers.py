@@ -3,7 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Customer, Event, Installment, PaymentPlan
+from .models import Customer, Event, Inquiry, Installment, PaymentPlan
 from .utils import normalize_kenyan_phone
 
 
@@ -190,3 +190,28 @@ class EventSerializer(serializers.ModelSerializer):
             )
 
         return event
+
+
+class InquirySerializer(serializers.ModelSerializer):
+    converted_event_name = serializers.CharField(
+        source="converted_event.event_name", read_only=True
+    )
+
+    class Meta:
+        model = Inquiry
+        fields = [
+            "id",
+            "name",
+            "phone",
+            "event_date",
+            "package_topic",
+            "message",
+            "status",
+            "converted_event",
+            "converted_event_name",
+            "created_at",
+        ]
+        read_only_fields = ["status", "converted_event", "converted_event_name", "created_at"]
+
+    def validate_phone(self, value):
+        return normalize_kenyan_phone(value)

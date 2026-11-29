@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { cateringApi } from "../../api/client";
 
 export default function ContactPage({ preselectedPackage = "" }) {
   const [name, setName] = useState("");
@@ -6,7 +7,9 @@ export default function ContactPage({ preselectedPackage = "" }) {
   const [eventDate, setEventDate] = useState("");
   const [pkg, setPkg] = useState(preselectedPackage || "Celebration Buffet");
   const [message, setMessage] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedRef, setSubmittedRef] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     if (preselectedPackage) {
@@ -14,9 +17,32 @@ export default function ContactPage({ preselectedPackage = "" }) {
     }
   }, [preselectedPackage]);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setSubmittedRef("");
+    setError("");
+
+    try {
+      const created = await cateringApi.submitInquiry({
+        name: name.trim(),
+        phone: phone.trim(),
+        event_date: eventDate,
+        package_topic: pkg.trim() || "Celebration Buffet",
+        message: message.trim(),
+      });
+      setSubmittedRef(
+        `Thank you, ${created.name}! Your inquiry (#${created.id}) for "${created.package_topic}" on ${created.event_date} has been received.`
+      );
+      setName("");
+      setPhone("");
+      setEventDate("");
+      setMessage("");
+    } catch (err) {
+      setError(err.message || "Could not submit your inquiry. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -33,7 +59,20 @@ export default function ContactPage({ preselectedPackage = "" }) {
           </p>
         </div>
 
-        {submitted && (
+        {submittedRef && (
+          <div
+            className="rounded-lg p-4 text-sm font-bold border"
+            style={{
+              backgroundColor: "var(--gk-surface)",
+              borderColor: "var(--gk-black)",
+              color: "var(--gk-black)",
+            }}
+          >
+            {submittedRef}
+          </div>
+        )}
+
+        {error && (
           <div
             className="rounded-lg p-4 text-sm font-bold border"
             style={{
@@ -42,7 +81,7 @@ export default function ContactPage({ preselectedPackage = "" }) {
               color: "var(--gk-black)",
             }}
           >
-            Thank you, {name || "friend"}! Your inquiry for &ldquo;{pkg}&rdquo; has been noted. You can also reach us directly using the details beside this form.
+            {error}
           </div>
         )}
 
@@ -66,7 +105,7 @@ export default function ContactPage({ preselectedPackage = "" }) {
               type="text"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="0712345678"
+              placeholder="0712345678 or 254712345678"
               required
               className="w-full rounded-lg border px-3 py-2 text-sm"
               style={{ borderColor: "var(--gk-border)", backgroundColor: "var(--gk-white)" }}
@@ -109,8 +148,8 @@ export default function ContactPage({ preselectedPackage = "" }) {
           />
         </label>
 
-        <button type="submit" className="gk-btn gk-btn-red">
-          Submit Inquiry
+        <button type="submit" disabled={submitting} className="gk-btn gk-btn-red">
+          {submitting ? "Sending Inquiry..." : "Submit Inquiry"}
         </button>
       </form>
 

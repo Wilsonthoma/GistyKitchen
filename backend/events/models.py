@@ -66,3 +66,32 @@ class Installment(models.Model):
 
     def __str__(self):
         return f"{self.label} - KES {self.amount} ({self.status})"
+
+
+class Inquiry(models.Model):
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        CONTACTED = "contacted", "Contacted"
+        CONVERTED = "converted", "Converted"
+        CLOSED = "closed", "Closed"
+
+    name = models.CharField(max_length=200)
+    phone = models.CharField(max_length=20)
+    event_date = models.DateField()
+    package_topic = models.CharField(max_length=150, default="Celebration Buffet")
+    message = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
+    converted_event = models.ForeignKey(
+        Event,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="source_inquiries",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Inquiry from {self.name} ({self.event_date}) - {self.status}"

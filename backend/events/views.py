@@ -1,12 +1,18 @@
 from decimal import Decimal
+from django.db import transaction
 from django.utils import timezone
-from rest_framework import viewsets
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework import permissions, status, viewsets
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from auditing.services import record_audit
-from .models import Customer, Event, Installment
-from .permissions import IsAdminOrStaffReadOnly
-from .serializers import CustomerSerializer, EventSerializer, InstallmentSerializer
+from .models import Customer, Event, Inquiry, Installment
+from .permissions import IsAdminOrStaffReadOnly, is_admin_user
+from .serializers import (
+    CustomerSerializer,
+    EventSerializer,
+    InquirySerializer,
+    InstallmentSerializer,
+)
 
 
 class CustomerViewSet(viewsets.ModelViewSet):
@@ -53,6 +59,107 @@ class InstallmentViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Installment.objects.select_related("event", "event__customer").order_by("due_date")
     serializer_class = InstallmentSerializer
     permission_classes = [IsAdminOrStaffReadOnly]
+
+
+class InquiryViewSet(viewsets.ModelViewSet):
+    queryset = Inquiry.objects.select_related("converted_event").order_by("-created_at")
+    serializer_class = InquirySerializer
+    http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [permissions.AllowAny()]
+        return [IsAdminOrStaffReadOnly()]
+
+    def perform_create(self, serializer):
+        inquiry = serializer.save(status=Inquiry.Status.NEW)
+        record_audit(
+            actor=self.request.user if self.request.user.is_authenticated else None,
+            action="inquiry.created",
+            target_model="Inquiry",
+            target_id=inquiry.id,
+            details={
+                "name": inquiry.name,
+                "phone": inquiry.phone,
+                "event_date": inquiry.event_date.isoformat(),
+                "package_topic": inquiry.package_topic,
+            },
+        )
+
+    def partial_update(self, request, *args, **kwargs):
+        inquiry = self.get_object()
+        next_status = request.data.get("status")
+        valid_statuses = {choice[0] for choice in Inquiry.Status.choices}
+        if not next_status or next_status not in valid_statuses:
+            return Response(
+                {"detail": f"Status must be one of: {', '.join(sorted(valid_statuses))}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        inquiry.status = next_status
+        inquiry.save(update_fields=["status"])
+        record_audit(
+            actor=request.user,
+            action="inquiry.status_updated",
+            target_model="Inquiry",
+            target_id=inquiry.id,
+            details={"status": inquiry.status},
+        )
+        return Response(self.get_serializer(inquiry).data)
+
+    @action(detail=True, methods=["post"], url_path="convert")
+    @transaction.atomic
+    def convert_to_event(self, request, pk=None):
+        if not is_admin_user(request.user):
+            return Response(
+                {"detail": "Only Admin users can convert inquiries into events."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        inquiry = Inquiry.objects.select_for_update().get(pk=pk)
+        if inquiry.converted_event_id is not None:
+            return Response(
+                {"detail": "This inquiry has already been converted into an event."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        payload = {
+            "event_name": (request.data.get("event_name") or f"{inquiry.name} - {inquiry.package_topic}").strip(),
+            "event_type": request.data.get("event_type") or Event.EventType.OTHER,
+            "event_date": request.data.get("event_date") or inquiry.event_date.isoformat(),
+            "total_quote": request.data.get("total_quote"),
+            "deposit_amount": request.data.get("deposit_amount"),
+            "notes": (request.data.get("notes") if request.data.get("notes") is not None else inquiry.message).strip(),
+            "customer_name": inquiry.name,
+            "customer_phone": inquiry.phone,
+        }
+
+        event_serializer = EventSerializer(data=payload)
+        event_serializer.is_valid(raise_exception=True)
+        event = event_serializer.save()
+
+        inquiry.status = Inquiry.Status.CONVERTED
+        inquiry.converted_event = event
+        inquiry.save(update_fields=["status", "converted_event"])
+
+        record_audit(
+            actor=request.user,
+            action="inquiry.converted_to_event",
+            target_model="Inquiry",
+            target_id=inquiry.id,
+            details={
+                "event_id": event.id,
+                "event_name": event.event_name,
+                "total_quote": str(event.total_quote),
+            },
+        )
+
+        return Response(
+            {
+                "inquiry": InquirySerializer(inquiry).data,
+                "event": EventSerializer(event).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 @api_view(["GET"])

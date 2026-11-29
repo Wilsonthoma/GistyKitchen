@@ -7,6 +7,7 @@ import CreateEventForm from "./components/CreateEventForm";
 import EventsAndInstallments from "./components/EventsAndInstallments";
 import UsersView from "./components/UsersView";
 import AnalyticsView from "./components/AnalyticsView";
+import InquiriesView from "./components/InquiriesView";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 import HomePage from "./components/public/HomePage";
@@ -31,6 +32,7 @@ export default function App() {
   const [summary, setSummary] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [events, setEvents] = useState([]);
+  const [inquiries, setInquiries] = useState([]);
   const [users, setUsers] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
 
@@ -44,6 +46,7 @@ export default function App() {
       const requests = [
         cateringApi.dashboardSummary(),
         cateringApi.listEvents(),
+        cateringApi.listInquiries(),
       ];
       if (isAdmin) {
         requests.push(usersApi.list());
@@ -52,12 +55,13 @@ export default function App() {
       const results = await Promise.all(requests);
       setSummary(results[0]);
       setEvents(Array.isArray(results[1]) ? results[1] : results[1].results || []);
+      setInquiries(Array.isArray(results[2]) ? results[2] : results[2].results || []);
       if (isAdmin) {
-        if (results[2]) {
-          setUsers(Array.isArray(results[2]) ? results[2] : results[2].results || []);
-        }
         if (results[3]) {
-          setAnalytics(results[3]);
+          setUsers(Array.isArray(results[3]) ? results[3] : results[3].results || []);
+        }
+        if (results[4]) {
+          setAnalytics(results[4]);
         }
       }
     } finally {
@@ -111,6 +115,7 @@ export default function App() {
       setSummary(null);
       setAnalytics(null);
       setEvents([]);
+      setInquiries([]);
       setUsers([]);
     }
   }
@@ -163,6 +168,8 @@ export default function App() {
   }
 
   if (mode === "portal" && user) {
+    const newInquiriesCount = inquiries.filter((i) => i.status === "new").length;
+
     return (
       <div className="gk-page">
         <header
@@ -204,6 +211,16 @@ export default function App() {
                 }`}
               >
                 Dashboard
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("inquiries")}
+                className={`gk-btn ${
+                  activeTab === "inquiries" ? "gk-btn-red" : "gk-btn-white"
+                }`}
+              >
+                Inquiries{newInquiriesCount > 0 ? ` (${newInquiriesCount})` : ""}
               </button>
 
               {canManageEvents && (
@@ -255,7 +272,13 @@ export default function App() {
         </header>
 
         <main className="max-w-6xl mx-auto p-6 space-y-6">
-          {activeTab === "analytics" && canManageEvents ? (
+          {activeTab === "inquiries" ? (
+            <InquiriesView
+              inquiries={inquiries}
+              canManageEvents={canManageEvents}
+              onInquiriesChanged={() => loadWorkspace(canManageEvents)}
+            />
+          ) : activeTab === "analytics" && canManageEvents ? (
             <AnalyticsView analytics={analytics} />
           ) : activeTab === "users" && canManageEvents ? (
             <UsersView

@@ -83,6 +83,22 @@ export const cateringApi = {
       body: JSON.stringify(data),
     }),
   listInstallments: () => apiRequest("/installments/"),
+  listInquiries: () => apiRequest("/inquiries/"),
+  submitInquiry: (data) =>
+    apiRequest("/inquiries/", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateInquiryStatus: (inquiryId, status) =>
+    apiRequest(`/inquiries/${inquiryId}/`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  convertInquiry: (inquiryId, payload) =>
+    apiRequest(`/inquiries/${inquiryId}/convert/`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   requestStkPush: (installmentId, phone) =>
     apiRequest(`/payments/installments/${installmentId}/request-stk/`, {
       method: "POST",
