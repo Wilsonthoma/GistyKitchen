@@ -35,6 +35,8 @@ def api_root_view(request):
             "login": "/api/auth/login/",
             "logout": "/api/auth/logout/",
             "me": "/api/auth/me/",
+            "catalog": "/api/catalog/",
+            "inquiries": "/api/inquiries/",
             "dashboard_summary": "/api/dashboard/summary/",
             "customers": "/api/customers/",
             "events": "/api/events/",

@@ -10,6 +10,78 @@ class Customer(models.Model):
         return f"{self.name} ({self.phone})"
 
 
+class EventCategory(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    slug = models.SlugField(max_length=140, unique=True)
+    description = models.TextField(blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+        verbose_name_plural = "Event categories"
+
+    def __str__(self):
+        return self.name
+
+
+class ServiceOffering(models.Model):
+    title = models.CharField(max_length=150)
+    summary = models.TextField()
+    icon_key = models.CharField(max_length=60, blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "title"]
+
+    def __str__(self):
+        return self.title
+
+
+class MenuItem(models.Model):
+    class Category(models.TextChoices):
+        MAIN = "main", "Main Dish"
+        SIDE = "side", "Side & Accompaniment"
+        DRINK = "drink", "Drink & Beverage"
+        DESSERT = "dessert", "Dessert"
+
+    name = models.CharField(max_length=150)
+    category = models.CharField(
+        max_length=30,
+        choices=Category.choices,
+        default=Category.MAIN,
+    )
+    description = models.TextField(blank=True, default="")
+    price_kes = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    is_available = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["category", "sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class CateringPackage(models.Model):
+    name = models.CharField(max_length=150)
+    subtitle = models.CharField(max_length=200, blank=True, default="")
+    price_kes = models.DecimalField(max_digits=12, decimal_places=2)
+    per_guest = models.BooleanField(default=False)
+    min_guests = models.PositiveIntegerField(null=True, blank=True)
+    features = models.JSONField(default=list, blank=True)
+    is_featured = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "price_kes"]
+
+    def __str__(self):
+        return self.name
+
+
 class Event(models.Model):
     class EventType(models.TextChoices):
         WEDDING = "wedding", "Wedding"

@@ -5,14 +5,83 @@ from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 from auditing.services import record_audit
-from .models import Customer, Event, Inquiry, Installment
+from .models import (
+    CateringPackage,
+    Customer,
+    Event,
+    EventCategory,
+    Inquiry,
+    Installment,
+    MenuItem,
+    ServiceOffering,
+)
 from .permissions import IsAdminOrStaffReadOnly, is_admin_user
 from .serializers import (
+    CateringPackageSerializer,
     CustomerSerializer,
+    EventCategorySerializer,
     EventSerializer,
     InquirySerializer,
     InstallmentSerializer,
+    MenuItemSerializer,
+    ServiceOfferingSerializer,
 )
+
+
+class EventCategoryViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = EventCategory.objects.filter(is_active=True).order_by("sort_order", "name")
+    serializer_class = EventCategorySerializer
+    permission_classes = [permissions.AllowAny]
+
+
+class ServiceOfferingViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = ServiceOffering.objects.filter(is_active=True).order_by("sort_order", "title")
+    serializer_class = ServiceOfferingSerializer
+    permission_classes = [permissions.AllowAny]
+
+
+class MenuItemViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = MenuItemSerializer
+    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        qs = MenuItem.objects.filter(is_available=True).order_by("category", "sort_order", "name")
+        category = self.request.query_params.get("category")
+        if category:
+            qs = qs.filter(category=category)
+        return qs
+
+
+class CateringPackageViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = CateringPackage.objects.filter(is_active=True).order_by("sort_order", "price_kes")
+    serializer_class = CateringPackageSerializer
+    permission_classes = [permissions.AllowAny]
+
+
+@api_view(["GET"])
+@permission_classes([permissions.AllowAny])
+def catalog_overview(request):
+    return Response(
+        {
+            "currency": "KES",
+            "event_categories": EventCategorySerializer(
+                EventCategory.objects.filter(is_active=True).order_by("sort_order", "name"),
+                many=True,
+            ).data,
+            "services": ServiceOfferingSerializer(
+                ServiceOffering.objects.filter(is_active=True).order_by("sort_order", "title"),
+                many=True,
+            ).data,
+            "menus": MenuItemSerializer(
+                MenuItem.objects.filter(is_available=True).order_by("category", "sort_order", "name"),
+                many=True,
+            ).data,
+            "packages": CateringPackageSerializer(
+                CateringPackage.objects.filter(is_active=True).order_by("sort_order", "price_kes"),
+                many=True,
+            ).data,
+        }
+    )
 
 
 class CustomerViewSet(viewsets.ModelViewSet):

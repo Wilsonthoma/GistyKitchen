@@ -3,8 +3,63 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
-from .models import Customer, Event, Inquiry, Installment, PaymentPlan
+from .models import (
+    CateringPackage,
+    Customer,
+    Event,
+    EventCategory,
+    Inquiry,
+    Installment,
+    MenuItem,
+    PaymentPlan,
+    ServiceOffering,
+)
 from .utils import normalize_kenyan_phone
+
+
+class EventCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventCategory
+        fields = ["id", "name", "slug", "description", "sort_order"]
+
+
+class ServiceOfferingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ServiceOffering
+        fields = ["id", "title", "summary", "icon_key", "sort_order"]
+
+
+class MenuItemSerializer(serializers.ModelSerializer):
+    category_label = serializers.CharField(source="get_category_display", read_only=True)
+
+    class Meta:
+        model = MenuItem
+        fields = [
+            "id",
+            "name",
+            "category",
+            "category_label",
+            "description",
+            "price_kes",
+            "is_available",
+            "sort_order",
+        ]
+
+
+class CateringPackageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CateringPackage
+        fields = [
+            "id",
+            "name",
+            "subtitle",
+            "price_kes",
+            "per_guest",
+            "min_guests",
+            "features",
+            "is_featured",
+            "sort_order",
+        ]
 
 
 class CustomerSerializer(serializers.ModelSerializer):
