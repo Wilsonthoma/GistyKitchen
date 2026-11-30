@@ -130,6 +130,8 @@ const PUBLIC_CONTENT = {
     ],
     servicesBadge: "Catering Services",
     servicesTitle: "Full-Service Event Catering",
+    servicesSubtitle:
+      "Dependable event catering across Kenya with transparent KES quotes, agreed deposits, and clear balance schedules.",
     servicesBookBtn: "Inquire About Service",
     servicesList: [
       {
@@ -143,6 +145,26 @@ const PUBLIC_CONTENT = {
       {
         name: "Graduations & Family Gatherings",
         desc: "Hearty Kenyan favorites and celebratory spreads for home, garden, and hall events.",
+      },
+      {
+        name: "Private Parties & Milestones",
+        desc: "Tailored menus, warm dishes, and smooth table service for birthdays, anniversaries, and home milestones.",
+      },
+      {
+        name: "Tea Breaks & Refreshments",
+        desc: "Freshly brewed tea and coffee, savory bites, juices, and snacks scheduled cleanly for meetings.",
+      },
+      {
+        name: "Buffet & Live Stations",
+        desc: "Organized serving lines, hot chafing dishes, and continuous replenishment throughout guest service.",
+      },
+      {
+        name: "Custom & Dietary Menus",
+        desc: "Balanced options accommodating vegetarian, mild/spiced, and event-specific menu preferences.",
+      },
+      {
+        name: "On-Site Crew & Cleanup",
+        desc: "Punctual venue setup, serving attendants, and tidy post-event pack-down so hosts can focus on guests.",
       },
     ],
     menusBadge: "Sample Menus",
@@ -418,6 +440,8 @@ const PUBLIC_CONTENT = {
     ],
     servicesBadge: "Huduma za Upishi",
     servicesTitle: "Upishi Kamili wa Matukio",
+    servicesSubtitle:
+      "Upishi wa kuaminika kwa matukio kote Kenya kwa makadirio ya wazi ya KES, amana iliyokubaliwa, na ratiba wazi ya salio.",
     servicesBookBtn: "Uliza Kuhusu Huduma",
     servicesList: [
       {
@@ -431,6 +455,26 @@ const PUBLIC_CONTENT = {
       {
         name: "Mahafali na Mikusanyiko ya Familia",
         desc: "Vyakula pendwa vya nyumbani na bafe za sherehe kwa matukio ya nyumbani, bustanini, au ukumbini.",
+      },
+      {
+        name: "Sherehe Binafsi na Kumbukumbu",
+        desc: "Menyu maalum, vyakula vya moto, na huduma nzuri kwa siku za kuzaliwa, maadhimisho, na hafla za nyumbani.",
+      },
+      {
+        name: "Chai na Vinywaji vya Mikutano",
+        desc: "Chai na kahawa safi, vitafunio vitamu, juisi, na vinywaji vilivyopangwa kwa wakati wa vikao.",
+      },
+      {
+        name: "Bafe na Meza za Huduma",
+        desc: "Mpangilio mzuri wa kuhudumia, vyombo vya moto, na uongezaji wa chakula muda wote wa tukio.",
+      },
+      {
+        name: "Menyu Maalum na Mahitaji ya Lishe",
+        desc: "Chaguo bora zinazozingatia mboga, viungo vya kiasi, na mahitaji maalum ya wageni wako.",
+      },
+      {
+        name: "Wahudumu Ukumbini na Usafi",
+        desc: "Maandalizi ya mapema ukumbini, wahudumu wa meza, na upakiaji safi baada ya hafla ili ufurahie na wageni.",
       },
     ],
     menusBadge: "Mifano ya Menyu",

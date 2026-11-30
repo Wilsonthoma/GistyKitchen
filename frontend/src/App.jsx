@@ -27,6 +27,15 @@ const InquiriesView = lazy(() => import("./components/InquiriesView"));
 const AnalyticsView = lazy(() => import("./components/AnalyticsView"));
 const UsersView = lazy(() => import("./components/UsersView"));
 
+function isAdminAccount(currentUser) {
+  return Boolean(
+    currentUser &&
+      (currentUser.is_superuser ||
+        (Array.isArray(currentUser.roles) &&
+          currentUser.roles.includes("Admin")))
+  );
+}
+
 function GistyKitchenApp() {
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
@@ -41,15 +50,13 @@ function GistyKitchenApp() {
   const [inquiries, setInquiries] = useState([]);
   const [users, setUsers] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState("");
 
-  const canManageEvents = Boolean(
-    user &&
-      (user.is_superuser ||
-        (Array.isArray(user.roles) && user.roles.includes("Admin")))
-  );
+  const canManageEvents = isAdminAccount(user);
 
   const loadWorkspace = useCallback(async (isAdmin = false) => {
     setLoadingData(true);
+    setWorkspaceError("");
     try {
       const requests = [
         cateringApi.dashboardSummary(),
@@ -61,23 +68,23 @@ function GistyKitchenApp() {
         requests.push(cateringApi.analytics());
       }
       const results = await Promise.all(requests);
-      setSummary(results[0]);
+      setSummary(results[0] ?? null);
       setEvents(
-        Array.isArray(results[1]) ? results[1] : results[1].results || []
+        Array.isArray(results[1]) ? results[1] : results[1]?.results || []
       );
       setInquiries(
-        Array.isArray(results[2]) ? results[2] : results[2].results || []
+        Array.isArray(results[2]) ? results[2] : results[2]?.results || []
       );
       if (isAdmin) {
-        if (results[3]) {
-          setUsers(
-            Array.isArray(results[3]) ? results[3] : results[3].results || []
-          );
-        }
-        if (results[4]) {
-          setAnalytics(results[4]);
-        }
+        setUsers(
+          Array.isArray(results[3]) ? results[3] : results[3]?.results || []
+        );
+        setAnalytics(results[4] ?? null);
       }
+    } catch (err) {
+      setWorkspaceError(
+        err?.message || "Failed to load portal workspace data."
+      );
     } finally {
       setLoadingData(false);
     }
@@ -90,11 +97,7 @@ function GistyKitchenApp() {
         const me = await authApi.me();
         if (active && me) {
           setUser(me);
-          const isAdminUser = Boolean(
-            me.is_superuser ||
-              (Array.isArray(me.roles) && me.roles.includes("Admin"))
-          );
-          await loadWorkspace(isAdminUser);
+          await loadWorkspace(isAdminAccount(me));
         }
       } catch {
         if (active) setUser(null);
@@ -109,7 +112,8 @@ function GistyKitchenApp() {
 
   useEffect(() => {
     const syncHashPortal = () => {
-      if (window.location.hash === "#/portal" || window.location.hash === "#portal") {
+      const hash = window.location.hash;
+      if (hash === "#/portal" || hash === "#portal") {
         if (user) {
           setShowLogin(false);
           setMode("portal");
@@ -128,12 +132,14 @@ function GistyKitchenApp() {
     setShowLogin(false);
     setMode("portal");
     setActiveTab("dashboard");
-    const isAdminUser = Boolean(
-      loggedInUser.is_superuser ||
-        (Array.isArray(loggedInUser.roles) &&
-          loggedInUser.roles.includes("Admin"))
-    );
-    await loadWorkspace(isAdminUser);
+    if (window.location.hash === "#/portal" || window.location.hash === "#portal") {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search
+      );
+    }
+    await loadWorkspace(isAdminAccount(loggedInUser));
   }
 
   async function handleLogout() {
@@ -149,6 +155,7 @@ function GistyKitchenApp() {
       setEvents([]);
       setInquiries([]);
       setUsers([]);
+      setWorkspaceError("");
     }
   }
 
@@ -167,10 +174,13 @@ function GistyKitchenApp() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function handleOpenPortal() {
+  async function handleOpenPortal() {
     if (user) {
       setShowLogin(false);
       setMode("portal");
+      if (!summary && events.length === 0) {
+        await loadWorkspace(isAdminAccount(user));
+      }
     } else {
       setShowLogin(true);
     }
@@ -183,14 +193,7 @@ function GistyKitchenApp() {
   if (showLogin && !user) {
     return (
       <div className="gk-page">
-        <div className="max-w-6xl mx-auto px-6 pt-6 flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => setShowLogin(false)}
-            className="gk-btn gk-btn-black"
-          >
-            &larr; Back to Public Site
-          </button>
+        <div className="max-w-6xl mx-auto px-6 pt-6 flex justify-end">
           <ThemeToggle />
         </div>
         <LoginView onLoginSuccess={handleLoginSuccess} />
@@ -306,6 +309,20 @@ function GistyKitchenApp() {
         </header>
 
         <main className="max-w-6xl mx-auto p-6 space-y-6">
+          {workspaceError && (
+            <div
+              role="alert"
+              className="rounded-lg border p-4 text-sm font-bold"
+              style={{
+                backgroundColor: "var(--gk-red-soft)",
+                borderColor: "var(--gk-red)",
+                color: "var(--gk-red)",
+              }}
+            >
+              {workspaceError}
+            </div>
+          )}
+
           {loadingData ? (
             <LoadingSpinner label="Syncing workspace data..." />
           ) : (

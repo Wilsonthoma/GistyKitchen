@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { useTheme } from "../../context/ThemeContext";
 import ThemeToggle from "../ThemeToggle";
+import logo from "../../assets/logo.jpg";
 
 const LANGUAGES = [
   { code: "en", label: "English" },
   { code: "sw", label: "Kiswahili" },
 ];
+
+const DARK_CARD_GRADIENT =
+  "linear-gradient(145deg, rgba(24, 24, 27, 0.98) 0%, rgba(15, 15, 18, 0.98) 100%)";
 
 export default function Navbar({
   activePage,
@@ -18,6 +22,8 @@ export default function Navbar({
   const { publicLang, setPublicLang, tp } = usePublicLanguage();
   const { theme } = useTheme();
   const isDark = theme === "dark";
+
+  const surfaceBackground = isDark ? DARK_CARD_GRADIENT : "var(--gk-white)";
 
   const [openPanel, setOpenPanel] = useState(null); // "menu" | "language" | "account" | null
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -93,7 +99,6 @@ export default function Navbar({
     .slice(0, 2)
     .toUpperCase();
 
-  // Desktop mega-menu items (excludes Menus, Pricing, and Contact shown in the center bar)
   const desktopMenuColumns = [
     {
       heading: publicLang === "sw" ? "Huduma na Picha" : "Catering & Showcase",
@@ -116,7 +121,6 @@ export default function Navbar({
     },
   ];
 
-  // Mobile menu includes all public pages since the center bar is hidden on small screens
   const mobileMenuColumns = [
     {
       heading: publicLang === "sw" ? "Upishi na Vifurushi" : "Catering & Menus",
@@ -280,7 +284,7 @@ export default function Navbar({
     <header
       className="fixed top-0 left-0 right-0 z-50 border-b"
       style={{
-        backgroundColor: "var(--gk-white)",
+        background: surfaceBackground,
         borderColor: "var(--gk-border)",
       }}
     >
@@ -292,21 +296,17 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => navigateTo("home")}
-                aria-label="GistyKitchen Home"
+                aria-label="Home"
                 className="flex items-center bg-transparent border-0 p-0 cursor-pointer shrink-0"
               >
-                <span
-                  className="text-xl md:text-2xl font-bold tracking-tight"
-                  style={{
-                    fontFamily: "var(--gk-font-heading)",
-                    color: "var(--gk-red)",
-                  }}
-                >
-                  {tp("brandName")}
-                </span>
+                <img
+                  src={logo}
+                  alt="GistyKitchen logo"
+                  className="h-10 md:h-11 w-auto object-contain rounded-lg"
+                />
               </button>
 
-              {/* Menu trigger — opens on hover */}
+              {/* Menu trigger â€” opens on hover */}
               <button
                 type="button"
                 onMouseEnter={() => openMenu("menu")}
@@ -332,11 +332,11 @@ export default function Navbar({
                     openPanel === "menu" ? "rotate-180" : ""
                   }`}
                 >
-                  ▾
+                  â–¾
                 </span>
               </button>
 
-              {/* Language trigger — opens on hover */}
+              {/* Language trigger â€” opens on hover */}
               <button
                 type="button"
                 onMouseEnter={() => openMenu("language")}
@@ -369,7 +369,7 @@ export default function Navbar({
                     openPanel === "language" ? "rotate-180" : ""
                   }`}
                 >
-                  ▾
+                  â–¾
                 </span>
               </button>
             </div>
@@ -465,7 +465,7 @@ export default function Navbar({
                       openPanel === "account" ? "rotate-180" : ""
                     }`}
                   >
-                    ▾
+                    â–¾
                   </span>
                 </button>
               )}
@@ -482,7 +482,7 @@ export default function Navbar({
                   border: "1px solid var(--gk-border)",
                 }}
               >
-                {mobileOpen ? "×" : "☰"}
+                {mobileOpen ? "Ã—" : "â˜°"}
               </button>
             </div>
           </div>
@@ -509,7 +509,7 @@ export default function Navbar({
             onMouseLeave={scheduleClose}
             className="hidden md:block absolute top-full left-0 right-0 border-t shadow-xl z-40"
             style={{
-              backgroundColor: "var(--gk-white)",
+              background: surfaceBackground,
               borderColor: "var(--gk-border)",
             }}
           >
@@ -522,13 +522,13 @@ export default function Navbar({
           <div
             className="md:hidden absolute top-full left-0 right-0 border-t shadow-xl max-h-[calc(100vh-64px)] overflow-y-auto z-40"
             style={{
-              backgroundColor: "var(--gk-white)",
+              background: surfaceBackground,
               borderColor: "var(--gk-border)",
             }}
           >
             <div className="max-w-6xl mx-auto px-6 py-3 space-y-1">
               <MobileAccordion
-                label={`${publicLang === "sw" ? "Lugha" : "Language"} · ${
+                label={`${publicLang === "sw" ? "Lugha" : "Language"} Â· ${
                   LANGUAGES.find((l) => l.code === publicLang)?.label ||
                   "English"
                 }`}
@@ -556,7 +556,7 @@ export default function Navbar({
                       }}
                     >
                       <span>{lang.label}</span>
-                      {selected && <span>✓</span>}
+                      {selected && <span>âœ“</span>}
                     </button>
                   );
                 })}
@@ -640,10 +640,11 @@ function MobileAccordion({ label, open, onToggle, children }) {
           }`}
           style={{ color: open ? "var(--gk-red)" : "var(--gk-text-muted)" }}
         >
-          ▾
+          â–¾
         </span>
       </button>
       {open && <div className="pb-3 space-y-1">{children}</div>}
     </div>
   );
 }
+
