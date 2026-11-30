@@ -3,6 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from auditing.services import record_audit
 from .models import (
@@ -10,6 +11,7 @@ from .models import (
     Customer,
     Event,
     EventCategory,
+    GalleryItem,
     Inquiry,
     Installment,
     MenuItem,
@@ -21,6 +23,7 @@ from .serializers import (
     CustomerSerializer,
     EventCategorySerializer,
     EventSerializer,
+    GalleryItemSerializer,
     InquirySerializer,
     InstallmentSerializer,
     MenuItemSerializer,
@@ -28,57 +31,122 @@ from .serializers import (
 )
 
 
-class EventCategoryViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = EventCategory.objects.filter(is_active=True).order_by("sort_order", "name")
+class _PublicReadAdminWriteViewSet(viewsets.ModelViewSet):
+    def get_permissions(self):
+        if self.action in ("list", "retrieve"):
+            return [permissions.AllowAny()]
+        return [IsAdminOrStaffReadOnly()]
+
+
+class EventCategoryViewSet(_PublicReadAdminWriteViewSet):
+    queryset = EventCategory.objects.order_by("sort_order", "name")
     serializer_class = EventCategorySerializer
-    permission_classes = [permissions.AllowAny]
-
-
-class ServiceOfferingViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = ServiceOffering.objects.filter(is_active=True).order_by("sort_order", "title")
-    serializer_class = ServiceOfferingSerializer
-    permission_classes = [permissions.AllowAny]
-
-
-class MenuItemViewSet(viewsets.ReadOnlyModelViewSet):
-    serializer_class = MenuItemSerializer
-    permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):
-        qs = MenuItem.objects.filter(is_available=True).order_by("category", "sort_order", "name")
+        qs = super().get_queryset()
+        if self.action in ("list", "retrieve") and not (
+            self.request.user and self.request.user.is_authenticated and (
+                self.request.user.is_staff or self.request.user.is_superuser
+            )
+        ):
+            return qs.filter(is_active=True)
+        return qs
+
+
+class ServiceOfferingViewSet(_PublicReadAdminWriteViewSet):
+    queryset = ServiceOffering.objects.order_by("sort_order", "title")
+    serializer_class = ServiceOfferingSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.action in ("list", "retrieve") and not (
+            self.request.user and self.request.user.is_authenticated and (
+                self.request.user.is_staff or self.request.user.is_superuser
+            )
+        ):
+            return qs.filter(is_active=True)
+        return qs
+
+
+class MenuItemViewSet(_PublicReadAdminWriteViewSet):
+    serializer_class = MenuItemSerializer
+
+    def get_queryset(self):
+        qs = MenuItem.objects.order_by("category", "sort_order", "name")
+        if self.action in ("list", "retrieve") and not (
+            self.request.user and self.request.user.is_authenticated and (
+                self.request.user.is_staff or self.request.user.is_superuser
+            )
+        ):
+            qs = qs.filter(is_available=True)
         category = self.request.query_params.get("category")
         if category:
             qs = qs.filter(category=category)
         return qs
 
 
-class CateringPackageViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = CateringPackage.objects.filter(is_active=True).order_by("sort_order", "price_kes")
+class CateringPackageViewSet(_PublicReadAdminWriteViewSet):
+    queryset = CateringPackage.objects.order_by("sort_order", "price_kes")
     serializer_class = CateringPackageSerializer
-    permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.action in ("list", "retrieve") and not (
+            self.request.user and self.request.user.is_authenticated and (
+                self.request.user.is_staff or self.request.user.is_superuser
+            )
+        ):
+            return qs.filter(is_active=True)
+        return qs
+
+
+class GalleryItemViewSet(_PublicReadAdminWriteViewSet):
+    queryset = GalleryItem.objects.order_by("sort_order", "-created_at", "id")
+    serializer_class = GalleryItemSerializer
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.action in ("list", "retrieve") and not (
+            self.request.user and self.request.user.is_authenticated and (
+                self.request.user.is_staff or self.request.user.is_superuser
+            )
+        ):
+            return qs.filter(is_active=True)
+        return qs
 
 
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def catalog_overview(request):
+    context = {"request": request}
     return Response(
         {
             "currency": "KES",
             "event_categories": EventCategorySerializer(
                 EventCategory.objects.filter(is_active=True).order_by("sort_order", "name"),
                 many=True,
+                context=context,
             ).data,
             "services": ServiceOfferingSerializer(
                 ServiceOffering.objects.filter(is_active=True).order_by("sort_order", "title"),
                 many=True,
+                context=context,
             ).data,
             "menus": MenuItemSerializer(
                 MenuItem.objects.filter(is_available=True).order_by("category", "sort_order", "name"),
                 many=True,
+                context=context,
             ).data,
             "packages": CateringPackageSerializer(
                 CateringPackage.objects.filter(is_active=True).order_by("sort_order", "price_kes"),
                 many=True,
+                context=context,
+            ).data,
+            "gallery": GalleryItemSerializer(
+                GalleryItem.objects.filter(is_active=True).order_by("sort_order", "-created_at", "id"),
+                many=True,
+                context=context,
             ).data,
         }
     )
@@ -173,7 +241,7 @@ class InquiryViewSet(viewsets.ModelViewSet):
             target_id=inquiry.id,
             details={"status": inquiry.status},
         )
-        return Response(self.get_serializer(inquiry).data)
+        return Response(self.get_selectable_serializer(inquiry).data if hasattr(self, "get_selectable_serializer") else self.get_serializer(inquiry).data)
 
     @action(detail=True, methods=["post"], url_path="convert")
     @transaction.atomic

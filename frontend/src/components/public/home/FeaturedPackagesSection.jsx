@@ -1,18 +1,28 @@
+import { useMemo } from "react";
 import { usePublicLanguage } from "../../../context/PublicLanguageContext";
+import { useCatalog } from "../../../hooks/useCatalog";
+import LoadingSpinner from "../../shared/LoadingSpinner";
 import EventCard from "../../shared/EventCard";
 import image1 from "../../../assets/image1.jpg";
 import image2 from "../../../assets/image2.jpg";
 import image3 from "../../../assets/image3.jpg";
 
-const PACKAGE_META = [
-  { id: "classic-buffet", image: image1, price: 45000 },
-  { id: "executive-day", image: image2, price: 65000 },
-  { id: "custom-menu", image: image3, price: 120000 },
+const PACKAGE_MEDIA = [
+  { id: "pkg-1", image: image1 },
+  { id: "pkg-2", image: image2 },
+  { id: "pkg-3", image: image3 },
 ];
 
 export default function FeaturedPackagesSection({ onNavigate }) {
   const { tp } = usePublicLanguage();
-  const packages = Array.isArray(tp("homePackages")) ? tp("homePackages") : [];
+  const { packages, loading, error } = useCatalog();
+
+  const displayedPackages = useMemo(() => {
+    if (!Array.isArray(packages) || packages.length === 0) return [];
+    const featured = packages.filter((p) => p.is_featured);
+    const pool = featured.length > 0 ? featured : packages;
+    return pool.slice(0, 3);
+  }, [packages]);
 
   return (
     <section
@@ -26,35 +36,56 @@ export default function FeaturedPackagesSection({ onNavigate }) {
           </h1>
           <button
             type="button"
-            onClick={() => onNavigate("services")}
+            onClick={() => onNavigate("pricing")}
             className="gk-btn gk-btn-surface w-full sm:w-auto"
           >
             {tp("homeSeeAllPackages")}
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
-          {packages.map((pkg, idx) => {
-            const meta = PACKAGE_META[idx % PACKAGE_META.length];
+        {loading ? (
+          <LoadingSpinner label="Loading featured packages..." />
+        ) : error ? (
+          <div
+            role="alert"
+            className="gk-card p-6 text-center text-sm font-bold"
+            style={{ borderColor: "var(--gk-red)", color: "var(--gk-red)" }}
+          >
+            {error}
+          </div>
+        ) : displayedPackages.length === 0 ? (
+          <div className="gk-card p-6 text-center text-sm">
+            No catering packages available yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
+            {displayedPackages.map((pkg, idx) => {
+              const media = PACKAGE_MEDIA[idx % PACKAGE_MEDIA.length];
+              const summaryText =
+                pkg.subtitle ||
+                (Array.isArray(pkg.features) && pkg.features.length > 0
+                  ? pkg.features.slice(0, 2).join(" • ")
+                  : "Catering Package");
 
-            return (
-              <EventCard
-                key={pkg.name}
-                id={meta.id}
-                title={pkg.name}
-                category={pkg.summary}
-                imageUrl={meta.image}
-                county="Nakuru & Rift Valley"
-                price={meta.price}
-                isFeatured={idx === 0}
-                detailsLabel={tp("homeSeeAllPackages")}
-                bookLabel={tp("homeRequestQuote")}
-                onSelect={() => onNavigate("services")}
-                onBook={() => onNavigate("contact")}
-              />
-            );
-          })}
-        </div>
+              return (
+                <EventCard
+                  key={pkg.id ?? pkg.name}
+                  id={pkg.id ?? media.id}
+                  title={pkg.name}
+                  category={summaryText}
+                  imageUrl={media.image}
+                  county="Nakuru & Rift Valley"
+                  price={Number(pkg.price_kes) || 0}
+                  isFeatured={Boolean(pkg.is_featured || idx === 0)}
+                  detailsLabel={tp("homeSeeAllPackages")}
+                  bookLabel={tp("homeRequestQuote")}
+                  onSelect={() => onNavigate("pricing")}
+                  onBook={() => onNavigate("contact")}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

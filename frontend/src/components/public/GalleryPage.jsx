@@ -1,33 +1,15 @@
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
+import { useCatalog } from "../../hooks/useCatalog";
+import LoadingSpinner from "../shared/LoadingSpinner";
 import EventCard from "../shared/EventCard";
-import video1 from "../../assets/video1.mp4";
-import image1 from "../../assets/image1.jpg";
-import image2 from "../../assets/image2.jpg";
-import image3 from "../../assets/image3.jpg";
-import image4 from "../../assets/image4.jpg";
-import image5 from "../../assets/image5.jpg";
-import image6 from "../../assets/image6.jpg";
-import image7 from "../../assets/image7.jpg";
-import image8 from "../../assets/image8.jpg";
-
-const GALLERY_MEDIA = [
-  { id: "g1", videoUrl: video1, imageUrl: image1 },
-  { id: "g2", imageUrl: image2 },
-  { id: "g3", imageUrl: image3 },
-  { id: "g4", imageUrl: image4 },
-  { id: "g5", imageUrl: image5 },
-  { id: "g6", imageUrl: image6 },
-  { id: "g7", imageUrl: image7 },
-  { id: "g8", imageUrl: image8 },
-];
 
 export default function GalleryPage() {
   const { tp } = usePublicLanguage();
+  const { gallery, loading, error } = useCatalog();
 
   const headingText = tp("galleryTitle");
   const subtitleText = tp("gallerySubtitle");
-  const translatedItems = tp("galleryItems");
-  const items = Array.isArray(translatedItems) ? translatedItems : [];
+  const items = Array.isArray(gallery) ? gallery : [];
 
   return (
     <main
@@ -48,23 +30,35 @@ export default function GalleryPage() {
           )}
         </div>
 
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          {GALLERY_MEDIA.map((media, idx) => {
-            const item = items[idx] || {};
-
-            return (
+        {loading ? (
+          <LoadingSpinner label="Loading gallery items..." />
+        ) : error ? (
+          <div
+            role="alert"
+            className="gk-card p-6 text-center text-sm font-bold"
+            style={{ borderColor: "var(--gk-red)", color: "var(--gk-red)" }}
+          >
+            {error}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="gk-card p-6 text-center text-sm">
+            No gallery items published yet.
+          </div>
+        ) : (
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+            {items.map((item, idx) => (
               <EventCard
-                key={media.id}
-                id={media.id}
+                key={item.id ?? `gallery-${idx}`}
+                id={item.id ?? `g-${idx + 1}`}
                 variant="gallery"
                 title={item.title || ""}
                 caption={item.caption || ""}
-                imageUrl={media.imageUrl}
-                videoUrl={media.videoUrl}
+                imageUrl={item.resolved_image_url || item.image_url || ""}
+                videoUrl={item.resolved_video_url || item.video_url || ""}
               />
-            );
-          })}
-        </section>
+            ))}
+          </section>
+        )}
       </div>
     </main>
   );

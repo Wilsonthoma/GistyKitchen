@@ -1,14 +1,45 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cateringApi } from "../../api/client";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
+import { useCatalog } from "../../hooks/useCatalog";
 
 export default function ContactPage({ preselectedPackage = "" }) {
   const { publicLang, tp } = usePublicLanguage();
+  const { packages, services, event_categories, currency } = useCatalog();
+
+  const topicOptions = useMemo(() => {
+    const items = [];
+    packages.forEach((p) => {
+      items.push({
+        value: p.name,
+        label: `${p.name} (${currency} ${Number(p.price_kes).toLocaleString()}${
+          p.per_guest ? " / guest" : ""
+        })`,
+      });
+    });
+    services.forEach((s) => {
+      if (!items.some((i) => i.value === s.title)) {
+        items.push({ value: s.title, label: s.title });
+      }
+    });
+    event_categories.forEach((c) => {
+      if (!items.some((i) => i.value === c.name)) {
+        items.push({ value: c.name, label: c.name });
+      }
+    });
+    if (
+      preselectedPackage &&
+      !items.some((i) => i.value === preselectedPackage)
+    ) {
+      items.unshift({ value: preselectedPackage, label: preselectedPackage });
+    }
+    return items;
+  }, [packages, services, event_categories, currency, preselectedPackage]);
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [eventDate, setEventDate] = useState("");
-  const [pkg, setPkg] = useState(preselectedPackage || "Celebration Buffet");
+  const [pkg, setPkg] = useState(preselectedPackage || "");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState("");
@@ -17,8 +48,10 @@ export default function ContactPage({ preselectedPackage = "" }) {
   useEffect(() => {
     if (preselectedPackage) {
       setPkg(preselectedPackage);
+    } else if (!pkg && topicOptions.length > 0) {
+      setPkg(topicOptions[0].value);
     }
-  }, [preselectedPackage]);
+  }, [preselectedPackage, topicOptions, pkg]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -26,18 +59,21 @@ export default function ContactPage({ preselectedPackage = "" }) {
     setSubmittedRef("");
     setError("");
 
+    const selectedTopic =
+      pkg.trim() || topicOptions[0]?.value || "Custom Event Catering";
+
     try {
       const created = await cateringApi.submitInquiry({
         name: name.trim(),
         phone: phone.trim(),
         event_date: eventDate,
-        package_topic: pkg.trim() || "Celebration Buffet",
+        package_topic: selectedTopic,
         message: message.trim(),
       });
 
       const refId = created?.id ? `#${created.id} — ` : "";
       const refName = created?.name || name.trim();
-      const refTopic = created?.package_topic || pkg.trim() || "Celebration Buffet";
+      const refTopic = created?.package_topic || selectedTopic;
       const refDate = created?.event_date || eventDate;
 
       setSubmittedRef(
@@ -161,17 +197,37 @@ export default function ContactPage({ preselectedPackage = "" }) {
 
             <label className="block min-w-0 space-y-1.5">
               <span className="text-sm font-bold">{tp("contactPackage")}</span>
-              <input
-                type="text"
-                value={pkg}
-                onChange={(e) => setPkg(e.target.value)}
-                required
-                className="w-full min-w-0 rounded-lg border px-3.5 py-2.5 text-sm"
-                style={{
-                  backgroundColor: "var(--gk-surface)",
-                  borderColor: "var(--gk-border, currentColor)",
-                }}
-              />
+              {topicOptions.length > 0 ? (
+                <select
+                  value={pkg}
+                  onChange={(e) => setPkg(e.target.value)}
+                  required
+                  className="w-full min-w-0 rounded-lg border px-3.5 py-2.5 text-sm font-semibold"
+                  style={{
+                    backgroundColor: "var(--gk-surface)",
+                    borderColor: "var(--gk-border, currentColor)",
+                  }}
+                >
+                  {topicOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={pkg}
+                  onChange={(e) => setPkg(e.target.value)}
+                  placeholder="Custom Event Catering"
+                  required
+                  className="w-full min-w-0 rounded-lg border px-3.5 py-2.5 text-sm"
+                  style={{
+                    backgroundColor: "var(--gk-surface)",
+                    borderColor: "var(--gk-border, currentColor)",
+                  }}
+                />
+              )}
             </label>
           </div>
 

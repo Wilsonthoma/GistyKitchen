@@ -82,6 +82,24 @@ class CateringPackage(models.Model):
         return self.name
 
 
+class GalleryItem(models.Model):
+    title = models.CharField(max_length=160)
+    caption = models.TextField(blank=True, default="")
+    image = models.ImageField(upload_to="gallery/images/", blank=True, null=True)
+    video = models.FileField(upload_to="gallery/videos/", blank=True, null=True)
+    image_url = models.URLField(blank=True, default="")
+    video_url = models.URLField(blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["sort_order", "-created_at", "id"]
+
+    def __str__(self):
+        return self.title
+
+
 class Event(models.Model):
     class EventType(models.TextChoices):
         WEDDING = "wedding", "Wedding"

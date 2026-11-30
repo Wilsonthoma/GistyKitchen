@@ -1,6 +1,6 @@
-﻿import { useState } from "react";
-import { authApi } from "../api/client";
-import logo from "../assets/logo.jpg";
+import { useState } from "react";
+import { authApi } from "../../api/client";
+import logo from "../../assets/logo.jpg";
 
 export default function LoginView({ onLoginSuccess }) {
   const [username, setUsername] = useState("");

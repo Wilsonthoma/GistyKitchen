@@ -1,7 +1,7 @@
-﻿import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { useTheme } from "../../context/ThemeContext";
-import ThemeToggle from "../ThemeToggle";
+import ThemeToggle from "../shared/ThemeToggle";
 import logo from "../../assets/logo.jpg";
 
 const LANGUAGES = [
@@ -306,7 +306,7 @@ export default function Navbar({
                 />
               </button>
 
-              {/* Menu trigger â€” opens on hover */}
+              {/* Menu trigger — opens on hover */}
               <button
                 type="button"
                 onMouseEnter={() => openMenu("menu")}
@@ -332,11 +332,11 @@ export default function Navbar({
                     openPanel === "menu" ? "rotate-180" : ""
                   }`}
                 >
-                  â–¾
+                  ▾
                 </span>
               </button>
 
-              {/* Language trigger â€” opens on hover */}
+              {/* Language trigger — opens on hover */}
               <button
                 type="button"
                 onMouseEnter={() => openMenu("language")}
@@ -369,7 +369,7 @@ export default function Navbar({
                     openPanel === "language" ? "rotate-180" : ""
                   }`}
                 >
-                  â–¾
+                  ▾
                 </span>
               </button>
             </div>
@@ -465,7 +465,7 @@ export default function Navbar({
                       openPanel === "account" ? "rotate-180" : ""
                     }`}
                   >
-                    â–¾
+                    ▾
                   </span>
                 </button>
               )}
@@ -482,7 +482,7 @@ export default function Navbar({
                   border: "1px solid var(--gk-border)",
                 }}
               >
-                {mobileOpen ? "Ã—" : "â˜°"}
+                {mobileOpen ? "×" : "☰"}
               </button>
             </div>
           </div>
@@ -528,7 +528,7 @@ export default function Navbar({
           >
             <div className="max-w-6xl mx-auto px-6 py-3 space-y-1">
               <MobileAccordion
-                label={`${publicLang === "sw" ? "Lugha" : "Language"} Â· ${
+                label={`${publicLang === "sw" ? "Lugha" : "Language"} · ${
                   LANGUAGES.find((l) => l.code === publicLang)?.label ||
                   "English"
                 }`}
@@ -556,7 +556,7 @@ export default function Navbar({
                       }}
                     >
                       <span>{lang.label}</span>
-                      {selected && <span>âœ“</span>}
+                      {selected && <span>✓</span>}
                     </button>
                   );
                 })}
@@ -640,7 +640,7 @@ function MobileAccordion({ label, open, onToggle, children }) {
           }`}
           style={{ color: open ? "var(--gk-red)" : "var(--gk-text-muted)" }}
         >
-          â–¾
+          ▾
         </span>
       </button>
       {open && <div className="pb-3 space-y-1">{children}</div>}

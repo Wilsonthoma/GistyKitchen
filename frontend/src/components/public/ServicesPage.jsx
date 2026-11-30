@@ -1,4 +1,6 @@
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
+import { useCatalog } from "../../hooks/useCatalog";
+import LoadingSpinner from "../shared/LoadingSpinner";
 import EventCard from "../shared/EventCard";
 import video1 from "../../assets/video1.mp4";
 import image1 from "../../assets/image1.jpg";
@@ -21,52 +23,13 @@ const SERVICE_MEDIA = [
   { id: "s8", imageUrl: image8 },
 ];
 
-const FALLBACK_SERVICES_EN = [
-  {
-    name: "Weddings & Receptions",
-    desc: "Full buffet service, chafing stations, and attentive service staff for large and intimate celebrations.",
-  },
-  {
-    name: "Corporate & Conferences",
-    desc: "On-time morning teas, executive lunches, and working platters tailored for teams and workshops.",
-  },
-  {
-    name: "Graduations & Family Gatherings",
-    desc: "Hearty Kenyan favorites and celebratory spreads for home, garden, and hall events.",
-  },
-  {
-    name: "Private Parties & Milestones",
-    desc: "Tailored menus, warm dishes, and smooth table service for birthdays, anniversaries, and home milestones.",
-  },
-  {
-    name: "Tea Breaks & Refreshments",
-    desc: "Freshly brewed tea and coffee, savory bites, juices, and snacks scheduled cleanly for meetings.",
-  },
-  {
-    name: "Buffet & Live Stations",
-    desc: "Organized serving lines, hot chafing dishes, and continuous replenishment throughout guest service.",
-  },
-  {
-    name: "Custom & Dietary Menus",
-    desc: "Balanced options accommodating vegetarian, mild/spiced, and event-specific menu preferences.",
-  },
-  {
-    name: "On-Site Crew & Cleanup",
-    desc: "Punctual venue setup, serving attendants, and tidy post-event pack-down so hosts can focus on guests.",
-  },
-];
-
 export default function ServicesPage({ onBookInquiry, onNavigate }) {
   const { tp } = usePublicLanguage();
+  const { services, loading, error } = useCatalog();
 
   const heading = tp("servicesTitle");
   const subtitle = tp("servicesSubtitle");
   const ctaLabel = tp("servicesBookBtn");
-  const translatedServices = tp("servicesList");
-  const servicesList =
-    Array.isArray(translatedServices) && translatedServices.length > 0
-      ? translatedServices
-      : FALLBACK_SERVICES_EN;
 
   function handleSelectService(serviceName) {
     if (typeof onBookInquiry === "function") {
@@ -97,38 +60,54 @@ export default function ServicesPage({ onBookInquiry, onNavigate }) {
           )}
         </header>
 
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          {servicesList.map((service, idx) => {
-            const media = SERVICE_MEDIA[idx % SERVICE_MEDIA.length];
-            const serviceTitle = service.name || "";
+        {loading ? (
+          <LoadingSpinner label="Loading catering services..." />
+        ) : error ? (
+          <div
+            role="alert"
+            className="gk-card p-6 text-center text-sm font-bold"
+            style={{ borderColor: "var(--gk-red)", color: "var(--gk-red)" }}
+          >
+            {error}
+          </div>
+        ) : services.length === 0 ? (
+          <div className="gk-card p-6 text-center text-sm">
+            No catering services published yet.
+          </div>
+        ) : (
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+            {services.map((service, idx) => {
+              const media = SERVICE_MEDIA[idx % SERVICE_MEDIA.length];
+              const serviceTitle = service.title || "";
 
-            return (
-              <div
-                key={`${media.id}-${idx}`}
-                className="flex h-full min-w-0 max-w-full flex-col justify-between gap-4"
-              >
-                <EventCard
-                  id={media.id}
-                  variant="event"
-                  title={serviceTitle}
-                  caption={service.desc || service.description || ""}
-                  imageUrl={media.imageUrl}
-                  videoUrl={media.videoUrl}
-                />
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectService(serviceTitle)}
-                  className="gk-btn gk-btn-red w-full"
+              return (
+                <div
+                  key={service.id ?? `${media.id}-${idx}`}
+                  className="flex h-full min-w-0 max-w-full flex-col justify-between gap-4"
                 >
-                  {ctaLabel && ctaLabel !== "servicesBookBtn"
-                    ? ctaLabel
-                    : "Inquire About Service"}
-                </button>
-              </div>
-            );
-          })}
-        </section>
+                  <EventCard
+                    id={media.id}
+                    variant="event"
+                    title={serviceTitle}
+                    caption={service.summary || ""}
+                    imageUrl={media.imageUrl}
+                    videoUrl={media.videoUrl}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectService(serviceTitle)}
+                    className="gk-btn gk-btn-red w-full"
+                  >
+                    {ctaLabel && ctaLabel !== "servicesBookBtn"
+                      ? ctaLabel
+                      : "Inquire About Service"}
+                  </button>
+                </div>
+              );
+            })}
+          </section>
+        )}
       </div>
     </main>
   );

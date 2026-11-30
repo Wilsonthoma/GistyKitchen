@@ -3,12 +3,12 @@ import "./styles/theme.css";
 import { ThemeProvider } from "./context/ThemeContext";
 import { PublicLanguageProvider } from "./context/PublicLanguageContext";
 import { authApi, cateringApi, usersApi } from "./api/client";
-import ThemeToggle from "./components/ThemeToggle";
-import LoadingSpinner from "./components/LoadingSpinner";
-import LoginView from "./components/LoginView";
-import SummaryCards from "./components/SummaryCards";
-import CreateEventForm from "./components/CreateEventForm";
-import EventsAndInstallments from "./components/EventsAndInstallments";
+import ThemeToggle from "./components/shared/ThemeToggle";
+import LoadingSpinner from "./components/shared/LoadingSpinner";
+import LoginView from "./components/shared/LoginView";
+import SummaryCards from "./components/admin/SummaryCards";
+import CreateEventForm from "./components/admin/CreateEventForm";
+import EventsAndInstallments from "./components/admin/EventsAndInstallments";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 
@@ -23,9 +23,10 @@ const BlogPage = lazy(() => import("./components/public/BlogPage"));
 const TestimonialsPage = lazy(() => import("./components/public/TestimonialsPage"));
 const ContactPage = lazy(() => import("./components/public/ContactPage"));
 
-const InquiriesView = lazy(() => import("./components/InquiriesView"));
-const AnalyticsView = lazy(() => import("./components/AnalyticsView"));
-const UsersView = lazy(() => import("./components/UsersView"));
+const InquiriesView = lazy(() => import("./components/admin/InquiriesView"));
+const AnalyticsView = lazy(() => import("./components/admin/AnalyticsView"));
+const UsersView = lazy(() => import("./components/admin/UsersView"));
+const CatalogManagerView = lazy(() => import("./components/admin/CatalogManagerView"));
 
 function isAdminAccount(currentUser) {
   return Boolean(
@@ -264,6 +265,16 @@ function GistyKitchenApp() {
                 <>
                   <button
                     type="button"
+                    onClick={() => setActiveTab("catalog")}
+                    className={`gk-btn text-xs ${
+                      activeTab === "catalog" ? "gk-btn-red" : "gk-btn-white"
+                    }`}
+                  >
+                    Catalog &amp; Gallery
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => setActiveTab("analytics")}
                     className={`gk-btn text-xs ${
                       activeTab === "analytics" ? "gk-btn-red" : "gk-btn-white"
@@ -333,6 +344,8 @@ function GistyKitchenApp() {
                   canManageEvents={canManageEvents}
                   onInquiriesChanged={() => loadWorkspace(canManageEvents)}
                 />
+              ) : activeTab === "catalog" && canManageEvents ? (
+                <CatalogManagerView />
               ) : activeTab === "analytics" && canManageEvents ? (
                 <AnalyticsView analytics={analytics} />
               ) : activeTab === "users" && canManageEvents ? (

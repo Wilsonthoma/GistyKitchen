@@ -5,6 +5,7 @@ from .views import (
     CustomerViewSet,
     EventCategoryViewSet,
     EventViewSet,
+    GalleryItemViewSet,
     InquiryViewSet,
     InstallmentViewSet,
     MenuItemViewSet,
@@ -22,6 +23,7 @@ router.register(r"event-categories", EventCategoryViewSet, basename="event-categ
 router.register(r"services", ServiceOfferingViewSet, basename="service-offering")
 router.register(r"menu-items", MenuItemViewSet, basename="menu-item")
 router.register(r"packages", CateringPackageViewSet, basename="catering-package")
+router.register(r"gallery-items", GalleryItemViewSet, basename="gallery-item")
 
 urlpatterns = [
     path("", include(router.urls)),

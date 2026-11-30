@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { cateringApi } from "../api/client";
+import { cateringApi } from "../../api/client";
 
 function formatKes(value) {
   const num = Number(value || 0);

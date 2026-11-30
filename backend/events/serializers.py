@@ -8,6 +8,7 @@ from .models import (
     Customer,
     Event,
     EventCategory,
+    GalleryItem,
     Inquiry,
     Installment,
     MenuItem,
@@ -60,6 +61,42 @@ class CateringPackageSerializer(serializers.ModelSerializer):
             "is_featured",
             "sort_order",
         ]
+
+
+class GalleryItemSerializer(serializers.ModelSerializer):
+    resolved_image_url = serializers.SerializerMethodField()
+    resolved_video_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = GalleryItem
+        fields = [
+            "id",
+            "title",
+            "caption",
+            "image",
+            "video",
+            "image_url",
+            "video_url",
+            "resolved_image_url",
+            "resolved_video_url",
+            "sort_order",
+        ]
+
+    def _build_media_url(self, file_field, fallback_url):
+        request = self.context.get("request")
+        if file_field and hasattr(file_field, "url"):
+            return request.build_absolute_uri(file_field.url) if request else file_field.url
+        if fallback_url:
+            if fallback_url.startswith(("http://", "https://")):
+                return fallback_url
+            return request.build_absolute_uri(fallback_url) if request else fallback_url
+        return ""
+
+    def get_resolved_image_url(self, obj) -> str:
+        return self._build_media_url(obj.image, obj.image_url)
+
+    def get_resolved_video_url(self, obj) -> str:
+        return self._build_media_url(obj.video, obj.video_url)
 
 
 class CustomerSerializer(serializers.ModelSerializer):
