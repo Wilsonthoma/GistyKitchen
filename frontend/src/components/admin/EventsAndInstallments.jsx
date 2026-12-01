@@ -1,266 +1,283 @@
 import { useState } from "react";
 import { cateringApi } from "../../api/client";
-
-function formatKes(value) {
-  const num = Number(value || 0);
-  return `KES ${num.toLocaleString("en-KE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+import { formatKes, formatShortDate } from "../../utils/formatters";
 
 export default function EventsAndInstallments({
   events,
   canManageEvents,
   onActionComplete,
 }) {
+  const safeEvents = Array.isArray(events) ? events : [];
+  const [expandedId, setExpandedId] = useState(null);
   const [busyKey, setBusyKey] = useState("");
-  const [phoneOverrides, setPhoneOverrides] = useState({});
-  const [receiptInputs, setReceiptInputs] = useState({});
-  const [feedback, setFeedback] = useState("");
+  const [manualAmounts, setManualAmounts] = useState({});
+  const [manualRefs, setManualRefs] = useState({});
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  async function handleStkPush(installment) {
-    setBusyKey(`stk-${installment.id}`);
-    setFeedback("");
+  async function handleStkPush(inst, eventObj) {
+    const key = `stk-${inst.id}`;
+    setBusyKey(key);
+    setMessage("");
     setError("");
     try {
-      const overridePhone = (phoneOverrides[installment.id] || "").trim();
-      const res = await cateringApi.requestStkPush(installment.id, overridePhone);
-      setFeedback(
-        res?.detail ||
-          res?.CustomerMessage ||
-          `STK Push sent for installment #${installment.id}.`
-      );
-      await onActionComplete();
+      await cateringApi.requestStkPush(inst.id, eventObj.client_phone);
+      setMessage(`STK prompt sent to ${eventObj.client_phone}.`);
+      if (onActionComplete) await onActionComplete();
     } catch (err) {
-      setError(err.message || "STK Push request failed.");
+      setError(err?.message || "Failed to send STK push.");
     } finally {
       setBusyKey("");
     }
   }
 
-  async function handleManualPayment(installment) {
-    setBusyKey(`manual-${installment.id}`);
-    setFeedback("");
+  async function handleManualRecord(e, inst) {
+    e.preventDefault();
+    const amount = Number(manualAmounts[inst.id] ?? inst.balance_due ?? inst.amount ?? 0);
+    const reference = (manualRefs[inst.id] || "").trim();
+
+    if (amount <= 0) {
+      setError("Enter a valid payment amount in KES.");
+      return;
+    }
+
+    const key = `manual-${inst.id}`;
+    setBusyKey(key);
+    setMessage("");
     setError("");
     try {
-      const reference = (receiptInputs[installment.id] || "").trim();
-      await cateringApi.recordManualPayment(installment.id, {
-        amount: installment.amount,
-        mpesa_receipt_number: reference || undefined,
-        reference: reference || undefined,
+      await cateringApi.recordManualPayment(inst.id, {
+        amount,
+        reference: reference || `MANUAL-${inst.id}`,
       });
-      setFeedback(`Recorded manual payment for installment #${installment.id}.`);
-      setReceiptInputs((prev) => ({ ...prev, [installment.id]: "" }));
-      await onActionComplete();
+      setMessage(`Recorded ${formatKes(amount)} for installment #${inst.id}.`);
+      if (onActionComplete) await onActionComplete();
     } catch (err) {
-      setError(err.message || "Manual payment recording failed.");
+      setError(err?.message || "Could not record payment.");
     } finally {
       setBusyKey("");
     }
   }
+
+  const inputStyle = {
+    borderColor: "var(--gk-border)",
+    backgroundColor: "var(--gk-white)",
+  };
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span className="gk-badge-black">Schedules &amp; Collections</span>
-          <h2 className="text-2xl pt-1">Catering Events &amp; Installments</h2>
-        </div>
-        <span className="gk-badge-red">{events.length} event(s)</span>
+    <section className="gk-card p-6 space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-lg sm:text-xl font-extrabold">Events &amp; Installments</h3>
+        <span className="text-xs font-bold tabular-nums opacity-70">
+          {safeEvents.length} {safeEvents.length === 1 ? "event" : "events"}
+        </span>
       </div>
 
-      {feedback && (
+      {message && (
         <div
-          className="rounded-lg p-3.5 text-sm font-bold border"
+          className="rounded-lg border px-4 py-2.5 text-xs font-bold"
           style={{
             backgroundColor: "var(--gk-surface)",
             borderColor: "var(--gk-black)",
-            color: "var(--gk-black)",
           }}
         >
-          {feedback}
+          {message}
         </div>
       )}
 
       {error && (
         <div
-          className="rounded-lg p-3.5 text-sm font-bold border"
+          className="rounded-lg border px-4 py-2.5 text-xs font-bold"
           style={{
             backgroundColor: "var(--gk-red-soft)",
             borderColor: "var(--gk-red)",
-            color: "var(--gk-black)",
           }}
         >
           {error}
         </div>
       )}
 
-      {events.length === 0 ? (
-        <div className="gk-surface-card p-6 text-sm">
-          No catering events recorded yet.
+      {safeEvents.length === 0 ? (
+        <div
+          className="rounded-xl border border-dashed p-8 text-center text-sm opacity-75"
+          style={{ borderColor: "var(--gk-border)" }}
+        >
+          No events recorded yet.
         </div>
       ) : (
-        <div className="space-y-4">
-          {events.map((event) => {
-            const installments = Array.isArray(event.installments)
-              ? event.installments
+        <div className="space-y-3">
+          {safeEvents.map((ev) => {
+            const quoted = Number(ev.total_quote || 0);
+            const paid = Number(ev.amount_paid ?? ev.total_paid ?? 0);
+            const balance = Math.max(0, Number(ev.balance_due ?? quoted - paid));
+            const installments = Array.isArray(ev.installments)
+              ? ev.installments
               : [];
+            const isOpen = expandedId === ev.id;
 
             return (
-              <article key={event.id} className="gk-card p-6 space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="space-y-1">
+              <div
+                key={ev.id}
+                className="rounded-xl border p-4 space-y-3"
+                style={{
+                  borderColor: "var(--gk-border)",
+                  backgroundColor: "var(--gk-white)",
+                }}
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-2xl">{event.title}</h3>
-                      <span className="gk-badge-black">
-                        {event.status || "Scheduled"}
+                      <span className="font-extrabold text-base truncate">
+                        {ev.event_name}
+                      </span>
+                      <span className="gk-badge-black capitalize">
+                        {ev.event_type || "event"}
                       </span>
                     </div>
-                    <p className="text-sm">
-                      <strong>Customer:</strong> {event.customer_name} &bull;{" "}
-                      <strong>Phone:</strong> {event.customer_phone} &bull;{" "}
-                      <strong>Date:</strong> {event.event_date}
+                    <p className="text-xs opacity-75">
+                      {ev.client_name} &bull; {ev.client_phone} &bull;{" "}
+                      {formatShortDate(ev.event_date)}
                     </p>
-                    {event.notes && <p className="text-xs">{event.notes}</p>}
                   </div>
 
-                  <div className="text-right">
-                    <span className="text-xs font-bold uppercase block">
-                      Total Quote
-                    </span>
-                    <span
-                      className="text-lg font-bold"
-                      style={{ color: "var(--gk-red)" }}
+                  <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
+                    <div>
+                      <span className="opacity-65 block">Quote</span>
+                      <strong>{formatKes(quoted)}</strong>
+                    </div>
+                    <div>
+                      <span className="opacity-65 block">Paid</span>
+                      <strong>{formatKes(paid)}</strong>
+                    </div>
+                    <div>
+                      <span className="opacity-65 block">Balance</span>
+                      <strong style={{ color: balance > 0 ? "var(--gk-red)" : "inherit" }}>
+                        {formatKes(balance)}
+                      </strong>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(isOpen ? null : ev.id)}
+                      className="gk-btn gk-btn-black text-xs py-1.5 px-3"
                     >
-                      {formatKes(event.total_amount)}
-                    </span>
+                      {isOpen
+                        ? "Hide Schedule"
+                        : `Schedule (${installments.length})`}
+                    </button>
                   </div>
                 </div>
 
-                <div
-                  className="overflow-x-auto rounded-lg border"
-                  style={{ borderColor: "var(--gk-border)" }}
-                >
-                  <table className="w-full text-sm text-left">
-                    <thead
-                      style={{
-                        backgroundColor: "var(--gk-black)",
-                        color: "var(--gk-white)",
-                      }}
-                    >
-                      <tr className="text-xs uppercase">
-                        <th className="py-2.5 px-3">Installment</th>
-                        <th className="py-2.5 px-3">Amount</th>
-                        <th className="py-2.5 px-3">Due Date</th>
-                        <th className="py-2.5 px-3">Status</th>
-                        <th className="py-2.5 px-3">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {installments.map((inst) => {
+                {isOpen && (
+                  <div
+                    className="pt-3 border-t space-y-2.5"
+                    style={{ borderColor: "var(--gk-border)" }}
+                  >
+                    {installments.length === 0 ? (
+                      <p className="text-xs opacity-70">No installments listed.</p>
+                    ) : (
+                      installments.map((inst, idx) => {
                         const isPaid =
-                          String(inst.status || "").toUpperCase() === "PAID";
+                          inst.status === "paid" ||
+                          Number(inst.balance_due ?? inst.amount) <= 0;
 
                         return (
-                          <tr
-                            key={inst.id}
-                            className="border-t"
-                            style={{ borderColor: "var(--gk-border)" }}
+                          <div
+                            key={inst.id || idx}
+                            className="rounded-lg border p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs"
+                            style={{
+                              backgroundColor: "var(--gk-surface)",
+                              borderColor: "var(--gk-border)",
+                            }}
                           >
-                            <td className="py-3 px-3 font-bold">
-                              {inst.label || inst.installment_type || `#${inst.id}`}
-                            </td>
-                            <td className="py-3 px-3 font-bold">
-                              {formatKes(inst.amount)}
-                            </td>
-                            <td className="py-3 px-3">{inst.due_date || "—"}</td>
-                            <td className="py-3 px-3">
-                              <span
-                                className={
-                                  isPaid ? "gk-badge-black" : "gk-badge-red"
-                                }
-                              >
-                                {inst.status}
-                              </span>
-                            </td>
-                            <td className="py-3 px-3">
-                              {isPaid ? (
-                                <span className="text-xs font-bold">
-                                  {inst.mpesa_receipt_number || "Settled"}
+                            <div className="space-y-0.5 tabular-nums">
+                              <div className="flex items-center gap-2">
+                                <strong>#{idx + 1}</strong>
+                                <span>Due {formatShortDate(inst.due_date)}</span>
+                                <span
+                                  className={
+                                    isPaid ? "gk-badge-black" : "gk-badge-red"
+                                  }
+                                >
+                                  {inst.status || (isPaid ? "paid" : "pending")}
                                 </span>
-                              ) : (
-                                <div className="flex flex-wrap items-center gap-2">
-                                  {canManageEvents && (
-                                    <>
-                                      <input
-                                        type="text"
-                                        aria-label={`STK Phone for installment ${inst.id}`}
-                                        placeholder={event.customer_phone || "2547..."}
-                                        value={phoneOverrides[inst.id] || ""}
-                                        onChange={(e) =>
-                                          setPhoneOverrides((prev) => ({
-                                            ...prev,
-                                            [inst.id]: e.target.value,
-                                          }))
-                                        }
-                                        className="rounded-lg border px-2.5 py-1 text-xs w-32"
-                                        style={{
-                                          borderColor: "var(--gk-border)",
-                                          backgroundColor: "var(--gk-white)",
-                                        }}
-                                      />
-                                      <button
-                                        type="button"
-                                        disabled={busyKey === `stk-${inst.id}`}
-                                        onClick={() => handleStkPush(inst)}
-                                        className="gk-btn gk-btn-red text-xs py-1 px-2.5"
-                                      >
-                                        {busyKey === `stk-${inst.id}`
-                                          ? "Sending..."
-                                          : "STK Push"}
-                                      </button>
-                                    </>
-                                  )}
+                              </div>
+                              <p className="opacity-80">
+                                Amount: <strong>{formatKes(inst.amount)}</strong> &bull;
+                                Due Balance:{" "}
+                                <strong>
+                                  {formatKes(inst.balance_due ?? inst.amount)}
+                                </strong>
+                              </p>
+                            </div>
 
+                            {!isPaid && canManageEvents && (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={busyKey === `stk-${inst.id}`}
+                                  onClick={() => handleStkPush(inst, ev)}
+                                  className="gk-btn gk-btn-red text-xs py-1.5 px-3"
+                                >
+                                  {busyKey === `stk-${inst.id}`
+                                    ? "Sending..."
+                                    : "STK Push"}
+                                </button>
+
+                                <form
+                                  onSubmit={(e) => handleManualRecord(e, inst)}
+                                  className="flex flex-wrap items-center gap-1.5"
+                                >
                                   <input
-                                    type="text"
-                                    aria-label={`Manual receipt for installment ${inst.id}`}
-                                    placeholder="Receipt / Ref"
-                                    value={receiptInputs[inst.id] || ""}
+                                    type="number"
+                                    min="1"
+                                    step="0.01"
+                                    aria-label="Payment amount"
+                                    placeholder="Amount"
+                                    value={
+                                      manualAmounts[inst.id] ??
+                                      (inst.balance_due ?? inst.amount ?? "")
+                                    }
                                     onChange={(e) =>
-                                      setReceiptInputs((prev) => ({
+                                      setManualAmounts((prev) => ({
                                         ...prev,
                                         [inst.id]: e.target.value,
                                       }))
                                     }
-                                    className="rounded-lg border px-2.5 py-1 text-xs w-28"
-                                    style={{
-                                      borderColor: "var(--gk-border)",
-                                      backgroundColor: "var(--gk-white)",
-                                    }}
+                                    className="w-24 rounded-lg border px-2 py-1 text-xs tabular-nums"
+                                    style={inputStyle}
+                                  />
+                                  <input
+                                    type="text"
+                                    aria-label="Receipt reference"
+                                    placeholder="Ref code"
+                                    value={manualRefs[inst.id] || ""}
+                                    onChange={(e) =>
+                                      setManualRefs((prev) => ({
+                                        ...prev,
+                                        [inst.id]: e.target.value,
+                                      }))
+                                    }
+                                    className="w-28 rounded-lg border px-2 py-1 text-xs"
+                                    style={inputStyle}
                                   />
                                   <button
-                                    type="button"
+                                    type="submit"
                                     disabled={busyKey === `manual-${inst.id}`}
-                                    onClick={() => handleManualPayment(inst)}
-                                    className="gk-btn gk-btn-black text-xs py-1 px-2.5"
+                                    className="gk-btn gk-btn-black text-xs py-1.5 px-3"
                                   >
-                                    {busyKey === `manual-${inst.id}`
-                                      ? "Saving..."
-                                      : "Record Manual"}
+                                    Record
                                   </button>
-                                </div>
-                              )}
-                            </td>
-                          </tr>
+                                </form>
+                              </div>
+                            )}
+                          </div>
                         );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </article>
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

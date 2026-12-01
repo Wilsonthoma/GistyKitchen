@@ -1,438 +1,236 @@
 import { useState } from "react";
 import { usersApi } from "../../api/client";
 
-const AVAILABLE_ROLES = ["Admin", "Staff"];
+const ROLE_OPTIONS = ["Admin", "Staff"];
 
-const EMPTY_FORM = {
-  username: "",
-  email: "",
-  first_name: "",
-  last_name: "",
-  password: "",
-  roles: ["Staff"],
-  is_active: true,
-};
+export default function UsersView({ users, currentUser, onUsersChanged }) {
+  const safeUsers = Array.isArray(users) ? users : [];
 
-function formatRoles(user) {
-  if (Array.isArray(user?.roles) && user.roles.length > 0) {
-    return user.roles.join(", ");
-  }
-  if (user?.is_superuser) {
-    return "Admin (Superuser)";
-  }
-  return "Staff";
-}
-
-export default function UsersView({
-  users = [],
-  currentUser = null,
-  onUsersChanged,
-}) {
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [editingUserId, setEditingUserId] = useState(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
-  const [submitting, setSubmitting] = useState(false);
-  const [busyUserId, setBusyUserId] = useState(null);
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState("Staff");
+  const [busyId, setBusyId] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
-  const userList = Array.isArray(users) ? users : [];
-
-  const filteredUsers = userList.filter((u) => {
-    const q = searchQuery.trim().toLowerCase();
-    const matchesQuery =
-      !q ||
-      String(u.username || "").toLowerCase().includes(q) ||
-      String(u.email || "").toLowerCase().includes(q) ||
-      `${u.first_name || ""} ${u.last_name || ""}`.toLowerCase().includes(q);
-
-    const roles = Array.isArray(u.roles) ? u.roles : [];
-    const matchesRole =
-      roleFilter === "all" ||
-      (roleFilter === "Admin" && (u.is_superuser || roles.includes("Admin"))) ||
-      (roleFilter === "Staff" && !u.is_superuser && !roles.includes("Admin"));
-
-    return matchesQuery && matchesRole;
-  });
-
-  function resetForm() {
-    setEditingUserId(null);
-    setForm(EMPTY_FORM);
-  }
-
-  function handleStartEdit(targetUser) {
-    setError("");
-    setNotice("");
-    setEditingUserId(targetUser.id);
-    const existingRoles =
-      Array.isArray(targetUser.roles) && targetUser.roles.length > 0
-        ? targetUser.roles
-        : targetUser.is_superuser
-          ? ["Admin"]
-          : ["Staff"];
-
-    setForm({
-      username: targetUser.username || "",
-      email: targetUser.email || "",
-      first_name: targetUser.first_name || "",
-      last_name: targetUser.last_name || "",
-      password: "",
-      roles: existingRoles,
-      is_active: targetUser.is_active !== false,
-    });
-  }
-
-  function handleToggleRole(roleName) {
-    setForm((prev) => {
-      const exists = prev.roles.includes(roleName);
-      const nextRoles = exists
-        ? prev.roles.filter((r) => r !== roleName)
-        : [...prev.roles, roleName];
-      return {
-        ...prev,
-        roles: nextRoles.length > 0 ? nextRoles : ["Staff"],
-      };
-    });
-  }
-
-  async function refreshUsers() {
-    if (typeof onUsersChanged === "function") {
-      await onUsersChanged();
-    } else if (typeof usersApi?.list === "function") {
-      await usersApi.list();
-    }
-  }
-
-  async function handleSubmit(e) {
+  async function handleCreateUser(e) {
     e.preventDefault();
-    setSubmitting(true);
+    setFeedback("");
     setError("");
-    setNotice("");
-
+    setCreating(true);
     try {
-      const payload = {
-        username: form.username.trim(),
-        email: form.email.trim(),
-        first_name: form.first_name.trim(),
-        last_name: form.last_name.trim(),
-        roles: form.roles,
-        is_active: Boolean(form.is_active),
-      };
-
-      if (form.password.trim()) {
-        payload.password = form.password;
-      }
-
-      if (editingUserId) {
-        await usersApi.updateRole(editingUserId, payload);
-        setNotice(`Updated account for ${payload.username}.`);
-      } else {
-        if (!payload.password) {
-          throw new Error("Password is required when creating a new user.");
-        }
-        await usersApi.create(payload);
-        setNotice(`Created user account for ${payload.username}.`);
-      }
-
-      resetForm();
-      await refreshUsers();
+      await usersApi.create({
+        username: username.trim(),
+        email: email.trim(),
+        password,
+        roles: [role],
+      });
+      setFeedback(`Added user "${username.trim()}".`);
+      setUsername("");
+      setEmail("");
+      setPassword("");
+      setRole("Staff");
+      if (onUsersChanged) await onUsersChanged();
     } catch (err) {
-      setError(err?.message || "Failed to save user account.");
+      setError(err?.message || "Could not create user.");
     } finally {
-      setSubmitting(false);
+      setCreating(false);
     }
   }
 
-  async function handleToggleActive(targetUser) {
-    if (!targetUser?.id) return;
-    if (currentUser && currentUser.id === targetUser.id) {
-      setError("You cannot deactivate your own active session account.");
-      return;
-    }
-
-    setBusyUserId(targetUser.id);
+  async function handleRoleChange(targetUser, nextRole) {
+    setBusyId(targetUser.id);
+    setFeedback("");
     setError("");
-    setNotice("");
-
     try {
-      const nextActive = targetUser.is_active === false;
-      await usersApi.updateRole(targetUser.id, { is_active: nextActive });
-      setNotice(
-        `${targetUser.username} is now ${nextActive ? "active" : "inactive"}.`
-      );
-      await refreshUsers();
+      await usersApi.updateRole(targetUser.id, { roles: [nextRole] });
+      setFeedback(`Updated ${targetUser.username} to ${nextRole}.`);
+      if (onUsersChanged) await onUsersChanged();
     } catch (err) {
-      setError(err?.message || "Failed to update account status.");
+      setError(err?.message || "Could not update role.");
     } finally {
-      setBusyUserId(null);
+      setBusyId(null);
     }
   }
 
-  const activeCount = userList.filter((u) => u.is_active !== false).length;
-  const adminCount = userList.filter(
-    (u) => u.is_superuser || (Array.isArray(u.roles) && u.roles.includes("Admin"))
-  ).length;
+  const inputStyle = {
+    borderColor: "var(--gk-border)",
+    backgroundColor: "var(--gk-white)",
+  };
 
   return (
-    <section
-      className="w-full min-w-0 max-w-full space-y-6"
-      aria-label="Portal Users Management"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2
-            className="text-xl font-bold"
-            style={{ fontFamily: "var(--gk-font-heading)" }}
+    <div className="space-y-6">
+      <form onSubmit={handleCreateUser} className="gk-card p-6 space-y-4">
+        <h3 className="text-lg font-extrabold">Add Team Account</h3>
+
+        {feedback && (
+          <div
+            className="rounded-lg border px-4 py-2.5 text-xs font-bold"
+            style={{
+              backgroundColor: "var(--gk-surface)",
+              borderColor: "var(--gk-black)",
+            }}
           >
-            Portal Users &amp; Roles
-          </h2>
-          <p className="text-xs opacity-80">
-            Manage Admin and Staff access for the GistyKitchen portal (Africa/Nairobi).
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="gk-badge-red">Total: {userList.length}</span>
-          <span className="gk-badge-red">Active: {activeCount}</span>
-          <span className="gk-badge-red">Admins: {adminCount}</span>
-          <button
-            type="button"
-            onClick={refreshUsers}
-            className="gk-btn gk-btn-white text-xs"
-          >
-            Refresh Users
-          </button>
-        </div>
-      </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border p-4 text-sm font-bold"
-          style={{
-            backgroundColor: "var(--gk-red-soft)",
-            borderColor: "var(--gk-red)",
-            color: "var(--gk-red)",
-          }}
-        >
-          {error}
-        </div>
-      )}
-
-      {notice && (
-        <div
-          role="status"
-          className="rounded-lg border p-4 text-sm font-semibold"
-          style={{
-            backgroundColor: "var(--gk-surface)",
-            borderColor: "var(--gk-border)",
-          }}
-        >
-          {notice}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="gk-card space-y-4 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold">
-            {editingUserId ? "Edit Portal User" : "Create Portal User"}
-          </h3>
-          {editingUserId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="gk-btn gk-btn-white text-xs"
-            >
-              Cancel Edit
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <input
-            required
-            type="text"
-            placeholder="Username"
-            value={form.username}
-            onChange={(e) => setForm({ ...form, username: e.target.value })}
-            className="gk-input"
-          />
-
-          <input
-            type="email"
-            placeholder="Email address"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="gk-input"
-          />
-
-          <input
-            type="password"
-            required={!editingUserId}
-            placeholder={
-              editingUserId
-                ? "New password (leave blank to keep current)"
-                : "Password"
-            }
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-            className="gk-input"
-          />
-
-          <input
-            type="text"
-            placeholder="First name"
-            value={form.first_name}
-            onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-            className="gk-input"
-          />
-
-          <input
-            type="text"
-            placeholder="Last name"
-            value={form.last_name}
-            onChange={(e) => setForm({ ...form, last_name: e.target.value })}
-            className="gk-input"
-          />
-
-          <div className="flex flex-wrap items-center gap-4 px-1">
-            {AVAILABLE_ROLES.map((role) => (
-              <label key={role} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.roles.includes(role)}
-                  onChange={() => handleToggleRole(role)}
-                />
-                {role}
-              </label>
-            ))}
-
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={form.is_active}
-                onChange={(e) =>
-                  setForm({ ...form, is_active: e.target.checked })
-                }
-              />
-              Active
-            </label>
+            {feedback}
           </div>
+        )}
+
+        {error && (
+          <div
+            className="rounded-lg border px-4 py-2.5 text-xs font-bold"
+            style={{
+              backgroundColor: "var(--gk-red-soft)",
+              borderColor: "var(--gk-red)",
+            }}
+          >
+            {error}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-bold">Username</span>
+            <input
+              type="text"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              className="w-full rounded-lg border px-3 py-2 text-sm"
+              style={inputStyle}
+            />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs font-bold">Email</span>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-lg border px-3 py-2 text-sm"
+              style={inputStyle}
+            />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs font-bold">Password</span>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-lg border px-3 py-2 text-sm"
+              style={inputStyle}
+            />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="text-xs font-bold">Role</span>
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="w-full rounded-lg border px-3 py-2 text-sm font-semibold"
+              style={inputStyle}
+            >
+              {ROLE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex justify-end">
           <button
             type="submit"
-            disabled={submitting}
-            className="gk-btn gk-btn-red text-xs"
+            disabled={creating}
+            className="gk-btn gk-btn-red px-5 py-2 text-xs font-extrabold"
           >
-            {submitting
-              ? "Saving..."
-              : editingUserId
-                ? "Save Changes"
-                : "Create User"}
+            {creating ? "Adding..." : "Create Account"}
           </button>
         </div>
       </form>
 
-      <div className="gk-card space-y-4 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <input
-            type="search"
-            placeholder="Search by username, name, or email..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="gk-input max-w-md flex-1"
-          />
-
-          <div className="flex items-center gap-2">
-            {["all", "Admin", "Staff"].map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setRoleFilter(filter)}
-                className={`gk-btn text-xs ${
-                  roleFilter === filter ? "gk-btn-red" : "gk-btn-white"
-                }`}
-              >
-                {filter === "all" ? "All Roles" : filter}
-              </button>
-            ))}
-          </div>
+      <section className="gk-card p-6 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-extrabold">Accounts</h3>
+          <span className="text-xs font-bold tabular-nums opacity-70">
+            {safeUsers.length} total
+          </span>
         </div>
 
-        {filteredUsers.length === 0 ? (
-          <div className="py-8 text-center text-sm opacity-80">
-            No matching portal users found.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-white/10">
-                  <th className="p-3">User</th>
-                  <th className="p-3">Email</th>
-                  <th className="p-3">Roles</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map((u) => {
-                  const fullName = `${u.first_name || ""} ${u.last_name || ""}`.trim();
-                  const isActive = u.is_active !== false;
-                  const isSelf = Boolean(currentUser && currentUser.id === u.id);
+        <div
+          className="overflow-x-auto rounded-xl border"
+          style={{ borderColor: "var(--gk-border)" }}
+        >
+          <table className="w-full text-sm text-left">
+            <thead
+              style={{
+                backgroundColor: "var(--gk-black)",
+                color: "var(--gk-white)",
+              }}
+            >
+              <tr className="text-[11px] uppercase tracking-wider">
+                <th className="py-3 px-4">User</th>
+                <th className="py-3 px-4">Email</th>
+                <th className="py-3 px-4">Role</th>
+                <th className="py-3 px-4">Access</th>
+              </tr>
+            </thead>
+            <tbody>
+              {safeUsers.map((u) => {
+                const activeRole =
+                  Array.isArray(u.roles) && u.roles.length > 0
+                    ? u.roles[0]
+                    : u.is_superuser
+                    ? "Admin"
+                    : "Staff";
+                const isSelf = currentUser?.id === u.id || currentUser?.username === u.username;
 
-                  return (
-                    <tr key={u.id ?? u.username} className="border-b border-white/5">
-                      <td className="p-3">
-                        <div className="font-semibold">{u.username}</div>
-                        {fullName && (
-                          <div className="text-xs opacity-75">{fullName}</div>
-                        )}
-                      </td>
-                      <td className="p-3 text-xs">{u.email || "—"}</td>
-                      <td className="p-3 text-xs">{formatRoles(u)}</td>
-                      <td className="p-3 text-xs">
-                        <span className={isActive ? "gk-badge-red" : "opacity-70"}>
-                          {isActive ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td className="p-3 text-right">
-                        <div className="inline-flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleStartEdit(u)}
-                            className="gk-btn gk-btn-white text-xs"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyUserId === u.id || isSelf}
-                            onClick={() => handleToggleActive(u)}
-                            className="gk-btn gk-btn-white text-xs"
-                            style={
-                              isActive ? { color: "var(--gk-red)" } : undefined
-                            }
-                          >
-                            {busyUserId === u.id
-                              ? "Updating..."
-                              : isActive
-                                ? "Deactivate"
-                                : "Activate"}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </section>
+                return (
+                  <tr
+                    key={u.id}
+                    className="border-t"
+                    style={{ borderColor: "var(--gk-border)" }}
+                  >
+                    <td className="py-3 px-4 font-bold">{u.username}</td>
+                    <td className="py-3 px-4 text-xs opacity-80">
+                      {u.email || "—"}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span
+                        className={
+                          activeRole === "Admin" ? "gk-badge-red" : "gk-badge-black"
+                        }
+                      >
+                        {activeRole}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <select
+                        aria-label={`Role for ${u.username}`}
+                        value={activeRole}
+                        disabled={busyId === u.id || isSelf}
+                        onChange={(e) => handleRoleChange(u, e.target.value)}
+                        className="rounded-lg border px-2.5 py-1 text-xs font-bold disabled:opacity-60"
+                        style={inputStyle}
+                      >
+                        {ROLE_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   );
 }

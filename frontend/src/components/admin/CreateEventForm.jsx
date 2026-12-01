@@ -1,98 +1,91 @@
 import { useState } from "react";
 import { cateringApi } from "../../api/client";
+import { formatKes } from "../../utils/formatters";
 
-function formatKes(value) {
-  const num = Number(value || 0);
-  return `KES ${num.toLocaleString("en-KE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
+const INITIAL_STATE = {
+  event_name: "",
+  event_type: "wedding",
+  client_name: "",
+  client_phone: "",
+  event_date: "",
+  guest_count: "",
+  total_quote: "",
+  deposit_amount: "",
+  installment_count: "2",
+  notes: "",
+};
 
 export default function CreateEventForm({ onCreated }) {
-  const [eventName, setEventName] = useState("");
-  const [eventType, setEventType] = useState("wedding");
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [eventDate, setEventDate] = useState("");
-  const [totalQuote, setTotalQuote] = useState("");
-  const [depositAmount, setDepositAmount] = useState("");
-  const [notes, setNotes] = useState("");
+  const [form, setForm] = useState(INITIAL_STATE);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
 
-  const numericTotal = Number(totalQuote || 0);
-  const numericDeposit = Number(depositAmount || 0);
-  const remainingBalance = Math.max(0, numericTotal - numericDeposit);
+  const totalQuoteNum = Number(form.total_quote || 0);
+  const depositNum = Number(form.deposit_amount || 0);
+  const balanceNum = Math.max(0, totalQuoteNum - depositNum);
+
+  function updateField(field, value) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setSubmitting(true);
     setFeedback("");
     setError("");
 
-    if (numericTotal <= 0) {
+    if (totalQuoteNum <= 0) {
       setError("Total quote must be greater than KES 0.");
-      setSubmitting(false);
+      return;
+    }
+    if (depositNum < 0 || depositNum > totalQuoteNum) {
+      setError("Deposit cannot exceed total quote.");
       return;
     }
 
-    if (numericDeposit <= 0 || numericDeposit > numericTotal) {
-      setError("Agreed deposit must be greater than KES 0 and not exceed the total quote.");
-      setSubmitting(false);
-      return;
-    }
-
+    setSubmitting(true);
     try {
       await cateringApi.createEvent({
-        event_name: eventName.trim(),
-        event_type: eventType,
-        customer_name: customerName.trim(),
-        customer_phone: customerPhone.trim(),
-        event_date: eventDate,
-        total_quote: totalQuote,
-        deposit_amount: depositAmount,
-        notes: notes.trim(),
+        ...form,
+        guest_count: Number(form.guest_count || 0),
+        installment_count: Number(form.installment_count || 1),
       });
-      setFeedback(
-        `Event created with ${formatKes(numericDeposit)} agreed deposit and ${formatKes(
-          remainingBalance
-        )} remaining balance.`
-      );
-      setEventName("");
-      setEventType("wedding");
-      setCustomerName("");
-      setCustomerPhone("");
-      setEventDate("");
-      setTotalQuote("");
-      setDepositAmount("");
-      setNotes("");
-      await onCreated();
+      setFeedback(`Created "${form.event_name.trim()}".`);
+      setForm(INITIAL_STATE);
+      if (onCreated) await onCreated();
     } catch (err) {
-      setError(err.message || "Could not create catering event.");
+      setError(err?.message || "Could not create event.");
     } finally {
       setSubmitting(false);
     }
   }
 
+  const inputStyle = {
+    borderColor: "var(--gk-border)",
+    backgroundColor: "var(--gk-white)",
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="gk-card p-6 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <span className="gk-badge-red">New Booking</span>
-          <h2 className="text-2xl pt-1">Create Catering Event (Agreed Deposit Plan)</h2>
-        </div>
-        <span className="gk-badge-black">KES &bull; Africa/Nairobi</span>
+    <form onSubmit={handleSubmit} className="gk-card p-6 space-y-5">
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
+        style={{ borderColor: "var(--gk-border)" }}
+      >
+        <h3 className="text-lg sm:text-xl font-extrabold">New Event</h3>
+        <span className="text-xs font-bold tabular-nums opacity-75">
+          Balance:{" "}
+          <strong style={{ color: "var(--gk-red)" }}>
+            {formatKes(balanceNum)}
+          </strong>
+        </span>
       </div>
 
       {feedback && (
         <div
-          className="rounded-lg p-3.5 text-sm font-bold border"
+          className="rounded-lg border px-4 py-2.5 text-xs font-bold"
           style={{
             backgroundColor: "var(--gk-surface)",
             borderColor: "var(--gk-black)",
-            color: "var(--gk-black)",
           }}
         >
           {feedback}
@@ -101,44 +94,37 @@ export default function CreateEventForm({ onCreated }) {
 
       {error && (
         <div
-          className="rounded-lg p-3.5 text-sm font-bold border"
+          className="rounded-lg border px-4 py-2.5 text-xs font-bold"
           style={{
             backgroundColor: "var(--gk-red-soft)",
             borderColor: "var(--gk-red)",
-            color: "var(--gk-black)",
           }}
         >
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <label className="block space-y-1">
-          <span className="text-sm font-bold">Event Name</span>
+          <span className="text-xs font-bold">Event Name</span>
           <input
             type="text"
-            value={eventName}
-            onChange={(e) => setEventName(e.target.value)}
-            placeholder="Wanjiku Wedding Reception"
             required
+            value={form.event_name}
+            onChange={(e) => updateField("event_name", e.target.value)}
+            placeholder="Kamau Wedding Reception"
             className="w-full rounded-lg border px-3 py-2 text-sm"
-            style={{
-              borderColor: "var(--gk-border)",
-              backgroundColor: "var(--gk-white)",
-            }}
+            style={inputStyle}
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-bold">Event Type</span>
+          <span className="text-xs font-bold">Category</span>
           <select
-            value={eventType}
-            onChange={(e) => setEventType(e.target.value)}
-            className="w-full rounded-lg border px-3 py-2 text-sm font-bold"
-            style={{
-              borderColor: "var(--gk-border)",
-              backgroundColor: "var(--gk-white)",
-            }}
+            value={form.event_type}
+            onChange={(e) => updateField("event_type", e.target.value)}
+            className="w-full rounded-lg border px-3 py-2 text-sm font-semibold"
+            style={inputStyle}
           >
             <option value="wedding">Wedding</option>
             <option value="corporate">Corporate</option>
@@ -150,118 +136,122 @@ export default function CreateEventForm({ onCreated }) {
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-bold">Customer Name</span>
-          <input
-            type="text"
-            value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
-            placeholder="Grace Wanjiku"
-            required
-            className="w-full rounded-lg border px-3 py-2 text-sm"
-            style={{
-              borderColor: "var(--gk-border)",
-              backgroundColor: "var(--gk-white)",
-            }}
-          />
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-bold">M-Pesa Phone</span>
-          <input
-            type="text"
-            value={customerPhone}
-            onChange={(e) => setCustomerPhone(e.target.value)}
-            placeholder="254712345678"
-            required
-            className="w-full rounded-lg border px-3 py-2 text-sm"
-            style={{
-              borderColor: "var(--gk-border)",
-              backgroundColor: "var(--gk-white)",
-            }}
-          />
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-bold">Event Date</span>
+          <span className="text-xs font-bold">Event Date</span>
           <input
             type="date"
-            value={eventDate}
-            onChange={(e) => setEventDate(e.target.value)}
             required
+            value={form.event_date}
+            onChange={(e) => updateField("event_date", e.target.value)}
             className="w-full rounded-lg border px-3 py-2 text-sm"
-            style={{
-              borderColor: "var(--gk-border)",
-              backgroundColor: "var(--gk-white)",
-            }}
+            style={inputStyle}
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-bold">Total Quote (KES)</span>
+          <span className="text-xs font-bold">Client Name</span>
+          <input
+            type="text"
+            required
+            value={form.client_name}
+            onChange={(e) => updateField("client_name", e.target.value)}
+            placeholder="Full name"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={inputStyle}
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-xs font-bold">Phone</span>
+          <input
+            type="tel"
+            required
+            value={form.client_phone}
+            onChange={(e) => updateField("client_phone", e.target.value)}
+            placeholder="0712 345 678"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={inputStyle}
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-xs font-bold">Guests</span>
+          <input
+            type="number"
+            min="1"
+            value={form.guest_count}
+            onChange={(e) => updateField("guest_count", e.target.value)}
+            placeholder="150"
+            className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
+            style={inputStyle}
+          />
+        </label>
+
+        <label className="block space-y-1">
+          <span className="text-xs font-bold">Total Quote (KES)</span>
           <input
             type="number"
             min="1"
             step="0.01"
-            value={totalQuote}
-            onChange={(e) => setTotalQuote(e.target.value)}
+            required
+            value={form.total_quote}
+            onChange={(e) => updateField("total_quote", e.target.value)}
             placeholder="150000"
-            required
-            className="w-full rounded-lg border px-3 py-2 text-sm"
-            style={{
-              borderColor: "var(--gk-border)",
-              backgroundColor: "var(--gk-white)",
-            }}
+            className="w-full rounded-lg border px-3 py-2 text-sm font-bold tabular-nums"
+            style={inputStyle}
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-bold">Agreed Deposit (KES)</span>
+          <span className="text-xs font-bold">Initial Deposit (KES)</span>
           <input
             type="number"
-            min="1"
+            min="0"
             step="0.01"
-            value={depositAmount}
-            onChange={(e) => setDepositAmount(e.target.value)}
-            placeholder="60000"
-            required
-            className="w-full rounded-lg border px-3 py-2 text-sm"
-            style={{
-              borderColor: "var(--gk-border)",
-              backgroundColor: "var(--gk-white)",
-            }}
+            value={form.deposit_amount}
+            onChange={(e) => updateField("deposit_amount", e.target.value)}
+            placeholder="50000"
+            className="w-full rounded-lg border px-3 py-2 text-sm font-bold tabular-nums"
+            style={inputStyle}
           />
         </label>
 
-        <div className="gk-surface-card px-4 py-2.5 text-xs flex flex-col justify-center">
-          <span className="font-bold uppercase block">Calculated Balance</span>
-          <span className="text-sm font-bold" style={{ color: "var(--gk-red)" }}>
-            {formatKes(remainingBalance)}
-          </span>
-        </div>
+        <label className="block space-y-1">
+          <span className="text-xs font-bold">Installments</span>
+          <select
+            value={form.installment_count}
+            onChange={(e) => updateField("installment_count", e.target.value)}
+            className="w-full rounded-lg border px-3 py-2 text-sm font-semibold"
+            style={inputStyle}
+          >
+            <option value="1">1 Payment</option>
+            <option value="2">2 Installments</option>
+            <option value="3">3 Installments</option>
+            <option value="4">4 Installments</option>
+          </select>
+        </label>
       </div>
 
-      <label className="block space-y-1">
-        <span className="text-sm font-bold">Notes / Venue</span>
-        <input
-          type="text"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Nakuru Garden Venue, 150 guests"
-          className="w-full rounded-lg border px-3 py-2 text-sm"
-          style={{
-            borderColor: "var(--gk-border)",
-            backgroundColor: "var(--gk-white)",
-          }}
-        />
-      </label>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <label className="flex-1 block space-y-1">
+          <span className="text-xs font-bold">Notes</span>
+          <input
+            type="text"
+            value={form.notes}
+            onChange={(e) => updateField("notes", e.target.value)}
+            placeholder="Menu preferences, venue access, setup timing"
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+            style={inputStyle}
+          />
+        </label>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="gk-btn gk-btn-red"
-      >
-        {submitting ? "Creating Event..." : "Create Event & Installments"}
-      </button>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="gk-btn gk-btn-red px-5 py-2.5 text-xs font-extrabold shrink-0"
+        >
+          {submitting ? "Saving..." : "Create Event"}
+        </button>
+      </div>
     </form>
   );
 }

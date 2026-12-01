@@ -3,15 +3,27 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR.parent / ".env")
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "unsafe-dev-key-change-in-env")
-DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-    if host.strip()
-]
+backend_env = BASE_DIR / ".env"
+root_env = BASE_DIR.parent / ".env"
+if backend_env.exists():
+    load_dotenv(backend_env)
+elif root_env.exists():
+    load_dotenv(root_env)
+
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY",
+    os.environ.get("SECRET_KEY", "unsafe-dev-key-change-in-env"),
+)
+
+_debug_raw = os.environ.get("DJANGO_DEBUG", os.environ.get("DEBUG", "false"))
+DEBUG = str(_debug_raw).strip().lower() == "true"
+
+_hosts_raw = os.environ.get(
+    "DJANGO_ALLOWED_HOSTS",
+    os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1"),
+)
+ALLOWED_HOSTS = [host.strip() for host in str(_hosts_raw).split(",") if host.strip()]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -62,12 +74,12 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql",
+        "ENGINE": os.environ.get("DB_ENGINE", "django.db.backends.postgresql"),
         "NAME": os.environ.get("DB_NAME", "gisty_kitchen_db"),
         "USER": os.environ.get("DB_USER", "postgres"),
         "PASSWORD": os.environ.get("DB_PASSWORD", ""),
         "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
-        "PORT": os.environ.get("DB_PORT", "5433"),
+        "PORT": os.environ.get("DB_PORT", "5432"),
     }
 }
 
@@ -79,7 +91,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = "Africa/Nairobi"
+TIME_ZONE = os.environ.get("TIME_ZONE", "Africa/Nairobi")
 USE_I18N = True
 USE_TZ = True
 
@@ -123,7 +135,9 @@ REST_FRAMEWORK = {
     ],
 }
 
-# Business & M-Pesa Daraja configurationjkm b 
+DEFAULT_CURRENCY = os.environ.get("DEFAULT_CURRENCY", "KES")
+
+# Business & M-Pesa Daraja configuration
 BUSINESS_NAME = os.environ.get("BUSINESS_NAME", "GistyKitchen")
 MPESA_ENV = os.environ.get("MPESA_ENV", "sandbox")
 MPESA_CONSUMER_KEY = os.environ.get("MPESA_CONSUMER_KEY", "")

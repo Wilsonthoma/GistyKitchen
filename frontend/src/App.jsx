@@ -6,9 +6,7 @@ import { authApi, cateringApi, usersApi } from "./api/client";
 import ThemeToggle from "./components/shared/ThemeToggle";
 import LoadingSpinner from "./components/shared/LoadingSpinner";
 import LoginView from "./components/shared/LoginView";
-import SummaryCards from "./components/admin/SummaryCards";
-import CreateEventForm from "./components/admin/CreateEventForm";
-import EventsAndInstallments from "./components/admin/EventsAndInstallments";
+import AdminDashboard from "./components/admin/AdminDashboard";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
 
@@ -23,15 +21,15 @@ const BlogPage = lazy(() => import("./components/public/BlogPage"));
 const TestimonialsPage = lazy(() => import("./components/public/TestimonialsPage"));
 const ContactPage = lazy(() => import("./components/public/ContactPage"));
 
-const InquiriesView = lazy(() => import("./components/admin/InquiriesView"));
-const AnalyticsView = lazy(() => import("./components/admin/AnalyticsView"));
-const UsersView = lazy(() => import("./components/admin/UsersView"));
-const CatalogManagerView = lazy(() => import("./components/admin/CatalogManagerView"));
+function isValidUser(currentUser) {
+  return Boolean(currentUser && (currentUser.id || currentUser.username));
+}
 
 function isAdminAccount(currentUser) {
   return Boolean(
-    currentUser &&
+    isValidUser(currentUser) &&
       (currentUser.is_superuser ||
+        currentUser.is_staff ||
         (Array.isArray(currentUser.roles) &&
           currentUser.roles.includes("Admin")))
   );
@@ -44,7 +42,6 @@ function GistyKitchenApp() {
   const [mode, setMode] = useState("public");
   const [publicPage, setPublicPage] = useState("home");
   const [selectedPackage, setSelectedPackage] = useState("");
-  const [activeTab, setActiveTab] = useState("dashboard");
   const [summary, setSummary] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [events, setEvents] = useState([]);
@@ -53,6 +50,7 @@ function GistyKitchenApp() {
   const [loadingData, setLoadingData] = useState(false);
   const [workspaceError, setWorkspaceError] = useState("");
 
+  const authenticated = isValidUser(user);
   const canManageEvents = isAdminAccount(user);
 
   const loadWorkspace = useCallback(async (isAdmin = false) => {
@@ -83,9 +81,19 @@ function GistyKitchenApp() {
         setAnalytics(results[4] ?? null);
       }
     } catch (err) {
-      setWorkspaceError(
-        err?.message || "Failed to load portal workspace data."
-      );
+      const msg = err?.message || "Failed to load portal workspace data.";
+      if (
+        msg.toLowerCase().includes("authentication credentials") ||
+        msg.toLowerCase().includes("not authenticated") ||
+        err?.status === 401 ||
+        err?.status === 403
+      ) {
+        setUser(null);
+        setMode("portal");
+        setShowLogin(true);
+        return;
+      }
+      setWorkspaceError(msg);
     } finally {
       setLoadingData(false);
     }
@@ -96,9 +104,11 @@ function GistyKitchenApp() {
     (async () => {
       try {
         const me = await authApi.me();
-        if (active && me) {
+        if (active && isValidUser(me)) {
           setUser(me);
           await loadWorkspace(isAdminAccount(me));
+        } else if (active) {
+          setUser(null);
         }
       } catch {
         if (active) setUser(null);
@@ -115,10 +125,11 @@ function GistyKitchenApp() {
     const syncHashPortal = () => {
       const hash = window.location.hash;
       if (hash === "#/portal" || hash === "#portal") {
-        if (user) {
+        if (authenticated) {
           setShowLogin(false);
           setMode("portal");
         } else {
+          setMode("portal");
           setShowLogin(true);
         }
       }
@@ -126,38 +137,34 @@ function GistyKitchenApp() {
     syncHashPortal();
     window.addEventListener("hashchange", syncHashPortal);
     return () => window.removeEventListener("hashchange", syncHashPortal);
-  }, [user]);
+  }, [authenticated]);
 
   async function handleLoginSuccess(loggedInUser) {
-    setUser(loggedInUser);
+    let resolvedUser = loggedInUser;
+    if (!isValidUser(resolvedUser)) {
+      resolvedUser = await authApi.me();
+    }
+    if (!isValidUser(resolvedUser)) {
+      setWorkspaceError("Login succeeded, but session user could not be loaded.");
+      return;
+    }
+    setUser(resolvedUser);
     setShowLogin(false);
     setMode("portal");
-    setActiveTab("dashboard");
-    if (window.location.hash === "#/portal" || window.location.hash === "#portal") {
-      window.history.replaceState(
-        null,
-        "",
-        window.location.pathname + window.location.search
-      );
-    }
-    await loadWorkspace(isAdminAccount(loggedInUser));
+    await loadWorkspace(isAdminAccount(resolvedUser));
   }
 
   async function handleLogout() {
-    try {
-      await authApi.logout();
-    } finally {
-      setUser(null);
-      setShowLogin(false);
-      setMode("public");
-      setActiveTab("dashboard");
-      setSummary(null);
-      setAnalytics(null);
-      setEvents([]);
-      setInquiries([]);
-      setUsers([]);
-      setWorkspaceError("");
-    }
+    await authApi.logout();
+    setUser(null);
+    setShowLogin(true);
+    setMode("portal");
+    setSummary(null);
+    setAnalytics(null);
+    setEvents([]);
+    setInquiries([]);
+    setUsers([]);
+    setWorkspaceError("");
   }
 
   function handleSelectPublicPage(page) {
@@ -176,13 +183,14 @@ function GistyKitchenApp() {
   }
 
   async function handleOpenPortal() {
-    if (user) {
+    if (authenticated) {
       setShowLogin(false);
       setMode("portal");
       if (!summary && events.length === 0) {
         await loadWorkspace(isAdminAccount(user));
       }
     } else {
+      setMode("portal");
       setShowLogin(true);
     }
   }
@@ -191,188 +199,35 @@ function GistyKitchenApp() {
     return <LoadingSpinner fullscreen label="Loading GistyKitchen..." />;
   }
 
-  if (showLogin && !user) {
+  if (showLogin && !authenticated) {
     return (
-      <div className="gk-page">
-        <div className="max-w-6xl mx-auto px-6 pt-6 flex justify-end">
+      <div className="gk-page min-h-screen flex flex-col">
+        <div className="max-w-6xl w-full mx-auto px-6 pt-6 flex justify-end">
           <ThemeToggle />
         </div>
-        <LoginView onLoginSuccess={handleLoginSuccess} />
+        <div className="flex-1 flex items-center justify-center px-4">
+          <LoginView onLoginSuccess={handleLoginSuccess} />
+        </div>
       </div>
     );
   }
 
-  if (mode === "portal" && user) {
-    const newInquiriesCount = inquiries.filter((i) => i.status === "new").length;
-
+  if (mode === "portal" && authenticated) {
     return (
-      <div className="gk-page">
-        <header
-          className="px-6 py-4 border-b"
-          style={{
-            backgroundColor: "var(--gk-surface)",
-            color: "var(--gk-text-body)",
-            borderColor: "var(--gk-border)",
-          }}
-        >
-          <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <span className="gk-badge-red">
-                GistyKitchen &bull; KES &bull; Africa/Nairobi
-              </span>
-              <h1
-                className="text-2xl mt-1"
-                style={{
-                  fontFamily: "var(--gk-font-heading)",
-                }}
-              >
-                Catering Payment Management
-              </h1>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <ThemeToggle />
-
-              <button
-                type="button"
-                onClick={() => setMode("public")}
-                className="gk-btn gk-btn-white text-xs"
-              >
-                Public Site
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("dashboard")}
-                className={`gk-btn text-xs ${
-                  activeTab === "dashboard" ? "gk-btn-red" : "gk-btn-white"
-                }`}
-              >
-                Dashboard
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("inquiries")}
-                className={`gk-btn text-xs ${
-                  activeTab === "inquiries" ? "gk-btn-red" : "gk-btn-white"
-                }`}
-              >
-                Inquiries{newInquiriesCount > 0 ? ` (${newInquiriesCount})` : ""}
-              </button>
-
-              {canManageEvents && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("catalog")}
-                    className={`gk-btn text-xs ${
-                      activeTab === "catalog" ? "gk-btn-red" : "gk-btn-white"
-                    }`}
-                  >
-                    Catalog &amp; Gallery
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("analytics")}
-                    className={`gk-btn text-xs ${
-                      activeTab === "analytics" ? "gk-btn-red" : "gk-btn-white"
-                    }`}
-                  >
-                    Analytics
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("users")}
-                    className={`gk-btn text-xs ${
-                      activeTab === "users" ? "gk-btn-red" : "gk-btn-white"
-                    }`}
-                  >
-                    Users
-                  </button>
-                </>
-              )}
-
-              <span className="gk-badge-red">
-                {user.username} ({(user.roles || []).join(", ") || "Staff"})
-              </span>
-
-              <button
-                type="button"
-                onClick={() => loadWorkspace(canManageEvents)}
-                disabled={loadingData}
-                className="gk-btn gk-btn-white text-xs"
-              >
-                {loadingData ? "Refreshing..." : "Refresh"}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="gk-btn gk-btn-red text-xs"
-              >
-                Sign Out
-              </button>
-            </div>
-          </div>
-        </header>
-
-        <main className="max-w-6xl mx-auto p-6 space-y-6">
-          {workspaceError && (
-            <div
-              role="alert"
-              className="rounded-lg border p-4 text-sm font-bold"
-              style={{
-                backgroundColor: "var(--gk-red-soft)",
-                borderColor: "var(--gk-red)",
-                color: "var(--gk-red)",
-              }}
-            >
-              {workspaceError}
-            </div>
-          )}
-
-          {loadingData ? (
-            <LoadingSpinner label="Syncing workspace data..." />
-          ) : (
-            <Suspense fallback={<LoadingSpinner label="Loading workspace view..." />}>
-              {activeTab === "inquiries" ? (
-                <InquiriesView
-                  inquiries={inquiries}
-                  canManageEvents={canManageEvents}
-                  onInquiriesChanged={() => loadWorkspace(canManageEvents)}
-                />
-              ) : activeTab === "catalog" && canManageEvents ? (
-                <CatalogManagerView />
-              ) : activeTab === "analytics" && canManageEvents ? (
-                <AnalyticsView analytics={analytics} />
-              ) : activeTab === "users" && canManageEvents ? (
-                <UsersView
-                  users={users}
-                  currentUser={user}
-                  onUsersChanged={() => loadWorkspace(true)}
-                />
-              ) : (
-                <>
-                  <SummaryCards summary={summary} />
-                  {canManageEvents && (
-                    <CreateEventForm
-                      onCreated={() => loadWorkspace(canManageEvents)}
-                    />
-                  )}
-                  <EventsAndInstallments
-                    events={events}
-                    canManageEvents={canManageEvents}
-                    onActionComplete={() => loadWorkspace(canManageEvents)}
-                  />
-                </>
-              )}
-            </Suspense>
-          )}
-        </main>
-      </div>
+      <AdminDashboard
+        user={user}
+        canManageEvents={canManageEvents}
+        summary={summary}
+        analytics={analytics}
+        events={events}
+        inquiries={inquiries}
+        users={users}
+        loadingData={loadingData}
+        workspaceError={workspaceError}
+        onRefresh={() => loadWorkspace(canManageEvents)}
+        onLogout={handleLogout}
+        onWorkspaceChanged={() => loadWorkspace(canManageEvents)}
+      />
     );
   }
 

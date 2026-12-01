@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { apiRequest, formatKes, invalidateCatalogCache } from "../../api/adminApi";
+import { apiRequest, invalidateCatalogCache } from "../../api/adminApi";
+import { formatKes } from "../../utils/formatters";
 import LoadingSpinner from "../shared/LoadingSpinner";
 
 const TABS = [
-  { key: "packages", label: "Packages (KES)", endpoint: "/packages/" },
-  { key: "menus", label: "Menu Items (KES)", endpoint: "/menu-items/" },
-  { key: "services", label: "Services", endpoint: "/services/" },
-  { key: "categories", label: "Event Categories", endpoint: "/event-categories/" },
-  { key: "gallery", label: "Gallery", endpoint: "/gallery-items/" },
+  { key: "packages", label: "Packages", endpoint: "/api/packages/" },
+  { key: "menus", label: "Menu Items", endpoint: "/api/menu-items/" },
+  { key: "services", label: "Services", endpoint: "/api/services/" },
+  { key: "categories", label: "Categories", endpoint: "/api/event-categories/" },
+  { key: "gallery", label: "Gallery", endpoint: "/api/gallery-items/" },
 ];
 
 function slugify(text = "") {
@@ -52,10 +53,7 @@ const EMPTY_FORMS = {
     title: "",
     caption: "",
     image_url: "",
-    video_url: "",
     sort_order: 0,
-    imageFile: null,
-    videoFile: null,
   },
 };
 
@@ -64,10 +62,11 @@ export default function CatalogManagerView() {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(EMPTY_FORMS.packages);
   const [editingId, setEditingId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   const currentTab = TABS.find((t) => t.key === activeTab) || TABS[0];
 
@@ -78,22 +77,34 @@ export default function CatalogManagerView() {
       const data = await apiRequest(currentTab.endpoint);
       setItems(Array.isArray(data) ? data : data?.results || []);
     } catch (err) {
-      setError(err.message || "Unable to load records.");
+      setItems([]);
+      setError(err?.message || "Failed to load items.");
     } finally {
       setLoading(false);
     }
-  }, [currentTab]);
+  }, [currentTab.endpoint]);
 
   useEffect(() => {
-    setEditingId(null);
     setForm(EMPTY_FORMS[activeTab]);
-    setNotice("");
+    setEditingId(null);
+    setFeedback("");
+    setSearchQuery("");
     loadItems();
   }, [activeTab, loadItems]);
 
-  const startEdit = (item) => {
+  function handleFieldChange(field, value) {
+    setForm((prev) => {
+      const next = { ...prev, [field]: value };
+      if (activeTab === "categories" && field === "name" && !editingId) {
+        next.slug = slugify(value);
+      }
+      return next;
+    });
+  }
+
+  function startEdit(item) {
     setEditingId(item.id);
-    setNotice("");
+    setFeedback("");
     setError("");
     if (activeTab === "packages") {
       setForm({
@@ -102,7 +113,9 @@ export default function CatalogManagerView() {
         price_kes: item.price_kes ?? "",
         per_guest: Boolean(item.per_guest),
         min_guests: item.min_guests ?? "",
-        featuresText: Array.isArray(item.features) ? item.features.join("\n") : "",
+        featuresText: Array.isArray(item.features)
+          ? item.features.join("\n")
+          : "",
         is_featured: Boolean(item.is_featured),
         sort_order: item.sort_order ?? 0,
       });
@@ -128,513 +141,533 @@ export default function CatalogManagerView() {
         description: item.description || "",
         sort_order: item.sort_order ?? 0,
       });
-    } else if (activeTab === "gallery") {
+    } else {
       setForm({
         title: item.title || "",
         caption: item.caption || "",
         image_url: item.image_url || "",
-        video_url: item.video_url || "",
         sort_order: item.sort_order ?? 0,
-        imageFile: null,
-        videoFile: null,
       });
     }
-  };
+  }
 
-  const handleDelete = async (id) => {
-    setError("");
-    setNotice("");
-    try {
-      await apiRequest(`${currentTab.endpoint}${id}/`, {
-        method: "DELETE",
-      });
-      invalidateCatalogCache();
-      setNotice("Record deleted and catalog cache cleared.");
-      await loadItems();
-    } catch (err) {
-      setError(err.message || "Failed to delete record.");
-    }
-  };
+  function resetForm() {
+    setEditingId(null);
+    setForm(EMPTY_FORMS[activeTab]);
+  }
 
-  const handleSubmit = async (e) => {
+  async function handleSave(e) {
     e.preventDefault();
     setSaving(true);
+    setFeedback("");
     setError("");
-    setNotice("");
+
+    const payload = { ...form };
+    payload.sort_order = Number(form.sort_order || 0);
+
+    if (activeTab === "packages") {
+      payload.price_kes = Number(form.price_kes || 0);
+      payload.min_guests = form.min_guests ? Number(form.min_guests) : null;
+      payload.features = String(form.featuresText || "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+      delete payload.featuresText;
+    } else if (activeTab === "menus") {
+      payload.price_kes = Number(form.price_kes || 0);
+    }
 
     try {
-      const isMultipart = activeTab === "gallery";
-      let body;
-
-      if (activeTab === "packages") {
-        body = {
-          name: form.name.trim(),
-          subtitle: form.subtitle.trim(),
-          price_kes: Number(form.price_kes),
-          per_guest: Boolean(form.per_guest),
-          min_guests: form.min_guests === "" ? null : Number(form.min_guests),
-          features: form.featuresText
-            .split("\n")
-            .map((line) => line.trim())
-            .filter(Boolean),
-          is_featured: Boolean(form.is_featured),
-          sort_order: Number(form.sort_order) || 0,
-        };
-      } else if (activeTab === "menus") {
-        body = {
-          name: form.name.trim(),
-          category: form.category,
-          description: form.description.trim(),
-          price_kes: form.price_kes === "" ? null : Number(form.price_kes),
-          sort_order: Number(form.sort_order) || 0,
-        };
-      } else if (activeTab === "services") {
-        body = {
-          title: form.title.trim(),
-          summary: form.summary.trim(),
-          icon_key: form.icon_key.trim(),
-          sort_order: Number(form.sort_order) || 0,
-        };
-      } else if (activeTab === "categories") {
-        const cleanName = form.name.trim();
-        body = {
-          name: cleanName,
-          slug: (form.slug || slugify(cleanName)).trim(),
-          description: form.description.trim(),
-          sort_order: Number(form.sort_order) || 0,
-        };
-      } else if (activeTab === "gallery") {
-        const fd = new FormData();
-        fd.append("title", form.title.trim());
-        fd.append("caption", form.caption.trim());
-        fd.append("image_url", form.image_url.trim());
-        fd.append("video_url", form.video_url.trim());
-        fd.append("sort_order", String(Number(form.sort_order) || 0));
-        if (form.imageFile) fd.append("image", form.imageFile);
-        if (form.videoFile) fd.append("video", form.videoFile);
-        body = fd;
-      }
-
       const url = editingId
         ? `${currentTab.endpoint}${editingId}/`
         : currentTab.endpoint;
       const method = editingId ? "PATCH" : "POST";
-
-      await apiRequest(url, {
-        method,
-        body,
-        isMultipart,
-      });
-
+      await apiRequest(url, { method, body: payload });
       invalidateCatalogCache();
-      setEditingId(null);
-      setForm(EMPTY_FORMS[activeTab]);
-      setNotice(
-        editingId
-          ? "Updated record and refreshed catalog cache."
-          : "Created record and refreshed catalog cache."
-      );
+      setFeedback(editingId ? "Updated." : "Added.");
+      resetForm();
       await loadItems();
     } catch (err) {
-      setError(err.message || "Unable to save record.");
+      setError(err?.message || "Could not save item.");
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleDelete(id) {
+    setError("");
+    setFeedback("");
+    try {
+      await apiRequest(`${currentTab.endpoint}${id}/`, { method: "DELETE" });
+      invalidateCatalogCache();
+      if (editingId === id) resetForm();
+      setFeedback("Deleted.");
+      await loadItems();
+    } catch (err) {
+      setError(err?.message || "Could not delete item.");
+    }
+  }
+
+  const filteredItems = items.filter((item) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    const label = `${item.name || ""} ${item.title || ""} ${
+      item.subtitle || ""
+    } ${item.category || ""}`.toLowerCase();
+    return label.includes(q);
+  });
+
+  const inputStyle = {
+    borderColor: "var(--gk-border)",
+    backgroundColor: "var(--gk-white)",
   };
 
   return (
-    <section
-      className="w-full min-w-0 max-w-full space-y-6 px-4 py-6 sm:px-6"
-      style={{ backgroundColor: "var(--gk-surface)" }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="gk-page-title">Catalog &amp; Gallery Manager</h1>
-          <p className="text-xs opacity-80">
-            Changes sync directly with PostgreSQL and power the public pages (KES / Africa/Nairobi).
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={loadItems}
-          className="gk-btn gk-btn-surface"
-        >
-          Refresh List
-        </button>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Catalog tabs" className="flex flex-wrap gap-2">
+          {TABS.map((tab) => {
+            const isActive = tab.key === activeTab;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={
+                  isActive
+                    ? "gk-btn gk-btn-red text-xs py-2 px-4"
+                    : "gk-btn gk-btn-black text-xs py-2 px-4 opacity-75 hover:opacity-100"
+                }
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <span className="text-xs font-bold tabular-nums opacity-70">
+          {items.length} items
+        </span>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((tab) => {
-          const active = tab.key === activeTab;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setActiveTab(tab.key)}
-              className={`gk-btn ${active ? "gk-btn-primary" : "gk-btn-surface"}`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      {feedback && (
+        <div
+          className="rounded-lg px-4 py-2.5 text-xs font-bold border"
+          style={{
+            backgroundColor: "var(--gk-surface)",
+            borderColor: "var(--gk-black)",
+          }}
+        >
+          {feedback}
+        </div>
+      )}
 
       {error && (
         <div
           role="alert"
-          className="gk-card p-4 text-sm font-bold"
-          style={{ borderColor: "var(--gk-red)", color: "var(--gk-red)" }}
+          className="rounded-lg px-4 py-2.5 text-xs font-bold border"
+          style={{
+            backgroundColor: "var(--gk-red-soft)",
+            borderColor: "var(--gk-red)",
+          }}
         >
           {error}
         </div>
       )}
 
-      {notice && (
-        <div className="gk-card p-4 text-sm font-semibold">
-          {notice}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="gk-card space-y-4 p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold">
-            {editingId ? `Edit ${currentTab.label}` : `Add ${currentTab.label}`}
-          </h2>
-          {editingId && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(null);
-                setForm(EMPTY_FORMS[activeTab]);
-              }}
-              className="gk-btn gk-btn-surface text-xs"
-            >
-              Cancel Edit
-            </button>
-          )}
-        </div>
-
-        {activeTab === "packages" && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <input
-              required
-              placeholder="Package Name (e.g., Classic Buffet)"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              placeholder="Subtitle / Summary"
-              value={form.subtitle}
-              onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              required
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="Price (KES)"
-              value={form.price_kes}
-              onChange={(e) => setForm({ ...form, price_kes: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              type="number"
-              min="1"
-              placeholder="Minimum Guests (optional)"
-              value={form.min_guests}
-              onChange={(e) => setForm({ ...form, min_guests: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              type="number"
-              placeholder="Sort Order"
-              value={form.sort_order}
-              onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
-              className="gk-input"
-            />
-            <div className="flex flex-wrap items-center gap-6 px-1">
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.per_guest}
-                  onChange={(e) => setForm({ ...form, per_guest: e.target.checked })}
-                />
-                Per Guest
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.is_featured}
-                  onChange={(e) => setForm({ ...form, is_featured: e.target.checked })}
-                />
-                Featured on Home
-              </label>
-            </div>
-            <textarea
-              rows={3}
-              placeholder="Features (one per line)"
-              value={form.featuresText}
-              onChange={(e) => setForm({ ...form, featuresText: e.target.value })}
-              className="gk-input md:col-span-2"
-            />
-          </div>
-        )}
-
-        {activeTab === "menus" && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <input
-              required
-              placeholder="Dish / Item Name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="gk-input"
-            />
-            <select
-              value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
-              className="gk-input"
-            >
-              <option value="main">Main Dish</option>
-              <option value="side">Side &amp; Accompaniment</option>
-              <option value="drink">Drink &amp; Beverage</option>
-              <option value="dessert">Dessert</option>
-            </select>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="Price (KES, optional)"
-              value={form.price_kes}
-              onChange={(e) => setForm({ ...form, price_kes: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              type="number"
-              placeholder="Sort Order"
-              value={form.sort_order}
-              onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
-              className="gk-input"
-            />
-            <textarea
-              rows={2}
-              placeholder="Description"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="gk-input md:col-span-2"
-            />
-          </div>
-        )}
-
-        {activeTab === "services" && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <input
-              required
-              placeholder="Service Title"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              placeholder="Icon Key (optional)"
-              value={form.icon_key}
-              onChange={(e) => setForm({ ...form, icon_key: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              type="number"
-              placeholder="Sort Order"
-              value={form.sort_order}
-              onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
-              className="gk-input"
-            />
-            <textarea
-              required
-              rows={2}
-              placeholder="Service Summary"
-              value={form.summary}
-              onChange={(e) => setForm({ ...form, summary: e.target.value })}
-              className="gk-input md:col-span-2"
-            />
-          </div>
-        )}
-
-        {activeTab === "categories" && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <input
-              required
-              placeholder="Event Category Name (e.g., Corporate Events)"
-              value={form.name}
-              onChange={(e) => {
-                const nextName = e.target.value;
-                setForm((prev) => ({
-                  ...prev,
-                  name: nextName,
-                  slug: prev.slug ? prev.slug : slugify(nextName),
-                }));
-              }}
-              className="gk-input"
-            />
-            <input
-              required
-              placeholder="Slug (e.g., corporate-events)"
-              value={form.slug}
-              onChange={(e) => setForm({ ...form, slug: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              type="number"
-              placeholder="Sort Order"
-              value={form.sort_order}
-              onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
-              className="gk-input"
-            />
-            <textarea
-              rows={2}
-              placeholder="Highlight Description"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="gk-input md:col-span-2"
-            />
-          </div>
-        )}
-
-        {activeTab === "gallery" && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <input
-              required
-              placeholder="Gallery Title"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              type="number"
-              placeholder="Sort Order"
-              value={form.sort_order}
-              onChange={(e) => setForm({ ...form, sort_order: e.target.value })}
-              className="gk-input"
-            />
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold">Upload Image File</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) =>
-                  setForm({ ...form, imageFile: e.target.files?.[0] || null })
-                }
-                className="gk-input"
-              />
-            </div>
-            <div className="space-y-1">
-              <label className="block text-xs font-semibold">Upload Video File</label>
-              <input
-                type="file"
-                accept="video/*"
-                onChange={(e) =>
-                  setForm({ ...form, videoFile: e.target.files?.[0] || null })
-                }
-                className="gk-input"
-              />
-            </div>
-            <input
-              placeholder="Fallback Image URL (https://...)"
-              value={form.image_url}
-              onChange={(e) => setForm({ ...form, image_url: e.target.value })}
-              className="gk-input"
-            />
-            <input
-              placeholder="Fallback Video URL (https://...)"
-              value={form.video_url}
-              onChange={(e) => setForm({ ...form, video_url: e.target.value })}
-              className="gk-input"
-            />
-            <textarea
-              rows={2}
-              placeholder="Caption"
-              value={form.caption}
-              onChange={(e) => setForm({ ...form, caption: e.target.value })}
-              className="gk-input md:col-span-2"
-            />
-          </div>
-        )}
-
-        <button
-          type="submit"
-          disabled={saving}
-          className="gk-btn gk-btn-primary"
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form
+          onSubmit={handleSave}
+          className="lg:col-span-5 gk-card p-6 space-y-4 lg:sticky lg:top-20"
         >
-          {saving ? "Saving..." : editingId ? "Update Record" : "Create Record"}
-        </button>
-      </form>
+          <div
+            className="flex items-center justify-between pb-3 border-b"
+            style={{ borderColor: "var(--gk-border)" }}
+          >
+            <h3 className="text-base font-extrabold">
+              {editingId ? `Edit ${currentTab.label}` : `New ${currentTab.label}`}
+            </h3>
+            {editingId && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="text-xs font-bold underline"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
 
-      {loading ? (
-        <LoadingSpinner label={`Loading ${currentTab.label}...`} />
-      ) : items.length === 0 ? (
-        <div className="gk-card p-6 text-center text-sm">
-          No items found in {currentTab.label}.
-        </div>
-      ) : (
-        <div className="gk-card overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-white/10">
-                <th className="p-3">Title / Name</th>
-                <th className="p-3">Details</th>
-                <th className="p-3">Order</th>
-                <th className="p-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.id} className="border-b border-white/5">
-                  <td className="p-3 font-semibold">{item.name || item.title}</td>
-                  <td className="p-3 text-xs opacity-85">
-                    {activeTab === "packages" &&
-                      `${formatKes(item.price_kes)}${
-                        item.per_guest ? " / guest" : ""
-                      }${item.is_featured ? " • Featured" : ""}`}
-                    {activeTab === "menus" &&
-                      `${item.category_label || item.category}${
-                        item.price_kes ? ` • ${formatKes(item.price_kes)}` : ""
-                      }`}
-                    {activeTab === "services" && (item.summary || "—")}
-                    {activeTab === "categories" &&
-                      `${item.slug}${item.description ? ` — ${item.description}` : ""}`}
-                    {activeTab === "gallery" &&
-                      (item.resolved_image_url
-                        ? "Image ready"
-                        : item.resolved_video_url
-                        ? "Video ready"
-                        : item.caption || "No media")}
-                  </td>
-                  <td className="p-3">{item.sort_order ?? 0}</td>
-                  <td className="p-3 text-right">
-                    <div className="inline-flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => startEdit(item)}
-                        className="gk-btn gk-btn-surface text-xs"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item.id)}
-                        className="gk-btn gk-btn-surface text-xs"
+          {activeTab === "packages" && (
+            <>
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Name</span>
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => handleFieldChange("name", e.target.value)}
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Subtitle</span>
+                <input
+                  type="text"
+                  value={form.subtitle}
+                  onChange={(e) => handleFieldChange("subtitle", e.target.value)}
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold">Price (KES)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    value={form.price_kes}
+                    onChange={(e) =>
+                      handleFieldChange("price_kes", e.target.value)
+                    }
+                    className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
+                    style={inputStyle}
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold">Min Guests</span>
+                  <input
+                    type="number"
+                    min="1"
+                    value={form.min_guests}
+                    onChange={(e) =>
+                      handleFieldChange("min_guests", e.target.value)
+                    }
+                    className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
+                    style={inputStyle}
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Features (One per line)</span>
+                <textarea
+                  rows={4}
+                  value={form.featuresText}
+                  onChange={(e) =>
+                    handleFieldChange("featuresText", e.target.value)
+                  }
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+
+              <div className="flex flex-wrap gap-4 text-xs font-bold pt-1">
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.per_guest}
+                    onChange={(e) =>
+                      handleFieldChange("per_guest", e.target.checked)
+                    }
+                  />
+                  Per Guest
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.is_featured}
+                    onChange={(e) =>
+                      handleFieldChange("is_featured", e.target.checked)
+                    }
+                  />
+                  Featured
+                </label>
+              </div>
+            </>
+          )}
+
+          {activeTab === "menus" && (
+            <>
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Name</span>
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => handleFieldChange("name", e.target.value)}
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold">Category</span>
+                  <input
+                    type="text"
+                    value={form.category}
+                    onChange={(e) =>
+                      handleFieldChange("category", e.target.value)
+                    }
+                    className="w-full rounded-lg border px-3 py-2 text-sm"
+                    style={inputStyle}
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold">Price (KES)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                    value={form.price_kes}
+                    onChange={(e) =>
+                      handleFieldChange("price_kes", e.target.value)
+                    }
+                    className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
+                    style={inputStyle}
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Description</span>
+                <textarea
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) =>
+                    handleFieldChange("description", e.target.value)
+                  }
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+            </>
+          )}
+
+          {activeTab === "services" && (
+            <>
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Title</span>
+                <input
+                  type="text"
+                  required
+                  value={form.title}
+                  onChange={(e) => handleFieldChange("title", e.target.value)}
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Summary</span>
+                <textarea
+                  rows={3}
+                  value={form.summary}
+                  onChange={(e) => handleFieldChange("summary", e.target.value)}
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+            </>
+          )}
+
+          {activeTab === "categories" && (
+            <>
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Name</span>
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) => handleFieldChange("name", e.target.value)}
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Slug</span>
+                <input
+                  type="text"
+                  value={form.slug}
+                  onChange={(e) => handleFieldChange("slug", e.target.value)}
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Description</span>
+                <textarea
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) =>
+                    handleFieldChange("description", e.target.value)
+                  }
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+            </>
+          )}
+
+          {activeTab === "gallery" && (
+            <>
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Title</span>
+                <input
+                  type="text"
+                  required
+                  value={form.title}
+                  onChange={(e) => handleFieldChange("title", e.target.value)}
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Image URL</span>
+                <input
+                  type="url"
+                  required
+                  value={form.image_url}
+                  onChange={(e) =>
+                    handleFieldChange("image_url", e.target.value)
+                  }
+                  placeholder="https://..."
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-bold">Caption</span>
+                <input
+                  type="text"
+                  value={form.caption}
+                  onChange={(e) => handleFieldChange("caption", e.target.value)}
+                  className="w-full rounded-lg border px-3 py-2 text-sm"
+                  style={inputStyle}
+                />
+              </label>
+            </>
+          )}
+
+          <label className="block space-y-1">
+            <span className="text-xs font-bold">Sort Order</span>
+            <input
+              type="number"
+              value={form.sort_order}
+              onChange={(e) =>
+                handleFieldChange("sort_order", Number(e.target.value || 0))
+              }
+              className="w-28 rounded-lg border px-3 py-2 text-sm tabular-nums"
+              style={inputStyle}
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="gk-btn gk-btn-red w-full py-2.5 text-xs font-extrabold"
+          >
+            {saving ? "Saving..." : editingId ? "Update" : "Save"}
+          </button>
+        </form>
+
+        <section className="lg:col-span-7 space-y-4">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Search ${currentTab.label.toLowerCase()}...`}
+            className="w-full rounded-xl border px-4 py-2.5 text-sm"
+            style={inputStyle}
+          />
+
+          {loading ? (
+            <LoadingSpinner />
+          ) : filteredItems.length === 0 ? (
+            <div
+              className="gk-card p-8 text-center text-sm border border-dashed opacity-75"
+              style={{ borderColor: "var(--gk-border)" }}
+            >
+              No items found.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredItems.map((item) => (
+                <article
+                  key={item.id}
+                  className="gk-card p-4 flex flex-wrap items-center justify-between gap-4"
+                >
+                  <div className="space-y-1 max-w-md">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="font-extrabold text-base">
+                        {item.name || item.title}
+                      </h4>
+                      {item.is_featured && (
+                        <span className="gk-badge-red">Featured</span>
+                      )}
+                      {item.category && (
+                        <span className="gk-badge-black">{item.category}</span>
+                      )}
+                    </div>
+
+                    {(item.subtitle ||
+                      item.summary ||
+                      item.description ||
+                      item.caption) && (
+                      <p className="text-xs opacity-75 line-clamp-2">
+                        {item.subtitle ||
+                          item.summary ||
+                          item.description ||
+                          item.caption}
+                      </p>
+                    )}
+
+                    {item.price_kes !== undefined && item.price_kes !== null && (
+                      <p
+                        className="text-sm font-extrabold tabular-nums pt-0.5"
                         style={{ color: "var(--gk-red)" }}
                       >
-                        Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                        {formatKes(item.price_kes)}
+                        {item.per_guest ? " / guest" : ""}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(item)}
+                      className="gk-btn gk-btn-black text-xs py-1.5 px-3"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(item.id)}
+                      className="gk-btn gk-btn-red text-xs py-1.5 px-3"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </article>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }

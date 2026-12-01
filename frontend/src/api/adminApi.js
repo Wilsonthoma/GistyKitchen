@@ -1,97 +1,107 @@
-import { invalidateCatalogCache } from "../hooks/useCatalog";
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
-
-function getToken() {
-  return (
-    localStorage.getItem("access") ||
-    localStorage.getItem("access_token") ||
-    localStorage.getItem("gk_access_token") ||
-    localStorage.getItem("token") ||
-    ""
-  );
+function getCsrfToken() {
+  if (typeof document === "undefined") return "";
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("csrftoken="));
+  return match ? decodeURIComponent(match.split("=")[1]) : "";
 }
 
-export function buildHeaders(isMultipart = false, extraHeaders = {}) {
-  const headers = { ...extraHeaders };
-  const token = getToken();
-  if (token && !headers.Authorization) {
-    headers.Authorization = `Bearer ${token}`;
+function resolveApiUrl(path) {
+  const cleanPath = path.startsWith("/api/")
+    ? path
+    : `/api/${String(path || "").replace(/^\/+/, "")}`;
+
+  if (!API_BASE) {
+    return cleanPath;
   }
-  if (!isMultipart && !headers["Content-Type"]) {
-    headers["Content-Type"] = "application/json";
+
+  if (API_BASE.endsWith("/api") && cleanPath.startsWith("/api/")) {
+    return `${API_BASE}${cleanPath.slice(4)}`;
   }
-  return headers;
+
+  return `${API_BASE}${cleanPath}`;
 }
 
-export async function apiRequest(path, { method = "GET", body, params, isMultipart = false, headers } = {}) {
-  const url = new URL(`${API_BASE}${path.startsWith("/") ? "" : "/"}${path}`);
-  if (params && typeof params === "object") {
-    Object.entries(params).forEach(([key, val]) => {
-      if (val !== undefined && val !== null && String(val).trim() !== "") {
-        url.searchParams.set(key, String(val));
-      }
-    });
+export function invalidateCatalogCache() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("gk:catalog-invalidated"));
+  try {
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith("gk_catalog_"))
+      .forEach((key) => sessionStorage.removeItem(key));
+  } catch {
+    // Ignore storage access restrictions
+  }
+}
+
+export async function apiRequest(path, { method = "GET", body, headers = {} } = {}) {
+  const upperMethod = String(method || "GET").toUpperCase();
+  const url = resolveApiUrl(path);
+  const requestHeaders = { ...headers };
+
+  if (body !== undefined && !requestHeaders["Content-Type"]) {
+    requestHeaders["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(url.toString(), {
-    method,
-    headers: buildHeaders(isMultipart, headers),
+  if (
+    ["POST", "PUT", "PATCH", "DELETE"].includes(upperMethod) &&
+    !requestHeaders["X-CSRFToken"]
+  ) {
+    const csrfToken = getCsrfToken();
+    if (csrfToken) {
+      requestHeaders["X-CSRFToken"] = csrfToken;
+    }
+  }
+
+  const response = await fetch(url, {
+    method: upperMethod,
     credentials: "include",
-    body: isMultipart
-      ? body
-      : body !== undefined && typeof body !== "string"
-      ? JSON.stringify(body)
-      : body,
+    headers: requestHeaders,
+    ...(body !== undefined
+      ? { body: typeof body === "string" ? body : JSON.stringify(body) }
+      : {}),
   });
 
-  if (res.status === 204) {
+  if (response.status === 204) {
     return null;
   }
 
-  const contentType = res.headers.get("content-type") || "";
-  const data = contentType.includes("application/json")
-    ? await res.json().catch(() => ({}))
-    : await res.text().catch(() => "");
+  const contentType = response.headers.get("content-type") || "";
+  const isJson = contentType.toLowerCase().includes("application/json");
+  const rawText = await response.text();
 
-  if (!res.ok) {
-    const message =
-      typeof data === "string" && data
-        ? data
-        : data?.detail
-        ? data.detail
-        : typeof data === "object" && data !== null
-        ? JSON.stringify(data)
-        : `Request failed (${res.status})`;
-    const error = new Error(message);
-    error.status = res.status;
-    error.data = data;
-    throw error;
+  let data = null;
+  if (rawText) {
+    if (isJson) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(`Invalid JSON response from ${url}`);
+      }
+    } else {
+      data = rawText;
+    }
+  }
+
+  if (!response.ok) {
+    if (data && typeof data === "object") {
+      const message =
+        data.detail ||
+        data.error ||
+        data.message ||
+        Object.entries(data)
+          .map(
+            ([field, val]) =>
+              `${field}: ${Array.isArray(val) ? val.join(", ") : String(val)}`
+          )
+          .join(" | ");
+      throw new Error(message || `Request failed (${response.status})`);
+    }
+
+    throw new Error(`Request failed (${response.status}) for ${url}`);
   }
 
   return data;
 }
-
-export function formatKes(amount) {
-  const num = Number(amount);
-  if (!Number.isFinite(num)) return "KES 0.00";
-  return `KES ${num.toLocaleString("en-KE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-}
-
-export function formatNairobiDate(dateStr, includeTime = false) {
-  if (!dateStr) return "—";
-  const dt = new Date(dateStr);
-  if (Number.isNaN(dt.getTime())) return String(dateStr);
-  return dt.toLocaleString("en-KE", {
-    timeZone: "Africa/Nairobi",
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    ...(includeTime ? { hour: "2-digit", minute: "2-digit" } : {}),
-  });
-}
-
-export { invalidateCatalogCache };

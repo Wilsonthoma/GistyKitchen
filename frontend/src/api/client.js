@@ -1,4 +1,9 @@
-﻿const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
+﻿const DEFAULT_API_BASE =
+  typeof window !== "undefined" && window.location.hostname === "localhost"
+    ? "http://localhost:8000/api"
+    : "http://127.0.0.1:8000/api";
+
+const API_BASE = import.meta.env.VITE_API_BASE || DEFAULT_API_BASE;
 
 function getCookie(name) {
   const match = document.cookie
@@ -53,7 +58,9 @@ export async function apiRequest(path, options = {}) {
       (typeof payload === "object"
         ? JSON.stringify(payload)
         : `Request failed (${response.status})`);
-    throw new Error(message);
+    const err = new Error(message);
+    err.status = response.status;
+    throw err;
   }
 
   return payload;
@@ -61,16 +68,32 @@ export async function apiRequest(path, options = {}) {
 
 export const authApi = {
   csrf: ensureCsrfCookie,
-  me: () => apiRequest("/auth/me/"),
-  login: (username, password) =>
-    apiRequest("/auth/login/", {
+  async me() {
+    try {
+      return await apiRequest("/auth/me/");
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403) {
+        return null;
+      }
+      throw err;
+    }
+  },
+  login: async (username, password) => {
+    await ensureCsrfCookie();
+    return apiRequest("/auth/login/", {
       method: "POST",
       body: JSON.stringify({ username, password }),
-    }),
-  logout: () =>
-    apiRequest("/auth/logout/", {
-      method: "POST",
-    }),
+    });
+  },
+  logout: async () => {
+    try {
+      return await apiRequest("/auth/logout/", {
+        method: "POST",
+      });
+    } catch {
+      return null;
+    }
+  },
 };
 
 export const cateringApi = {

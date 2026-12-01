@@ -1,238 +1,229 @@
-function formatKes(value) {
-  const num = Number(value || 0);
-  return `KES ${num.toLocaleString("en-KE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
+import { formatKes } from "../../utils/formatters";
+
+function RevenueBarChart({ series }) {
+  if (!Array.isArray(series) || series.length === 0) {
+    return (
+      <div
+        className="h-52 rounded-xl border border-dashed flex items-center justify-center text-xs opacity-70"
+        style={{ borderColor: "var(--gk-border)" }}
+      >
+        No monthly revenue data available.
+      </div>
+    );
+  }
+
+  const maxVal = Math.max(
+    1,
+    ...series.map((d) =>
+      Math.max(Number(d.quoted || 0), Number(d.collected || 0))
+    )
+  );
+
+  const width = 560;
+  const height = 210;
+  const padLeft = 12;
+  const padRight = 12;
+  const padTop = 18;
+  const padBottom = 34;
+  const plotHeight = height - padTop - padBottom;
+  const slotWidth = (width - padLeft - padRight) / series.length;
+  const barWidth = Math.min(22, Math.max(8, slotWidth * 0.32));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-4 text-xs font-bold">
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="w-3 h-3 rounded-sm inline-block"
+            style={{ backgroundColor: "var(--gk-black)" }}
+          />
+          Quoted
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="w-3 h-3 rounded-sm inline-block"
+            style={{ backgroundColor: "var(--gk-red)" }}
+          />
+          Collected
+        </span>
+      </div>
+
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="w-full h-56 overflow-visible"
+        role="img"
+        aria-label="Monthly quoted versus collected revenue chart"
+      >
+        <line
+          x1={padLeft}
+          y1={padTop + plotHeight}
+          x2={width - padRight}
+          y2={padTop + plotHeight}
+          stroke="currentColor"
+          strokeOpacity="0.2"
+        />
+
+        {series.map((item, idx) => {
+          const quoted = Number(item.quoted || 0);
+          const collected = Number(item.collected || 0);
+          const qHeight = (quoted / maxVal) * plotHeight;
+          const cHeight = (collected / maxVal) * plotHeight;
+          const centerX = padLeft + idx * slotWidth + slotWidth / 2;
+
+          return (
+            <g key={item.label || idx}>
+              <rect
+                x={centerX - barWidth - 2}
+                y={padTop + plotHeight - qHeight}
+                width={barWidth}
+                height={Math.max(2, qHeight)}
+                rx="3"
+                fill="var(--gk-black)"
+                opacity="0.85"
+              />
+              <rect
+                x={centerX + 2}
+                y={padTop + plotHeight - cHeight}
+                width={barWidth}
+                height={Math.max(2, cHeight)}
+                rx="3"
+                fill="var(--gk-red)"
+              />
+              <text
+                x={centerX}
+                y={height - 10}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight="700"
+                fill="currentColor"
+                opacity="0.75"
+              >
+                {item.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+function CategoryDistributionGraph({ items }) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return (
+      <div
+        className="h-52 rounded-xl border border-dashed flex items-center justify-center text-xs opacity-70"
+        style={{ borderColor: "var(--gk-border)" }}
+      >
+        No event category breakdown available.
+      </div>
+    );
+  }
+
+  const maxCount = Math.max(1, ...items.map((d) => Number(d.count || 0)));
+
+  return (
+    <div className="space-y-3.5">
+      {items.map((row) => {
+        const count = Number(row.count || 0);
+        const pct = Math.round((count / maxCount) * 100);
+        const amount = Number(row.total || 0);
+
+        return (
+          <div key={row.label} className="space-y-1">
+            <div className="flex items-center justify-between text-xs font-bold tabular-nums">
+              <span className="capitalize">{row.label}</span>
+              <span>
+                {count} {count === 1 ? "event" : "events"}
+                {amount > 0 ? ` • ${formatKes(amount)}` : ""}
+              </span>
+            </div>
+            <div
+              className="h-2.5 rounded-full overflow-hidden"
+              style={{ backgroundColor: "var(--gk-surface)" }}
+            >
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${Math.max(4, pct)}%`,
+                  backgroundColor: "var(--gk-red)",
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function AnalyticsView({ analytics }) {
-  const kpis = analytics?.kpis || {};
-  const monthlySeries = Array.isArray(analytics?.monthly_series)
-    ? analytics.monthly_series
-    : [];
-  const methodBreakdown = Array.isArray(analytics?.method_breakdown)
-    ? analytics.method_breakdown
+  const data = analytics || {};
+
+  const monthlySeries = Array.isArray(data.monthly_revenue)
+    ? data.monthly_revenue
+    : Array.isArray(data.monthly)
+    ? data.monthly
     : [];
 
-  const maxMonthlyValue = monthlySeries.reduce((max, row) => {
-    const q = Number(row.quoted_amount || 0);
-    const c = Number(row.collected_amount || 0);
-    return Math.max(max, q, c);
-  }, 1);
+  const categorySeries = Array.isArray(data.by_category)
+    ? data.by_category
+    : Array.isArray(data.event_types)
+    ? data.event_types
+    : [];
 
-  const metricCards = [
-    {
-      label: "Total Quoted Revenue",
-      value: formatKes(kpis.total_quoted),
-      badge: `${kpis.total_events ?? 0} Events`,
-      accent: false,
-    },
-    {
-      label: "Total Collected",
-      value: formatKes(kpis.total_collected),
-      badge: `${kpis.collection_rate_percent ?? 0}% Rate`,
-      accent: true,
-    },
-    {
-      label: "Pending Balances",
-      value: formatKes(kpis.total_pending),
-      badge: `${kpis.pending_installments ?? 0} Installments`,
-      accent: false,
-    },
-    {
-      label: "Overdue Balances",
-      value: formatKes(kpis.overdue_amount),
-      badge: `${kpis.overdue_count ?? 0} Overdue`,
-      accent: Number(kpis.overdue_count || 0) > 0,
-    },
-  ];
+  const totalRevenue = Number(
+    data.total_collected ?? data.collected_total ?? data.total_revenue ?? 0
+  );
+  const totalQuoted = Number(data.total_quoted ?? data.quoted_total ?? 0);
+  const avgBooking = Number(
+    data.average_booking_value ?? data.avg_event_value ?? 0
+  );
+  const conversionRate = Number(data.inquiry_conversion_rate ?? 0);
 
   return (
     <div className="space-y-6">
-      <section className="gk-surface-card p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="gk-badge-red">Owner Insights</span>
-          <h2 className="text-3xl pt-1">Admin Financial &amp; Operations Analytics</h2>
-          <p className="text-sm mt-1">
-            Real-time collections, agreed deposit &amp; balance tracking, and event pipeline in KES (Africa/Nairobi).
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="gk-card p-5 space-y-1">
+          <span className="text-xs font-bold uppercase opacity-70">Collected</span>
+          <p className="text-xl font-extrabold tabular-nums">
+            {formatKes(totalRevenue)}
           </p>
         </div>
-        <div className="text-right">
-          <span className="text-xs font-bold uppercase block">Average Event Value</span>
-          <span className="text-xl font-bold" style={{ color: "var(--gk-red)" }}>
-            {formatKes(kpis.average_event_value)}
-          </span>
+        <div className="gk-card p-5 space-y-1">
+          <span className="text-xs font-bold uppercase opacity-70">Quoted</span>
+          <p className="text-xl font-extrabold tabular-nums">
+            {formatKes(totalQuoted)}
+          </p>
+        </div>
+        <div className="gk-card p-5 space-y-1">
+          <span className="text-xs font-bold uppercase opacity-70">Avg Event</span>
+          <p className="text-xl font-extrabold tabular-nums">
+            {formatKes(avgBooking)}
+          </p>
+        </div>
+        <div className="gk-card p-5 space-y-1">
+          <span className="text-xs font-bold uppercase opacity-70">Conversion</span>
+          <p
+            className="text-xl font-extrabold tabular-nums"
+            style={{ color: "var(--gk-red)" }}
+          >
+            {conversionRate}%
+          </p>
         </div>
       </section>
 
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {metricCards.map((card) => (
-          <article
-            key={card.label}
-            className={
-              card.accent
-                ? "gk-card p-5 space-y-2 border-2"
-                : "gk-surface-card p-5 space-y-2"
-            }
-            style={card.accent ? { borderColor: "var(--gk-red)" } : undefined}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase">{card.label}</span>
-              <span className={card.accent ? "gk-badge-red" : "gk-badge-black"}>
-                {card.badge}
-              </span>
-            </div>
-            <p
-              className="text-2xl font-bold pt-1"
-              style={{ color: card.accent ? "var(--gk-red)" : "var(--gk-black)" }}
-            >
-              {card.value}
-            </p>
-          </article>
-        ))}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 gk-card p-6 space-y-4">
+          <h3 className="text-base font-extrabold">Revenue Trend</h3>
+          <RevenueBarChart series={monthlySeries} />
+        </div>
+
+        <div className="lg:col-span-5 gk-card p-6 space-y-4">
+          <h3 className="text-base font-extrabold">Events by Type</h3>
+          <CategoryDistributionGraph items={categorySeries} />
+        </div>
       </section>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="lg:col-span-2 gk-card p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="gk-badge-black">Monthly Trend</span>
-              <h3 className="text-2xl pt-1">Quoted vs. Collected by Month</h3>
-            </div>
-            <div className="flex items-center gap-3 text-xs font-bold">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block w-3 h-3 rounded-xs"
-                  style={{ backgroundColor: "var(--gk-black)" }}
-                />
-                Quoted
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="inline-block w-3 h-3 rounded-xs"
-                  style={{ backgroundColor: "var(--gk-red)" }}
-                />
-                Collected
-              </span>
-            </div>
-          </div>
-
-          {monthlySeries.length === 0 ? (
-            <p className="text-sm">No monthly event data recorded yet.</p>
-          ) : (
-            <div className="space-y-4">
-              {monthlySeries.map((row) => {
-                const quoted = Number(row.quoted_amount || 0);
-                const collected = Number(row.collected_amount || 0);
-                const quotedWidth = Math.min(
-                  100,
-                  Math.round((quoted / maxMonthlyValue) * 100)
-                );
-                const collectedWidth = Math.min(
-                  100,
-                  Math.round((collected / maxMonthlyValue) * 100)
-                );
-
-                return (
-                  <div
-                    key={row.month}
-                    className="space-y-1.5 pb-3 border-b"
-                    style={{ borderColor: "var(--gk-border)" }}
-                  >
-                    <div className="flex flex-wrap items-center justify-between text-xs font-bold">
-                      <span>
-                        {row.month} ({row.events_count} event
-                        {row.events_count === 1 ? "" : "s"})
-                      </span>
-                      <span>
-                        Quoted: {formatKes(quoted)} &bull; Collected:{" "}
-                        {formatKes(collected)}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <div
-                        className="h-2.5 rounded-full overflow-hidden"
-                        style={{ backgroundColor: "var(--gk-surface)" }}
-                      >
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${quotedWidth}%`,
-                            backgroundColor: "var(--gk-black)",
-                          }}
-                        />
-                      </div>
-                      <div
-                        className="h-2.5 rounded-full overflow-hidden"
-                        style={{ backgroundColor: "var(--gk-surface)" }}
-                      >
-                        <div
-                          className="h-full rounded-full"
-                          style={{
-                            width: `${collectedWidth}%`,
-                            backgroundColor: "var(--gk-red)",
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <aside className="space-y-6">
-          <section className="gk-card p-6 space-y-3">
-            <span className="gk-badge-red">Event Pipeline</span>
-            <h3 className="text-2xl pt-1">Schedule Status</h3>
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center justify-between">
-                <span>Upcoming Events</span>
-                <span className="font-bold">{kpis.upcoming_events ?? 0}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Completed Events</span>
-                <span className="font-bold">{kpis.completed_events ?? 0}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Settled Installments</span>
-                <span className="font-bold">{kpis.paid_installments ?? 0}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Open Installments</span>
-                <span className="font-bold">{kpis.pending_installments ?? 0}</span>
-              </div>
-            </div>
-          </section>
-
-          <section className="gk-surface-card p-6 space-y-3">
-            <span className="gk-badge-black">Channels</span>
-            <h3 className="text-2xl pt-1">Payment Methods</h3>
-            {methodBreakdown.length === 0 ? (
-              <p className="text-sm">No payment channel breakdown recorded yet.</p>
-            ) : (
-              <div className="space-y-2 text-sm">
-                {methodBreakdown.map((item) => (
-                  <div
-                    key={item.method}
-                    className="flex items-center justify-between gap-2 pb-2 border-b"
-                    style={{ borderColor: "var(--gk-border)" }}
-                  >
-                    <div>
-                      <p className="font-bold">{item.method}</p>
-                      <span className="text-xs">{item.count} transaction(s)</span>
-                    </div>
-                    <span className="font-bold">{formatKes(item.amount)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </aside>
-      </div>
     </div>
   );
 }
