@@ -2,6 +2,52 @@ import { useState } from "react";
 import { cateringApi } from "../../api/client";
 import { formatKes, formatShortDate } from "../../utils/formatters";
 
+const MENU_PRESETS = [
+  "Traditional Buffet — Pilau, Beef Stew & Greens",
+  "Executive Corporate Lunch — Chicken, Beef & Accompaniments",
+  "Grill & Platter Package — Nyama Choma, Mbuzi & Sides",
+  "Banquet Service — Mixed Proteins, Rice, Mokimo & Salads",
+];
+
+const ASSET_PRESETS = [
+  "Standard Buffet Set (Chafing Dishes, Serving Spoons & Trays)",
+  "Full Event Setup (Chafing Dishes, Tents, Tables & Utensils)",
+  "Compact Drop-Off & Serving Trays",
+];
+
+const STAFF_COUNT_OPTIONS = ["2", "4", "6", "8", "10", "12", "16"];
+const BUDGET_SHARE_OPTIONS = ["45", "50", "55", "60", "65", "70"];
+
+function hasConfirmedAgreement(ev) {
+  return Boolean(
+    ev?.agreement_confirmed ??
+      ev?.has_agreement ??
+      ev?.agreement_signed ??
+      ev?.contract_confirmed
+  );
+}
+
+function hasInitialPayment(ev, paidAmount, installments) {
+  if (paidAmount > 0) return true;
+  if (
+    ev?.has_initial_payment ||
+    ev?.initial_payment_received ||
+    ev?.deposit_paid
+  ) {
+    return true;
+  }
+  return Array.isArray(installments)
+    ? installments.some(
+        (inst) =>
+          inst?.status === "paid" ||
+          Number(inst?.amount_paid ?? 0) > 0 ||
+          (inst?.balance_due != null &&
+            Number(inst.amount ?? 0) > 0 &&
+            Number(inst.balance_due) < Number(inst.amount))
+      )
+    : false;
+}
+
 export default function EventsAndInstallments({
   events,
   canManageEvents,
@@ -12,8 +58,43 @@ export default function EventsAndInstallments({
   const [busyKey, setBusyKey] = useState("");
   const [manualAmounts, setManualAmounts] = useState({});
   const [manualRefs, setManualRefs] = useState({});
+  const [allocations, setAllocations] = useState({});
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  function getAllocationDraft(ev) {
+    const existing = allocations[ev.id] || {};
+    const quoted = Number(ev.total_quote || 0);
+    const defaultShare = Number(ev.internal_budget_share || 60);
+    const computedBudget =
+      ev.internal_budget != null
+        ? Number(ev.internal_budget)
+        : Math.round((quoted * defaultShare) / 100);
+
+    return {
+      foodMenu: existing.foodMenu ?? ev.food_menu ?? MENU_PRESETS[0],
+      assetKit: existing.assetKit ?? ev.asset_kit ?? ASSET_PRESETS[0],
+      staffCount:
+        existing.staffCount ??
+        String(ev.staff_count || STAFF_COUNT_OPTIONS[1]),
+      budgetShare: existing.budgetShare ?? String(defaultShare),
+      budgetAmount:
+        existing.budgetAmount ?? (computedBudget > 0 ? String(computedBudget) : ""),
+    };
+  }
+
+  function updateAllocationField(eventId, field, value, quoted = 0) {
+    setAllocations((prev) => {
+      const current = prev[eventId] || {};
+      const next = { ...current, [field]: value };
+      if (field === "budgetShare" && quoted > 0) {
+        next.budgetAmount = String(
+          Math.round((quoted * Number(value || 0)) / 100)
+        );
+      }
+      return { ...prev, [eventId]: next };
+    });
+  }
 
   async function handleStkPush(inst, eventObj) {
     const key = `stk-${inst.id}`;
@@ -33,7 +114,9 @@ export default function EventsAndInstallments({
 
   async function handleManualRecord(e, inst) {
     e.preventDefault();
-    const amount = Number(manualAmounts[inst.id] ?? inst.balance_due ?? inst.amount ?? 0);
+    const amount = Number(
+      manualAmounts[inst.id] ?? inst.balance_due ?? inst.amount ?? 0
+    );
     const reference = (manualRefs[inst.id] || "").trim();
 
     if (amount <= 0) {
@@ -59,6 +142,54 @@ export default function EventsAndInstallments({
     }
   }
 
+  async function handleSaveAllocation(e, ev, unlocked) {
+    e.preventDefault();
+    if (!unlocked) {
+      setError(
+        "Confirm client agreement and record an initial payment before allocating resources."
+      );
+      return;
+    }
+
+    const draft = getAllocationDraft(ev);
+    const staffCount = Number(draft.staffCount || 0);
+    const budgetAmount = Number(draft.budgetAmount || 0);
+
+    if (staffCount <= 0 || budgetAmount <= 0) {
+      setError("Select staff count and a valid internal budget amount in KES.");
+      return;
+    }
+
+    const key = `alloc-${ev.id}`;
+    setBusyKey(key);
+    setMessage("");
+    setError("");
+
+    try {
+      if (typeof cateringApi.updateEventAllocation === "function") {
+        await cateringApi.updateEventAllocation(ev.id, {
+          food_menu: draft.foodMenu,
+          asset_kit: draft.assetKit,
+          staff_count: staffCount,
+          internal_budget: budgetAmount,
+        });
+      } else if (typeof cateringApi.updateEvent === "function") {
+        await cateringApi.updateEvent(ev.id, {
+          food_menu: draft.foodMenu,
+          asset_kit: draft.assetKit,
+          staff_count: staffCount,
+          internal_budget: budgetAmount,
+        });
+      }
+      setMessage(`Saved fulfillment allocation for "${ev.event_name}".`);
+      if (onActionComplete) await onActionComplete();
+    } catch (err) {
+      setError(err?.message || "Could not save fulfillment allocation.");
+    } finally {
+      setBusyKey("");
+    }
+  }
+
   const inputStyle = {
     borderColor: "var(--gk-border)",
     backgroundColor: "var(--gk-white)",
@@ -67,7 +198,9 @@ export default function EventsAndInstallments({
   return (
     <section className="gk-card p-6 space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-lg sm:text-xl font-extrabold">Events &amp; Installments</h3>
+        <h3 className="text-lg sm:text-xl font-extrabold">
+          Events &amp; Installments
+        </h3>
         <span className="text-xs font-bold tabular-nums opacity-70">
           {safeEvents.length} {safeEvents.length === 1 ? "event" : "events"}
         </span>
@@ -109,11 +242,23 @@ export default function EventsAndInstallments({
           {safeEvents.map((ev) => {
             const quoted = Number(ev.total_quote || 0);
             const paid = Number(ev.amount_paid ?? ev.total_paid ?? 0);
-            const balance = Math.max(0, Number(ev.balance_due ?? quoted - paid));
+            const balance = Math.max(
+              0,
+              Number(ev.balance_due ?? quoted - paid)
+            );
             const installments = Array.isArray(ev.installments)
               ? ev.installments
               : [];
             const isOpen = expandedId === ev.id;
+
+            const agreementReady = hasConfirmedAgreement(ev);
+            const initialPaymentReady = hasInitialPayment(
+              ev,
+              paid,
+              installments
+            );
+            const fulfillmentUnlocked = agreementReady && initialPaymentReady;
+            const draft = getAllocationDraft(ev);
 
             return (
               <div
@@ -133,6 +278,26 @@ export default function EventsAndInstallments({
                       <span className="gk-badge-black capitalize">
                         {ev.event_type || "event"}
                       </span>
+                      <span
+                        className={
+                          agreementReady ? "gk-badge-black" : "gk-badge-red"
+                        }
+                      >
+                        {agreementReady
+                          ? "Agreement Confirmed"
+                          : "Agreement Pending"}
+                      </span>
+                      <span
+                        className={
+                          initialPaymentReady
+                            ? "gk-badge-black"
+                            : "gk-badge-red"
+                        }
+                      >
+                        {initialPaymentReady
+                          ? "Initial Payment Received"
+                          : "Awaiting Initial Payment"}
+                      </span>
                     </div>
                     <p className="text-xs opacity-75">
                       {ev.client_name} &bull; {ev.client_phone} &bull;{" "}
@@ -151,7 +316,11 @@ export default function EventsAndInstallments({
                     </div>
                     <div>
                       <span className="opacity-65 block">Balance</span>
-                      <strong style={{ color: balance > 0 ? "var(--gk-red)" : "inherit" }}>
+                      <strong
+                        style={{
+                          color: balance > 0 ? "var(--gk-red)" : "inherit",
+                        }}
+                      >
                         {formatKes(balance)}
                       </strong>
                     </div>
@@ -170,111 +339,298 @@ export default function EventsAndInstallments({
 
                 {isOpen && (
                   <div
-                    className="pt-3 border-t space-y-2.5"
+                    className="pt-3 border-t space-y-4"
                     style={{ borderColor: "var(--gk-border)" }}
                   >
-                    {installments.length === 0 ? (
-                      <p className="text-xs opacity-70">No installments listed.</p>
-                    ) : (
-                      installments.map((inst, idx) => {
-                        const isPaid =
-                          inst.status === "paid" ||
-                          Number(inst.balance_due ?? inst.amount) <= 0;
+                    <div className="space-y-2.5">
+                      {installments.length === 0 ? (
+                        <p className="text-xs opacity-70">
+                          No installments listed.
+                        </p>
+                      ) : (
+                        installments.map((inst, idx) => {
+                          const isPaid =
+                            inst.status === "paid" ||
+                            Number(inst.balance_due ?? inst.amount) <= 0;
 
-                        return (
-                          <div
-                            key={inst.id || idx}
-                            className="rounded-lg border p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs"
-                            style={{
-                              backgroundColor: "var(--gk-surface)",
-                              borderColor: "var(--gk-border)",
-                            }}
-                          >
-                            <div className="space-y-0.5 tabular-nums">
-                              <div className="flex items-center gap-2">
-                                <strong>#{idx + 1}</strong>
-                                <span>Due {formatShortDate(inst.due_date)}</span>
-                                <span
-                                  className={
-                                    isPaid ? "gk-badge-black" : "gk-badge-red"
-                                  }
-                                >
-                                  {inst.status || (isPaid ? "paid" : "pending")}
-                                </span>
-                              </div>
-                              <p className="opacity-80">
-                                Amount: <strong>{formatKes(inst.amount)}</strong> &bull;
-                                Due Balance:{" "}
-                                <strong>
-                                  {formatKes(inst.balance_due ?? inst.amount)}
-                                </strong>
-                              </p>
-                            </div>
-
-                            {!isPaid && canManageEvents && (
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  disabled={busyKey === `stk-${inst.id}`}
-                                  onClick={() => handleStkPush(inst, ev)}
-                                  className="gk-btn gk-btn-red text-xs py-1.5 px-3"
-                                >
-                                  {busyKey === `stk-${inst.id}`
-                                    ? "Sending..."
-                                    : "STK Push"}
-                                </button>
-
-                                <form
-                                  onSubmit={(e) => handleManualRecord(e, inst)}
-                                  className="flex flex-wrap items-center gap-1.5"
-                                >
-                                  <input
-                                    type="number"
-                                    min="1"
-                                    step="0.01"
-                                    aria-label="Payment amount"
-                                    placeholder="Amount"
-                                    value={
-                                      manualAmounts[inst.id] ??
-                                      (inst.balance_due ?? inst.amount ?? "")
+                          return (
+                            <div
+                              key={inst.id || idx}
+                              className="rounded-lg border p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs"
+                              style={{
+                                backgroundColor: "var(--gk-surface)",
+                                borderColor: "var(--gk-border)",
+                              }}
+                            >
+                              <div className="space-y-0.5 tabular-nums">
+                                <div className="flex items-center gap-2">
+                                  <strong>#{idx + 1}</strong>
+                                  <span>
+                                    Due {formatShortDate(inst.due_date)}
+                                  </span>
+                                  <span
+                                    className={
+                                      isPaid ? "gk-badge-black" : "gk-badge-red"
                                     }
-                                    onChange={(e) =>
-                                      setManualAmounts((prev) => ({
-                                        ...prev,
-                                        [inst.id]: e.target.value,
-                                      }))
-                                    }
-                                    className="w-24 rounded-lg border px-2 py-1 text-xs tabular-nums"
-                                    style={inputStyle}
-                                  />
-                                  <input
-                                    type="text"
-                                    aria-label="Receipt reference"
-                                    placeholder="Ref code"
-                                    value={manualRefs[inst.id] || ""}
-                                    onChange={(e) =>
-                                      setManualRefs((prev) => ({
-                                        ...prev,
-                                        [inst.id]: e.target.value,
-                                      }))
-                                    }
-                                    className="w-28 rounded-lg border px-2 py-1 text-xs"
-                                    style={inputStyle}
-                                  />
-                                  <button
-                                    type="submit"
-                                    disabled={busyKey === `manual-${inst.id}`}
-                                    className="gk-btn gk-btn-black text-xs py-1.5 px-3"
                                   >
-                                    Record
+                                    {inst.status ||
+                                      (isPaid ? "paid" : "pending")}
+                                  </span>
+                                </div>
+                                <p className="opacity-80">
+                                  Amount:{" "}
+                                  <strong>{formatKes(inst.amount)}</strong>{" "}
+                                  &bull; Due Balance:{" "}
+                                  <strong>
+                                    {formatKes(inst.balance_due ?? inst.amount)}
+                                  </strong>
+                                </p>
+                              </div>
+
+                              {!isPaid && canManageEvents && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={busyKey === `stk-${inst.id}`}
+                                    onClick={() => handleStkPush(inst, ev)}
+                                    className="gk-btn gk-btn-red text-xs py-1.5 px-3"
+                                  >
+                                    {busyKey === `stk-${inst.id}`
+                                      ? "Sending..."
+                                      : "STK Push"}
                                   </button>
-                                </form>
+
+                                  <form
+                                    onSubmit={(e) => handleManualRecord(e, inst)}
+                                    className="flex flex-wrap items-center gap-1.5"
+                                  >
+                                    <input
+                                      type="number"
+                                      min="1"
+                                      step="0.01"
+                                      aria-label="Payment amount"
+                                      placeholder="Amount"
+                                      value={
+                                        manualAmounts[inst.id] ??
+                                        (inst.balance_due ?? inst.amount ?? "")
+                                      }
+                                      onChange={(e) =>
+                                        setManualAmounts((prev) => ({
+                                          ...prev,
+                                          [inst.id]: e.target.value,
+                                        }))
+                                      }
+                                      className="w-24 rounded-lg border px-2 py-1 text-xs tabular-nums"
+                                      style={inputStyle}
+                                    />
+                                    <input
+                                      type="text"
+                                      aria-label="Receipt reference"
+                                      placeholder="Ref code"
+                                      value={manualRefs[inst.id] || ""}
+                                      onChange={(e) =>
+                                        setManualRefs((prev) => ({
+                                          ...prev,
+                                          [inst.id]: e.target.value,
+                                        }))
+                                      }
+                                      className="w-28 rounded-lg border px-2 py-1 text-xs"
+                                      style={inputStyle}
+                                    />
+                                    <button
+                                      type="submit"
+                                      disabled={busyKey === `manual-${inst.id}`}
+                                      className="gk-btn gk-btn-black text-xs py-1.5 px-3"
+                                    >
+                                      Record
+                                    </button>
+                                  </form>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    {/* Gated Resource Fulfillment Section */}
+                    <form
+                      onSubmit={(e) =>
+                        handleSaveAllocation(e, ev, fulfillmentUnlocked)
+                      }
+                      className="rounded-xl border p-4 space-y-3"
+                      style={{
+                        backgroundColor: "var(--gk-surface)",
+                        borderColor: "var(--gk-border)",
+                      }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold uppercase tracking-wider">
+                          Fulfillment Allocation (Food, Assets, Staff &amp; Budget)
+                        </span>
+                        {!fulfillmentUnlocked && (
+                          <span className="gk-badge-red">
+                            Locked Until Agreement &amp; Initial Payment
+                          </span>
+                        )}
+                      </div>
+
+                      {!fulfillmentUnlocked ? (
+                        <p className="text-xs opacity-75">
+                          Requires{" "}
+                          <strong>
+                            {!agreementReady && !initialPaymentReady
+                              ? "client agreement confirmation and initial payment"
+                              : !agreementReady
+                              ? "client agreement confirmation"
+                              : "initial payment recording"}
+                          </strong>{" "}
+                          before assigning menu food, equipment assets, staff
+                          count, or internal budget.
+                        </p>
+                      ) : (
+                        <>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+                            <label className="block space-y-1 lg:col-span-2">
+                              <span className="font-bold">Food Menu</span>
+                              <select
+                                value={draft.foodMenu}
+                                disabled={!canManageEvents}
+                                onChange={(e) =>
+                                  updateAllocationField(
+                                    ev.id,
+                                    "foodMenu",
+                                    e.target.value,
+                                    quoted
+                                  )
+                                }
+                                className="w-full rounded-lg border px-2.5 py-2 font-semibold"
+                                style={inputStyle}
+                              >
+                                {MENU_PRESETS.map((menu) => (
+                                  <option key={menu} value={menu}>
+                                    {menu}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <label className="block space-y-1 lg:col-span-2">
+                              <span className="font-bold">Equipment &amp; Assets</span>
+                              <select
+                                value={draft.assetKit}
+                                disabled={!canManageEvents}
+                                onChange={(e) =>
+                                  updateAllocationField(
+                                    ev.id,
+                                    "assetKit",
+                                    e.target.value,
+                                    quoted
+                                  )
+                                }
+                                className="w-full rounded-lg border px-2.5 py-2 font-semibold"
+                                style={inputStyle}
+                              >
+                                {ASSET_PRESETS.map((kit) => (
+                                  <option key={kit} value={kit}>
+                                    {kit}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <label className="block space-y-1">
+                              <span className="font-bold">Staff Count</span>
+                              <select
+                                value={draft.staffCount}
+                                disabled={!canManageEvents}
+                                onChange={(e) =>
+                                  updateAllocationField(
+                                    ev.id,
+                                    "staffCount",
+                                    e.target.value,
+                                    quoted
+                                  )
+                                }
+                                className="w-full rounded-lg border px-2.5 py-2 font-semibold tabular-nums"
+                                style={inputStyle}
+                              >
+                                {STAFF_COUNT_OPTIONS.map((count) => (
+                                  <option key={count} value={count}>
+                                    {count} staff
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end text-xs">
+                            <label className="block space-y-1">
+                              <span className="font-bold">
+                                Internal Budget Share
+                              </span>
+                              <select
+                                value={draft.budgetShare}
+                                disabled={!canManageEvents}
+                                onChange={(e) =>
+                                  updateAllocationField(
+                                    ev.id,
+                                    "budgetShare",
+                                    e.target.value,
+                                    quoted
+                                  )
+                                }
+                                className="w-full rounded-lg border px-2.5 py-2 font-semibold tabular-nums"
+                                style={inputStyle}
+                              >
+                                {BUDGET_SHARE_OPTIONS.map((pct) => (
+                                  <option key={pct} value={pct}>
+                                    {pct}% of quote
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <label className="block space-y-1">
+                              <span className="font-bold">
+                                Internal Budget (KES)
+                              </span>
+                              <input
+                                type="number"
+                                min="1"
+                                step="1"
+                                disabled={!canManageEvents}
+                                value={draft.budgetAmount}
+                                onChange={(e) =>
+                                  updateAllocationField(
+                                    ev.id,
+                                    "budgetAmount",
+                                    e.target.value,
+                                    quoted
+                                  )
+                                }
+                                className="w-full rounded-lg border px-2.5 py-2 font-bold tabular-nums"
+                                style={inputStyle}
+                              />
+                            </label>
+
+                            {canManageEvents && (
+                              <div className="flex justify-end">
+                                <button
+                                  type="submit"
+                                  disabled={busyKey === `alloc-${ev.id}`}
+                                  className="gk-btn gk-btn-red text-xs py-2 px-4"
+                                >
+                                  {busyKey === `alloc-${ev.id}`
+                                    ? "Saving..."
+                                    : "Save Allocation"}
+                                </button>
                               </div>
                             )}
                           </div>
-                        );
-                      })
-                    )}
+                        </>
+                      )}
+                    </form>
                   </div>
                 )}
               </div>

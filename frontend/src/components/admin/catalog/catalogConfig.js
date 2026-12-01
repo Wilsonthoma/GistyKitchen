@@ -9,6 +9,109 @@
 
 export const MEDIA_TABS = new Set(["menus", "services", "gallery", "blog"]);
 
+export const MENU_CATEGORY_OPTIONS = [
+  { value: "main", label: "Main Dish" },
+  { value: "appetizer", label: "Appetizer & Starter" },
+  { value: "sides", label: "Sides & Accompaniments" },
+  { value: "grill", label: "Grill & Nyama Choma" },
+  { value: "dessert", label: "Dessert & Pastry" },
+  { value: "beverage", label: "Drinks & Refreshments" },
+];
+
+export const SERVING_INFO_OPTIONS = [
+  "Buffet tray service",
+  "Plated individual serving",
+  "Live station / chafing dish",
+  "Family-style platter",
+  "Per portion / takeaway pack",
+];
+
+export const DIETARY_OPTIONS = [
+  "Standard",
+  "Vegetarian friendly",
+  "Vegan option available",
+  "Gluten-free option",
+  "Halal friendly",
+  "Contains nuts / dairy",
+];
+
+export const WHO_FOR_OPTIONS = [
+  "Weddings & Receptions",
+  "Corporate Events & Conferences",
+  "Birthdays & Celebrations",
+  "Graduations & Family Gatherings",
+  "Private Dinners & VIP Hosts",
+];
+
+export const WHERE_OPTIONS = [
+  "Nakuru & Subukia / Bahati / Gilgil",
+  "Nairobi & Greater Metro",
+  "Rift Valley Region",
+  "Nationwide (By Arrangement)",
+  "Client Venue or Outdoor Setup",
+];
+
+export const INCLUDED_OPTIONS = [
+  "Chef prep, serving staff & chafing equipment",
+  "Buffet setup, serving utensils & table dressing",
+  "Full catering team, setup & post-event cleanup",
+  "Custom menu tasting & delivery coordination",
+  "Drop-off & setup only",
+];
+
+export const PRICING_SUMMARY_OPTIONS = [
+  "Custom quote based on guest count",
+  "Per-guest package pricing (KES)",
+  "Flat event service rate (KES)",
+  "Tiered packages available",
+];
+
+export const NEXT_STEP_OPTIONS = [
+  "Submit an event inquiry with guest count and date",
+  "Book a menu consultation or tasting",
+  "Request a tailored quote",
+  "Call our events desk to confirm availability",
+];
+
+export const CTA_PRIMARY_OPTIONS = [
+  "Request a Quote",
+  "Book This Service",
+  "Get Custom Pricing",
+  "Inquire Now",
+];
+
+export const CTA_SECONDARY_OPTIONS = [
+  "Call Now",
+  "View Menus",
+  "See Packages",
+  "Chat on WhatsApp",
+];
+
+export const GALLERY_CATEGORY_OPTIONS = [
+  { value: "wedding", label: "Wedding" },
+  { value: "corporate", label: "Corporate" },
+  { value: "birthday", label: "Birthday" },
+  { value: "graduation", label: "Graduation" },
+  { value: "family", label: "Family & Social" },
+];
+
+export const GALLERY_LOCATION_OPTIONS = [
+  "Nakuru",
+  "Njoro",
+  "Subukia",
+  "Bahati",
+  "Gilgil",
+  "Naivasha",
+  "Nairobi",
+  "Eldoret",
+];
+
+export const BLOG_AUTHOR_OPTIONS = [
+  "GistyKitchen Culinary Team",
+  "Head Chef — GistyKitchen",
+  "Events & Hospitality Desk",
+];
+
 export const INPUT_STYLE = {
   borderColor: "var(--gk-border)",
   backgroundColor: "var(--gk-white)",
@@ -20,6 +123,19 @@ export function slugify(text = "") {
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+export function extractListPayload(data) {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.results)) return data.results;
+  if (Array.isArray(data?.items)) return data.items;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+}
+
+export function resolveItemImage(item) {
+  if (!item || typeof item !== "object") return "";
+  return item.image || item.image_file || item.photo || "";
 }
 
 export const EMPTY_FORMS = {
@@ -37,27 +153,27 @@ export const EMPTY_FORMS = {
     name: "",
     category: "main",
     description: "",
-    serving_info: "",
-    dietary_notes: "",
+    serving_info: SERVING_INFO_OPTIONS[0],
+    dietary_notes: DIETARY_OPTIONS[0],
     price_kes: "",
     is_available: true,
-    image_url: "",
     imageFile: null,
+    existingImage: "",
     sort_order: 0,
   },
   services: {
     title: "",
     summary: "",
     overview: "",
-    who_for: "",
-    where: "",
-    included: "",
-    pricing_summary: "",
-    next_step: "",
-    cta_primary: "Request a Quote",
-    cta_secondary: "Call Now",
-    image_url: "",
+    who_for: WHO_FOR_OPTIONS[0],
+    where: WHERE_OPTIONS[0],
+    included: INCLUDED_OPTIONS[0],
+    pricing_summary: PRICING_SUMMARY_OPTIONS[0],
+    next_step: NEXT_STEP_OPTIONS[0],
+    cta_primary: CTA_PRIMARY_OPTIONS[0],
+    cta_secondary: CTA_SECONDARY_OPTIONS[0],
     imageFile: null,
+    existingImage: "",
     sort_order: 0,
   },
   categories: {
@@ -70,21 +186,21 @@ export const EMPTY_FORMS = {
     title: "",
     caption: "",
     category: "wedding",
-    location: "",
+    location: GALLERY_LOCATION_OPTIONS[0],
     event_date: "",
-    image_url: "",
     imageFile: null,
+    existingImage: "",
     is_featured: false,
     sort_order: 0,
   },
   blog: {
     title: "",
     slug: "",
-    author: "",
+    author: BLOG_AUTHOR_OPTIONS[0],
     excerpt: "",
     content: "",
-    image_url: "",
     imageFile: null,
+    existingImage: "",
     is_published: true,
     sort_order: 0,
   },
@@ -114,12 +230,12 @@ export function itemToForm(tabKey, item) {
       name: item.name || "",
       category: item.category || "main",
       description: item.description || "",
-      serving_info: item.serving_info || "",
-      dietary_notes: item.dietary_notes || "",
+      serving_info: item.serving_info || SERVING_INFO_OPTIONS[0],
+      dietary_notes: item.dietary_notes || DIETARY_OPTIONS[0],
       price_kes: item.price_kes ?? "",
       is_available: item.is_available !== false,
-      image_url: item.image_url || item.image || "",
       imageFile: null,
+      existingImage: resolveItemImage(item),
       sort_order: item.sort_order ?? 0,
     };
   }
@@ -130,15 +246,15 @@ export function itemToForm(tabKey, item) {
       title: item.title || "",
       summary: item.summary || "",
       overview: item.overview || "",
-      who_for: item.who_for || "",
-      where: item.where || "",
-      included: item.included || "",
-      pricing_summary: item.pricing_summary || "",
-      next_step: item.next_step || "",
-      cta_primary: item.cta_primary || "Request a Quote",
-      cta_secondary: item.cta_secondary || "Call Now",
-      image_url: item.image_url || item.image || "",
+      who_for: item.who_for || WHO_FOR_OPTIONS[0],
+      where: item.where || WHERE_OPTIONS[0],
+      included: item.included || INCLUDED_OPTIONS[0],
+      pricing_summary: item.pricing_summary || PRICING_SUMMARY_OPTIONS[0],
+      next_step: item.next_step || NEXT_STEP_OPTIONS[0],
+      cta_primary: item.cta_primary || CTA_PRIMARY_OPTIONS[0],
+      cta_secondary: item.cta_secondary || CTA_SECONDARY_OPTIONS[0],
       imageFile: null,
+      existingImage: resolveItemImage(item),
       sort_order: item.sort_order ?? 0,
     };
   }
@@ -158,11 +274,11 @@ export function itemToForm(tabKey, item) {
       ...base,
       title: item.title || "",
       slug: item.slug || "",
-      author: item.author || "",
+      author: item.author || BLOG_AUTHOR_OPTIONS[0],
       excerpt: item.excerpt || "",
       content: item.content || "",
-      image_url: item.image_url || item.image || "",
       imageFile: null,
+      existingImage: resolveItemImage(item),
       is_published: item.is_published !== false,
       sort_order: item.sort_order ?? 0,
     };
@@ -173,10 +289,10 @@ export function itemToForm(tabKey, item) {
     title: item.title || "",
     caption: item.caption || "",
     category: item.category || "wedding",
-    location: item.location || "",
+    location: item.location || GALLERY_LOCATION_OPTIONS[0],
     event_date: item.event_date || "",
-    image_url: item.image_url || item.image || "",
     imageFile: null,
+    existingImage: resolveItemImage(item),
     is_featured: Boolean(item.is_featured),
     sort_order: item.sort_order ?? 0,
   };
@@ -189,7 +305,6 @@ export function buildCatalogPayload(tabKey, form) {
     const fd = new FormData();
     fd.append("sort_order", String(sortOrder));
     fd.append("image", form.imageFile);
-    if (form.image_url) fd.append("image_url", form.image_url);
 
     if (tabKey === "menus") {
       fd.append("name", form.name);
@@ -230,6 +345,7 @@ export function buildCatalogPayload(tabKey, form) {
 
   const payload = { ...form, sort_order: sortOrder };
   delete payload.imageFile;
+  delete payload.existingImage;
 
   if (tabKey === "packages") {
     payload.price_kes = Number(form.price_kes || 0);

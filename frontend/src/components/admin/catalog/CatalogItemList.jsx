@@ -1,6 +1,6 @@
 ﻿import { formatKes } from "../../../utils/formatters";
 import LoadingSpinner from "../../shared/LoadingSpinner";
-import { INPUT_STYLE } from "./catalogConfig";
+import { INPUT_STYLE, resolveItemImage } from "./catalogConfig";
 
 export default function CatalogItemList({
   activeTab,
@@ -8,7 +8,9 @@ export default function CatalogItemList({
   items,
   searchQuery,
   loading,
+  error,
   onSearchChange,
+  onRetry,
   onEdit,
   onDelete,
 }) {
@@ -25,28 +27,81 @@ export default function CatalogItemList({
 
   return (
     <section className="lg:col-span-7 space-y-4">
-      <input
-        type="search"
-        value={searchQuery}
-        onChange={(e) => onSearchChange(e.target.value)}
-        placeholder={`Search ${currentTab.label.toLowerCase()}...`}
-        className="w-full rounded-xl border px-4 py-2.5 text-sm"
-        style={INPUT_STYLE}
-      />
+      <div
+        className="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        style={{
+          borderColor: "var(--gk-border)",
+          backgroundColor: "var(--gk-white)",
+        }}
+      >
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={`Search ${currentTab.label.toLowerCase()}...`}
+          className="w-full rounded-xl border px-3.5 py-2 text-sm"
+          style={INPUT_STYLE}
+        />
+        <button
+          type="button"
+          onClick={onRetry}
+          disabled={loading}
+          className="rounded-xl border px-3.5 py-2 text-xs font-extrabold shrink-0"
+          style={{
+            borderColor: "var(--gk-border)",
+            backgroundColor: "var(--gk-surface)",
+          }}
+        >
+          {loading ? "Loading..." : "Refresh"}
+        </button>
+      </div>
 
-      {loading ? (
-        <LoadingSpinner />
+      {error ? (
+        <div
+          role="alert"
+          className="rounded-2xl border p-6 space-y-3"
+          style={{
+            borderColor: "var(--gk-red)",
+            backgroundColor: "var(--gk-red-soft)",
+          }}
+        >
+          <p className="text-sm font-semibold">{error}</p>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="gk-btn gk-btn-red text-xs py-2 px-4 rounded-xl"
+          >
+            Try Again
+          </button>
+        </div>
+      ) : loading ? (
+        <div
+          className="rounded-2xl border p-8"
+          style={{
+            borderColor: "var(--gk-border)",
+            backgroundColor: "var(--gk-white)",
+          }}
+        >
+          <LoadingSpinner />
+        </div>
       ) : filtered.length === 0 ? (
         <div
-          className="gk-card p-8 text-center text-sm border border-dashed opacity-75"
-          style={{ borderColor: "var(--gk-border)" }}
+          className="rounded-2xl border border-dashed p-10 text-center"
+          style={{
+            borderColor: "var(--gk-border)",
+            backgroundColor: "var(--gk-white)",
+          }}
         >
-          No items found.
+          <p className="text-sm font-bold opacity-75">
+            {searchQuery.trim()
+              ? "No matching items."
+              : "No items found."}
+          </p>
         </div>
       ) : (
         <div className="space-y-3">
           {filtered.map((item) => {
-            const thumb = item.image_url || item.image || "";
+            const thumb = resolveItemImage(item);
             const summaryText =
               item.excerpt ||
               item.summary ||
@@ -58,16 +113,30 @@ export default function CatalogItemList({
             return (
               <article
                 key={item.id}
-                className="gk-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+                style={{
+                  borderColor: "var(--gk-border)",
+                  backgroundColor: "var(--gk-white)",
+                }}
               >
                 <div className="flex items-start gap-3.5 min-w-0">
-                  {thumb && (
+                  {thumb ? (
                     <img
                       src={thumb}
                       alt={item.name || item.title}
-                      className="w-16 h-16 rounded-lg object-cover shrink-0 border"
+                      className="w-16 h-16 rounded-xl object-cover shrink-0 border"
                       style={{ borderColor: "var(--gk-border)" }}
                     />
+                  ) : (
+                    <div
+                      className="w-16 h-16 rounded-xl shrink-0 border flex items-center justify-center text-[10px] font-bold uppercase opacity-50"
+                      style={{
+                        borderColor: "var(--gk-border)",
+                        backgroundColor: "var(--gk-surface)",
+                      }}
+                    >
+                      No Photo
+                    </div>
                   )}
 
                   <div className="space-y-1 min-w-0">
@@ -147,14 +216,14 @@ export default function CatalogItemList({
                   <button
                     type="button"
                     onClick={() => onEdit(item)}
-                    className="gk-btn gk-btn-black text-xs py-1.5 px-3"
+                    className="gk-btn gk-btn-black text-xs py-1.5 px-3.5 rounded-lg"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => onDelete(item.id)}
-                    className="gk-btn gk-btn-red text-xs py-1.5 px-3"
+                    className="gk-btn gk-btn-red text-xs py-1.5 px-3.5 rounded-lg"
                   >
                     Delete
                   </button>

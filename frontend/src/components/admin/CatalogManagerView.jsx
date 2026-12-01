@@ -3,7 +3,9 @@ import { apiRequest, invalidateCatalogCache } from "../../api/adminApi";
 import {
   buildCatalogPayload,
   EMPTY_FORMS,
+  extractListPayload,
   itemToForm,
+  resolveItemImage,
   slugify,
   TABS,
 } from "./catalog/catalogConfig";
@@ -29,10 +31,10 @@ export default function CatalogManagerView() {
     setError("");
     try {
       const data = await apiRequest(currentTab.endpoint);
-      setItems(Array.isArray(data) ? data : data?.results || []);
+      setItems(extractListPayload(data));
     } catch (err) {
       setItems([]);
-      setError(err?.message || "Failed to load items.");
+      setError(err?.message || "Could not load items.");
     } finally {
       setLoading(false);
     }
@@ -69,16 +71,16 @@ export default function CatalogManagerView() {
     setPreviewUrl(nextPreview);
   }
 
-  function handleUrlChange(urlValue, nextPreview) {
-    setForm((prev) => ({ ...prev, image_url: urlValue }));
-    setPreviewUrl(nextPreview);
+  function handleClearFile() {
+    setForm((prev) => ({ ...prev, imageFile: null, existingImage: "" }));
+    setPreviewUrl("");
   }
 
   function startEdit(item) {
     setEditingId(item.id);
     setFeedback("");
     setError("");
-    setPreviewUrl(item.image_url || item.image || "");
+    setPreviewUrl(resolveItemImage(item));
     setForm(itemToForm(activeTab, item));
   }
 
@@ -105,11 +107,11 @@ export default function CatalogManagerView() {
         body: buildCatalogPayload(activeTab, form),
       });
       invalidateCatalogCache();
-      setFeedback(editingId ? "Updated." : "Added.");
+      setFeedback(editingId ? "Updated." : "Saved.");
       resetForm();
       await loadItems();
     } catch (err) {
-      setError(err?.message || "Could not save item.");
+      setError(err?.message || "Could not save.");
     } finally {
       setSaving(false);
     }
@@ -125,14 +127,14 @@ export default function CatalogManagerView() {
       setFeedback("Deleted.");
       await loadItems();
     } catch (err) {
-      setError(err?.message || "Could not delete item.");
+      setError(err?.message || "Could not delete.");
     }
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Catalog tabs" className="flex flex-wrap gap-2">
+        <nav aria-label="Catalog sections" className="flex flex-wrap gap-2">
           {TABS.map((tab) => {
             const isActive = tab.key === activeTab;
             return (
@@ -142,8 +144,8 @@ export default function CatalogManagerView() {
                 onClick={() => setActiveTab(tab.key)}
                 className={
                   isActive
-                    ? "gk-btn gk-btn-red text-xs py-2 px-4"
-                    : "gk-btn gk-btn-black text-xs py-2 px-4 opacity-75 hover:opacity-100"
+                    ? "gk-btn gk-btn-red text-xs py-2.5 px-4 rounded-xl"
+                    : "gk-btn gk-btn-black text-xs py-2.5 px-4 rounded-xl opacity-80 hover:opacity-100"
                 }
               >
                 {tab.label}
@@ -152,33 +154,27 @@ export default function CatalogManagerView() {
           })}
         </nav>
 
-        <span className="text-xs font-bold tabular-nums opacity-70">
-          {items.length} items
+        <span
+          className="rounded-full border px-3 py-1 text-xs font-extrabold tabular-nums"
+          style={{
+            borderColor: "var(--gk-border)",
+            backgroundColor: "var(--gk-surface)",
+          }}
+        >
+          {items.length}
         </span>
       </div>
 
       {feedback && (
         <div
-          className="rounded-lg px-4 py-2.5 text-xs font-bold border"
+          role="status"
+          className="rounded-xl px-4 py-3 text-xs font-bold border"
           style={{
             backgroundColor: "var(--gk-surface)",
             borderColor: "var(--gk-black)",
           }}
         >
           {feedback}
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg px-4 py-2.5 text-xs font-bold border"
-          style={{
-            backgroundColor: "var(--gk-red-soft)",
-            borderColor: "var(--gk-red)",
-          }}
-        >
-          {error}
         </div>
       )}
 
@@ -192,7 +188,7 @@ export default function CatalogManagerView() {
           saving={saving}
           onFieldChange={handleFieldChange}
           onFileChange={handleFileChange}
-          onUrlChange={handleUrlChange}
+          onClearFile={handleClearFile}
           onReset={resetForm}
           onSubmit={handleSave}
         />
@@ -203,7 +199,9 @@ export default function CatalogManagerView() {
           items={items}
           searchQuery={searchQuery}
           loading={loading}
+          error={error}
           onSearchChange={setSearchQuery}
+          onRetry={loadItems}
           onEdit={startEdit}
           onDelete={handleDelete}
         />

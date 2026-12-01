@@ -1,21 +1,27 @@
 import { useState } from "react";
 import { cateringApi } from "../../api/client";
+import {
+  EVENT_CATEGORY_OPTIONS,
+  INQUIRY_STATUS_FILTERS,
+  WORKSPACE_DEFAULTS,
+} from "../../config/adminWorkspaceConfig";
 import { formatKes, formatShortDate } from "../../utils/formatters";
-
-const STATUS_FILTERS = ["all", "new", "contacted", "converted", "closed"];
 
 export default function InquiriesView({
   inquiries,
   canManageEvents,
   onInquiriesChanged,
+  statusFilters = INQUIRY_STATUS_FILTERS,
+  eventCategoryOptions = EVENT_CATEGORY_OPTIONS,
+  defaultEventCategory = WORKSPACE_DEFAULTS.defaultEventCategory,
 }) {
   const safeInquiries = Array.isArray(inquiries) ? inquiries : [];
 
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(statusFilters[0] || "all");
   const [busyId, setBusyId] = useState(null);
   const [convertingInquiry, setConvertingInquiry] = useState(null);
   const [eventName, setEventName] = useState("");
-  const [eventType, setEventType] = useState("wedding");
+  const [eventType, setEventType] = useState(defaultEventCategory);
   const [totalQuote, setTotalQuote] = useState("");
   const [depositAmount, setDepositAmount] = useState("");
   const [notes, setNotes] = useState("");
@@ -41,9 +47,10 @@ export default function InquiriesView({
       : safeInquiries.filter((inq) => inq.status === statusFilter);
 
   function openConvertModal(inq) {
+    const parts = [inq.name, inq.package_topic].filter(Boolean);
     setConvertingInquiry(inq);
-    setEventName(`${inq.name} - ${inq.package_topic}`);
-    setEventType("wedding");
+    setEventName(parts.join(WORKSPACE_DEFAULTS.inquiryTitleSeparator));
+    setEventType(defaultEventCategory);
     setTotalQuote("");
     setDepositAmount("");
     setNotes(inq.message || "");
@@ -113,21 +120,14 @@ export default function InquiriesView({
 
   return (
     <div className="space-y-6">
-      {/* Header & Lead Counts */}
       <header className="gk-surface-card p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="gk-badge-red">Website Leads</span>
-            <span className="text-xs font-semibold uppercase tracking-wider opacity-70">
-              KES &bull; Africa/Nairobi
-            </span>
-          </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
             Customer Catering Inquiries
           </h2>
           <p className="text-sm opacity-80 max-w-2xl">
-            Review incoming website requests, update follow-up status, and
-            convert confirmed leads into catering events with agreed deposits.
+            Review incoming requests, update follow-up status, and convert
+            confirmed leads into events with agreed deposits.
           </p>
         </div>
 
@@ -164,7 +164,6 @@ export default function InquiriesView({
         </div>
       )}
 
-      {/* Conversion Drawer / Panel */}
       {convertingInquiry && canManageEvents && (
         <form
           onSubmit={handleConvertSubmit}
@@ -219,12 +218,11 @@ export default function InquiriesView({
                 className="w-full rounded-lg border px-3.5 py-2 text-sm font-semibold"
                 style={inputStyle}
               >
-                <option value="wedding">Wedding</option>
-                <option value="corporate">Corporate</option>
-                <option value="graduation">Graduation</option>
-                <option value="birthday">Birthday</option>
-                <option value="funeral">Funeral</option>
-                <option value="other">Other</option>
+                {eventCategoryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </label>
 
@@ -317,11 +315,10 @@ export default function InquiriesView({
         </form>
       )}
 
-      {/* Filter Bar & Inquiries Table */}
       <section className="gk-card p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            {STATUS_FILTERS.map((status) => {
+            {statusFilters.map((status) => {
               const active = statusFilter === status;
               return (
                 <button
