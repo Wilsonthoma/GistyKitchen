@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import "./styles/theme.css";
 import { ThemeProvider } from "./context/ThemeContext";
 import { PublicLanguageProvider } from "./context/PublicLanguageContext";
@@ -21,6 +21,62 @@ const BlogPage = lazy(() => import("./components/public/BlogPage"));
 const TestimonialsPage = lazy(() => import("./components/public/TestimonialsPage"));
 const ContactPage = lazy(() => import("./components/public/ContactPage"));
 
+const PUBLIC_PAGES = new Set([
+  "home",
+  "about",
+  "services",
+  "menus",
+  "gallery",
+  "pricing",
+  "faq",
+  "blog",
+  "testimonials",
+  "contact",
+]);
+
+function normalizePathRoute(pathname = window.location.pathname) {
+  const cleaned = String(pathname || "/")
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase();
+
+  if (cleaned === "portal") {
+    return { mode: "portal", page: "home" };
+  }
+
+  if (!cleaned || cleaned === "home") {
+    return { mode: "public", page: "home" };
+  }
+
+  if (PUBLIC_PAGES.has(cleaned)) {
+    return { mode: "public", page: cleaned };
+  }
+
+  return { mode: "public", page: "home" };
+}
+
+function buildRoutePath(nextMode, nextPage = "home") {
+  if (nextMode === "portal") {
+    return "/portal";
+  }
+  const cleanPage = PUBLIC_PAGES.has(nextPage) ? nextPage : "home";
+  return cleanPage === "home" ? "/" : `/${cleanPage}`;
+}
+
+function writePathRoute(nextMode, nextPage = "home", { replace = false } = {}) {
+  if (typeof window === "undefined" || !window.history) return;
+  const targetPath = buildRoutePath(nextMode, nextPage);
+  const currentPath = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
+  const normalizedTarget = targetPath.replace(/\/+$/, "") || "/";
+
+  if (currentPath !== normalizedTarget) {
+    if (replace) {
+      window.history.replaceState({ mode: nextMode, page: nextPage }, "", targetPath);
+    } else {
+      window.history.pushState({ mode: nextMode, page: nextPage }, "", targetPath);
+    }
+  }
+}
+
 function isValidUser(currentUser) {
   return Boolean(currentUser && (currentUser.id || currentUser.username));
 }
@@ -36,11 +92,15 @@ function isAdminAccount(currentUser) {
 }
 
 function GistyKitchenApp() {
+  const initialRoute = normalizePathRoute(
+    typeof window !== "undefined" ? window.location.pathname : "/"
+  );
+
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [showLogin, setShowLogin] = useState(false);
-  const [mode, setMode] = useState("public");
-  const [publicPage, setPublicPage] = useState("home");
+  const [showLogin, setShowLogin] = useState(initialRoute.mode === "portal");
+  const [mode, setMode] = useState(initialRoute.mode);
+  const [publicPage, setPublicPage] = useState(initialRoute.page);
   const [selectedPackage, setSelectedPackage] = useState("");
   const [summary, setSummary] = useState(null);
   const [analytics, setAnalytics] = useState(null);
@@ -91,6 +151,7 @@ function GistyKitchenApp() {
         setUser(null);
         setMode("portal");
         setShowLogin(true);
+        writePathRoute("portal", "home", { replace: true });
         return;
       }
       setWorkspaceError(msg);
@@ -100,18 +161,46 @@ function GistyKitchenApp() {
   }, []);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && window.location.hash) {
+      const hashStripped = window.location.hash.replace(/^#\/?/, "").split("?")[0];
+      if (hashStripped === "portal") {
+        setMode("portal");
+        setShowLogin(true);
+        writePathRoute("portal", "home", { replace: true });
+      } else if (PUBLIC_PAGES.has(hashStripped)) {
+        setMode("public");
+        setPublicPage(hashStripped);
+        writePathRoute("public", hashStripped, { replace: true });
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     let active = true;
     (async () => {
       try {
         const me = await authApi.me();
-        if (active && isValidUser(me)) {
+        if (!active) return;
+
+        if (isValidUser(me)) {
           setUser(me);
+          if (initialRoute.mode === "portal") {
+            setShowLogin(false);
+          }
           await loadWorkspace(isAdminAccount(me));
-        } else if (active) {
+        } else {
           setUser(null);
+          if (initialRoute.mode === "portal") {
+            setShowLogin(true);
+          }
         }
       } catch {
-        if (active) setUser(null);
+        if (active) {
+          setUser(null);
+          if (initialRoute.mode === "portal") {
+            setShowLogin(true);
+          }
+        }
       } finally {
         if (active) setCheckingAuth(false);
       }
@@ -119,25 +208,38 @@ function GistyKitchenApp() {
     return () => {
       active = false;
     };
-  }, [loadWorkspace]);
+  }, [initialRoute.mode, loadWorkspace]);
 
   useEffect(() => {
-    const syncHashPortal = () => {
-      const hash = window.location.hash;
-      if (hash === "#/portal" || hash === "#portal") {
-        if (authenticated) {
-          setShowLogin(false);
-          setMode("portal");
-        } else {
-          setMode("portal");
+    const syncFromPath = () => {
+      const route = normalizePathRoute(window.location.pathname);
+      if (route.mode === "portal") {
+        setMode("portal");
+        if (!authenticated) {
           setShowLogin(true);
+        } else {
+          setShowLogin(false);
+          if (!summary && events.length === 0 && !loadingData) {
+            loadWorkspace(canManageEvents);
+          }
         }
+      } else {
+        setMode("public");
+        setShowLogin(false);
+        setPublicPage(route.page);
       }
     };
-    syncHashPortal();
-    window.addEventListener("hashchange", syncHashPortal);
-    return () => window.removeEventListener("hashchange", syncHashPortal);
-  }, [authenticated]);
+
+    window.addEventListener("popstate", syncFromPath);
+    return () => window.removeEventListener("popstate", syncFromPath);
+  }, [
+    authenticated,
+    canManageEvents,
+    events.length,
+    loadingData,
+    loadWorkspace,
+    summary,
+  ]);
 
   async function handleLoginSuccess(loggedInUser) {
     let resolvedUser = loggedInUser;
@@ -151,6 +253,7 @@ function GistyKitchenApp() {
     setUser(resolvedUser);
     setShowLogin(false);
     setMode("portal");
+    writePathRoute("portal");
     await loadWorkspace(isAdminAccount(resolvedUser));
   }
 
@@ -159,6 +262,7 @@ function GistyKitchenApp() {
     setUser(null);
     setShowLogin(true);
     setMode("portal");
+    writePathRoute("portal");
     setSummary(null);
     setAnalytics(null);
     setEvents([]);
@@ -168,9 +272,11 @@ function GistyKitchenApp() {
   }
 
   function handleSelectPublicPage(page) {
+    const targetPage = PUBLIC_PAGES.has(page) ? page : "home";
     setMode("public");
     setShowLogin(false);
-    setPublicPage(page);
+    setPublicPage(targetPage);
+    writePathRoute("public", targetPage);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -179,18 +285,19 @@ function GistyKitchenApp() {
     setMode("public");
     setShowLogin(false);
     setPublicPage("contact");
+    writePathRoute("public", "contact");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function handleOpenPortal() {
+    setMode("portal");
+    writePathRoute("portal");
     if (authenticated) {
       setShowLogin(false);
-      setMode("portal");
       if (!summary && events.length === 0) {
         await loadWorkspace(isAdminAccount(user));
       }
     } else {
-      setMode("portal");
       setShowLogin(true);
     }
   }

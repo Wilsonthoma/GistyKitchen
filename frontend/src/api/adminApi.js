@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+﻿const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 function getCsrfToken() {
   if (typeof document === "undefined") return "";
@@ -36,12 +36,16 @@ export function invalidateCatalogCache() {
   }
 }
 
-export async function apiRequest(path, { method = "GET", body, headers = {} } = {}) {
+export async function apiRequest(
+  path,
+  { method = "GET", body, headers = {} } = {}
+) {
   const upperMethod = String(method || "GET").toUpperCase();
   const url = resolveApiUrl(path);
   const requestHeaders = { ...headers };
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
 
-  if (body !== undefined && !requestHeaders["Content-Type"]) {
+  if (body !== undefined && !isFormData && !requestHeaders["Content-Type"]) {
     requestHeaders["Content-Type"] = "application/json";
   }
 
@@ -60,7 +64,13 @@ export async function apiRequest(path, { method = "GET", body, headers = {} } = 
     credentials: "include",
     headers: requestHeaders,
     ...(body !== undefined
-      ? { body: typeof body === "string" ? body : JSON.stringify(body) }
+      ? {
+          body: isFormData
+            ? body
+            : typeof body === "string"
+            ? body
+            : JSON.stringify(body),
+        }
       : {}),
   });
 
