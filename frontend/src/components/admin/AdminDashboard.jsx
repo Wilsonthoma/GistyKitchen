@@ -1,9 +1,5 @@
 import { Suspense, useState } from "react";
-import {
-  ADMIN_NAV_ITEMS,
-  DEFAULT_WORKSPACE_SETTINGS,
-  WORKSPACE_DEFAULTS,
-} from "../../config/adminWorkspaceConfig";
+import logo from "../../assets/logo.jpg";
 import ThemeToggle from "../shared/ThemeToggle";
 import LoadingSpinner from "../shared/LoadingSpinner";
 import SummaryCards from "./SummaryCards";
@@ -14,6 +10,44 @@ import CatalogManagerView from "./CatalogManagerView";
 import AnalyticsView from "./AnalyticsView";
 import UsersView from "./UsersView";
 import SettingsView from "./SettingsView";
+import { formatKes, formatShortDate } from "../../utils/formatters";
+
+function MenuDrawerIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="w-4 h-4 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <line x1="3" y1="6" x2="21" y2="6" />
+      <line x1="3" y1="12" x2="15" y2="12" />
+      <line x1="3" y1="18" x2="21" y2="18" />
+    </svg>
+  );
+}
+
+function CloseDrawerIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="w-4 h-4 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  );
+}
 
 function UserIcon() {
   return (
@@ -52,6 +86,360 @@ function LogoutIcon() {
   );
 }
 
+function NavIcon({ name }) {
+  const props = {
+    "aria-hidden": "true",
+    viewBox: "0 0 24 24",
+    className: "w-4 h-4 shrink-0",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: "2",
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  };
+
+  switch (name) {
+    case "dashboard":
+      return (
+        <svg {...props}>
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+        </svg>
+      );
+    case "events":
+      return (
+        <svg {...props}>
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+        </svg>
+      );
+    case "inquiries":
+      return (
+        <svg {...props}>
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+      );
+    case "catalog":
+      return (
+        <svg {...props}>
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="8.5" cy="8.5" r="1.5" />
+          <polyline points="21 15 16 10 5 21" />
+        </svg>
+      );
+    case "analytics":
+      return (
+        <svg {...props}>
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+      );
+    case "users":
+      return (
+        <svg {...props}>
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      );
+    default:
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      );
+  }
+}
+
+function SidebarContent({
+  navItems,
+  activeKey,
+  canManageEvents,
+  onSelect,
+  onLogout,
+  showMobileHeader = false,
+  onCloseMobile,
+}) {
+  return (
+    <div className="flex flex-col justify-between h-full gap-6">
+      <div className="space-y-4 overflow-y-auto">
+        {showMobileHeader && (
+          <div
+            className="flex items-center justify-between pb-3 border-b"
+            style={{ borderColor: "var(--gk-border)" }}
+          >
+            <img
+              src={logo}
+              alt="Logo"
+              className="h-9 w-auto max-w-[140px] object-contain shrink-0"
+            />
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Dismiss navigation drawer"
+              className="p-1.5 rounded-lg border hover:opacity-80"
+              style={{
+                borderColor: "var(--gk-border)",
+                backgroundColor: "var(--gk-surface)",
+              }}
+            >
+              <CloseDrawerIcon />
+            </button>
+          </div>
+        )}
+
+        <nav className="space-y-1">
+          {navItems.map((item) => {
+            const active = item.key === activeKey;
+            const locked = item.requiresManage && !canManageEvents;
+
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => onSelect(item.key)}
+                className="w-full flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left text-xs font-bold transition-colors"
+                style={{
+                  backgroundColor: active ? "var(--gk-red)" : "transparent",
+                  color: active ? "var(--gk-white)" : "var(--gk-text-body)",
+                  opacity: locked && !active ? 0.65 : 1,
+                }}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <NavIcon name={item.key} />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.badge != null && (
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums shrink-0"
+                    style={{
+                      backgroundColor: active
+                        ? "var(--gk-white)"
+                        : "var(--gk-red-soft)",
+                      color: "var(--gk-red)",
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div
+        className="pt-3 border-t shrink-0"
+        style={{ borderColor: "var(--gk-border)" }}
+      >
+        <button
+          type="button"
+          onClick={onLogout}
+          className="gk-btn gk-btn-red w-full flex items-center justify-center gap-2 text-xs py-2.5 px-3.5 rounded-lg"
+        >
+          <LogoutIcon />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DashboardOverview({
+  summary,
+  events,
+  inquiries,
+  canManageEvents,
+  onNavigate,
+}) {
+  const safeEvents = Array.isArray(events) ? events : [];
+  const safeInquiries = Array.isArray(inquiries) ? inquiries : [];
+
+  const recentEvents = safeEvents.slice(0, 4);
+  const recentInquiries = safeInquiries.slice(0, 4);
+  const pendingEventsCount = safeEvents.filter(
+    (ev) => Number(ev.balance_due ?? 0) > 0
+  ).length;
+  const newInquiriesCount = safeInquiries.filter(
+    (inq) => inq.status === "new"
+  ).length;
+
+  return (
+    <div className="space-y-6">
+      <SummaryCards summary={summary} />
+
+      <section className="gk-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-0.5">
+          <h3 className="text-sm font-extrabold uppercase tracking-wider">
+            Operations Overview
+          </h3>
+          <p className="text-xs opacity-75">
+            {safeEvents.length} active{" "}
+            {safeEvents.length === 1 ? "event" : "events"} ({pendingEventsCount}{" "}
+            with balance due) &bull; {newInquiriesCount} new{" "}
+            {newInquiriesCount === 1 ? "inquiry" : "inquiries"}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate("events")}
+            className="gk-btn gk-btn-red text-xs py-2 px-3.5"
+          >
+            {canManageEvents ? "Manage & Book Events" : "View Events"}
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate("inquiries")}
+            className="gk-btn gk-btn-black text-xs py-2 px-3.5"
+          >
+            Review Inquiries
+          </button>
+          {canManageEvents && (
+            <button
+              type="button"
+              onClick={() => onNavigate("catalog")}
+              className="gk-btn gk-btn-white text-xs py-2 px-3.5"
+            >
+              Catalog &amp; Gallery
+            </button>
+          )}
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section className="gk-card p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-extrabold">
+              Upcoming &amp; Recent Events
+            </h3>
+            <button
+              type="button"
+              onClick={() => onNavigate("events")}
+              className="text-xs font-extrabold underline shrink-0"
+              style={{ color: "var(--gk-red)" }}
+            >
+              View all
+            </button>
+          </div>
+
+          {recentEvents.length === 0 ? (
+            <div
+              className="rounded-xl border border-dashed p-6 text-center text-xs opacity-75"
+              style={{ borderColor: "var(--gk-border)" }}
+            >
+              No events scheduled yet.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {recentEvents.map((ev) => {
+                const quoted = Number(ev.total_quote || 0);
+                const paid = Number(ev.amount_paid ?? ev.total_paid ?? 0);
+                const balance = Math.max(
+                  0,
+                  Number(ev.balance_due ?? quoted - paid)
+                );
+
+                return (
+                  <div
+                    key={ev.id}
+                    className="rounded-xl border p-3.5 flex items-center justify-between gap-3 text-xs"
+                    style={{
+                      backgroundColor: "var(--gk-surface)",
+                      borderColor: "var(--gk-border)",
+                    }}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-extrabold truncate">{ev.event_name}</p>
+                      <p className="opacity-75 truncate">
+                        {ev.client_name} &bull; {formatShortDate(ev.event_date)}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <p className="font-extrabold">{formatKes(quoted)}</p>
+                      <p
+                        className="font-bold"
+                        style={{
+                          color: balance > 0 ? "var(--gk-red)" : "inherit",
+                        }}
+                      >
+                        {balance > 0
+                          ? `Due: ${formatKes(balance)}`
+                          : "Settled"}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="gk-card p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-base font-extrabold">Recent Inquiries</h3>
+            <button
+              type="button"
+              onClick={() => onNavigate("inquiries")}
+              className="text-xs font-extrabold underline shrink-0"
+              style={{ color: "var(--gk-red)" }}
+            >
+              View all
+            </button>
+          </div>
+
+          {recentInquiries.length === 0 ? (
+            <div
+              className="rounded-xl border border-dashed p-6 text-center text-xs opacity-75"
+              style={{ borderColor: "var(--gk-border)" }}
+            >
+              No client inquiries yet.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {recentInquiries.map((inq) => (
+                <div
+                  key={inq.id}
+                  className="rounded-xl border p-3.5 flex items-center justify-between gap-3 text-xs"
+                  style={{
+                    backgroundColor: "var(--gk-surface)",
+                    borderColor: "var(--gk-border)",
+                  }}
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-extrabold truncate">
+                      {inq.client_name || inq.full_name || "Client Inquiry"}
+                    </p>
+                    <p className="opacity-75 capitalize truncate">
+                      {inq.event_type || "Catering"} &bull;{" "}
+                      {formatShortDate(inq.event_date || inq.created_at)}
+                    </p>
+                  </div>
+                  <span
+                    className={
+                      inq.status === "new" ? "gk-badge-red" : "gk-badge-black"
+                    }
+                  >
+                    {inq.status || "new"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminDashboard({
   user,
   canManageEvents,
@@ -65,49 +453,45 @@ export default function AdminDashboard({
   onRefresh,
   onLogout,
   onWorkspaceChanged,
-  navItems = ADMIN_NAV_ITEMS,
-  initialSettings = null,
-  onSaveSettings,
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState(navItems[0]?.key || "dashboard");
-  const [workspaceSettings, setWorkspaceSettings] = useState(() => ({
-    ...DEFAULT_WORKSPACE_SETTINGS,
-    ...(initialSettings || {}),
-  }));
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("dashboard");
 
   const safeInquiries = Array.isArray(inquiries) ? inquiries : [];
   const newInquiriesCount = safeInquiries.filter(
     (item) => item.status === "new"
   ).length;
 
+  const navItems = [
+    { key: "dashboard", label: "Dashboard", requiresManage: false },
+    { key: "events", label: "Events & Payments", requiresManage: false },
+    {
+      key: "inquiries",
+      label: "Inquiries",
+      badge: newInquiriesCount > 0 ? newInquiriesCount : null,
+      requiresManage: false,
+    },
+    { key: "catalog", label: "Catalog & Gallery", requiresManage: true },
+    { key: "analytics", label: "Analytics", requiresManage: true },
+    { key: "users", label: "Users & Roles", requiresManage: true },
+    { key: "settings", label: "Settings", requiresManage: false },
+  ];
+
   const currentTab =
     navItems.find((item) => item.key === activeTab) || navItems[0];
 
-  const isRestricted = currentTab?.requiresManage && !canManageEvents;
+  const isRestricted = currentTab.requiresManage && !canManageEvents;
 
   const roleText =
     Array.isArray(user?.roles) && user.roles.length > 0
       ? user.roles.join(", ")
       : user?.is_superuser
       ? "Superuser"
-      : WORKSPACE_DEFAULTS.defaultRoleLabel;
+      : "Admin";
 
   function handleSelectTab(key) {
     setActiveTab(key);
-    const shouldCollapse =
-      workspaceSettings.collapseSidebarOnMobile ??
-      DEFAULT_WORKSPACE_SETTINGS.collapseSidebarOnMobile;
-    if (shouldCollapse && window.innerWidth < WORKSPACE_DEFAULTS.mobileBreakpointPx) {
-      setSidebarOpen(false);
-    }
-  }
-
-  async function handlePersistSettings(nextSettings) {
-    setWorkspaceSettings(nextSettings);
-    if (typeof onSaveSettings === "function") {
-      await onSaveSettings(nextSettings);
-    }
+    setMobileDrawerOpen(false);
   }
 
   return (
@@ -123,15 +507,19 @@ export default function AdminDashboard({
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => setSidebarOpen((open) => !open)}
-            aria-label="Toggle navigation"
-            className="gk-btn gk-btn-black text-xs py-1.5 px-3 shrink-0"
+            onClick={() => setMobileDrawerOpen((prev) => !prev)}
+            aria-label="Open navigation drawer"
+            aria-expanded={mobileDrawerOpen}
+            className="md:hidden gk-btn gk-btn-black p-2 rounded-lg shrink-0"
           >
-            {sidebarOpen ? "Close" : "Menu"}
+            <MenuDrawerIcon />
           </button>
-          <span className="text-xs sm:text-sm font-extrabold truncate">
-            {currentTab?.label}
-          </span>
+
+          <img
+            src={logo}
+            alt="Logo"
+            className="h-9 sm:h-10 w-auto max-w-[140px] sm:max-w-[170px] object-contain shrink-0"
+          />
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -139,7 +527,7 @@ export default function AdminDashboard({
             type="button"
             onClick={onRefresh}
             disabled={loadingData}
-            className="gk-btn gk-btn-white text-xs py-1.5 px-3"
+            className="gk-btn gk-btn-white text-xs py-1.5 px-2.5 sm:px-3"
           >
             {loadingData ? "Syncing..." : "Refresh"}
           </button>
@@ -148,90 +536,78 @@ export default function AdminDashboard({
 
           <div
             aria-label="Admin profile"
-            className="flex items-center gap-1.5 rounded-full border px-3 py-1.5"
+            className="flex items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-1.5"
             style={{
               backgroundColor: "var(--gk-white)",
               borderColor: "var(--gk-border)",
             }}
           >
             <UserIcon />
-            <span className="text-xs font-extrabold">Admin</span>
+            <span className="text-xs font-extrabold hidden sm:inline">
+              Admin
+            </span>
           </div>
         </div>
       </header>
 
-      <div className="flex-1 flex flex-col md:flex-row min-h-0 md:overflow-hidden">
-        {sidebarOpen && (
-          <aside
-            aria-label="Admin navigation"
-            className="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r p-3.5 flex flex-col justify-between gap-6 md:h-full md:overflow-y-auto"
-            style={{
-              backgroundColor: "var(--gk-white)",
-              borderColor: "var(--gk-border)",
-            }}
-          >
-            <nav className="space-y-1">
-              {navItems.map((item) => {
-                const active = item.key === currentTab?.key;
-                const locked = item.requiresManage && !canManageEvents;
-                const badgeCount =
-                  item.key === "inquiries" && newInquiriesCount > 0
-                    ? newInquiriesCount
-                    : null;
-
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => handleSelectTab(item.key)}
-                    className="w-full flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left text-xs font-bold transition-colors"
-                    style={{
-                      backgroundColor: active
-                        ? "var(--gk-red)"
-                        : "transparent",
-                      color: active
-                        ? "var(--gk-white)"
-                        : "var(--gk-text-body)",
-                      opacity: locked && !active ? 0.65 : 1,
-                    }}
-                  >
-                    <span className="truncate">{item.label}</span>
-                    {badgeCount != null && (
-                      <span
-                        className="px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums shrink-0"
-                        style={{
-                          backgroundColor: active
-                            ? "var(--gk-white)"
-                            : "var(--gk-red-soft)",
-                          color: "var(--gk-red)",
-                        }}
-                      >
-                        {badgeCount}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-
-            <div
-              className="pt-3 border-t"
-              style={{ borderColor: "var(--gk-border)" }}
-            >
-              <button
-                type="button"
-                onClick={onLogout}
-                className="gk-btn gk-btn-red w-full flex items-center justify-center gap-2 text-xs py-2.5 px-3.5 rounded-lg"
-              >
-                <LogoutIcon />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </aside>
+      <div className="relative flex-1 flex min-h-0 md:overflow-hidden">
+        {mobileDrawerOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileDrawerOpen(false)}
+            className="md:hidden fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px]"
+          />
         )}
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 md:h-full md:overflow-y-auto">
+        <aside
+          aria-label="Mobile admin navigation"
+          className={`md:hidden fixed inset-y-0 left-0 z-40 w-64 max-w-[82vw] border-r p-4 transition-transform duration-200 ease-out shadow-xl ${
+            mobileDrawerOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+          style={{
+            backgroundColor: "var(--gk-white)",
+            borderColor: "var(--gk-border)",
+          }}
+        >
+          <SidebarContent
+            navItems={navItems}
+            activeKey={currentTab.key}
+            canManageEvents={canManageEvents}
+            onSelect={handleSelectTab}
+            onLogout={onLogout}
+            showMobileHeader
+            onCloseMobile={() => setMobileDrawerOpen(false)}
+          />
+        </aside>
+
+        <aside
+          aria-label="Admin navigation"
+          className="hidden md:flex md:w-60 lg:w-64 shrink-0 border-r p-4 h-full overflow-y-auto flex-col"
+          style={{
+            backgroundColor: "var(--gk-white)",
+            borderColor: "var(--gk-border)",
+          }}
+        >
+          <SidebarContent
+            navItems={navItems}
+            activeKey={currentTab.key}
+            canManageEvents={canManageEvents}
+            onSelect={handleSelectTab}
+            onLogout={onLogout}
+          />
+        </aside>
+
+        <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 md:h-full md:overflow-y-auto">
           <div className="max-w-6xl mx-auto space-y-6">
+            <div
+              className="pb-3 border-b flex items-center justify-between gap-3"
+              style={{ borderColor: "var(--gk-border)" }}
+            >
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                {currentTab.label}
+              </h1>
+            </div>
+
             {workspaceError && (
               <div
                 role="alert"
@@ -256,7 +632,7 @@ export default function AdminDashboard({
                   borderColor: "var(--gk-border)",
                 }}
               >
-                Access restricted for {currentTab?.label}.
+                Access restricted for {currentTab.label}.
               </div>
             ) : (
               <Suspense fallback={<LoadingSpinner label="Loading view..." />}>
@@ -288,14 +664,15 @@ export default function AdminDashboard({
                     onUsersChanged={onWorkspaceChanged}
                   />
                 ) : activeTab === "settings" ? (
-                  <SettingsView
-                    roleText={roleText}
-                    initialSettings={workspaceSettings}
-                    onSettingsChange={setWorkspaceSettings}
-                    onSaveSettings={handlePersistSettings}
-                  />
+                  <SettingsView roleText={roleText} />
                 ) : (
-                  <SummaryCards summary={summary} />
+                  <DashboardOverview
+                    summary={summary}
+                    events={events}
+                    inquiries={safeInquiries}
+                    canManageEvents={canManageEvents}
+                    onNavigate={handleSelectTab}
+                  />
                 )}
               </Suspense>
             )}
