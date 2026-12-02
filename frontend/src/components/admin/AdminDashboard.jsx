@@ -450,7 +450,6 @@ export default function AdminDashboard({
   users,
   loadingData,
   workspaceError,
-  onRefresh,
   onLogout,
   onWorkspaceChanged,
 }) {
@@ -523,15 +522,6 @@ export default function AdminDashboard({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loadingData}
-            className="gk-btn gk-btn-white text-xs py-1.5 px-2.5 sm:px-3"
-          >
-            {loadingData ? "Syncing..." : "Refresh"}
-          </button>
-
           <ThemeToggle />
 
           <div
