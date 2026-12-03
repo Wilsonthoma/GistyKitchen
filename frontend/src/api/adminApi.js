@@ -1,4 +1,12 @@
-﻿const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const DEFAULT_API_BASE =
+  typeof window !== "undefined" &&
+  ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? `http://${window.location.hostname}:8000`
+    : "";
+const API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE).replace(
+  /\/+$/,
+  ""
+);
 
 function getCsrfToken() {
   if (typeof document === "undefined") return "";
@@ -111,6 +119,10 @@ export async function apiRequest(
     }
 
     throw new Error(`Request failed (${response.status}) for ${url}`);
+  }
+
+  if (rawText && !isJson) {
+    throw new Error(`Expected a JSON response from ${url}.`);
   }
 
   return data;

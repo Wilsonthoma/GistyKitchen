@@ -18,27 +18,15 @@ export default function MediaFieldGroup({
     };
   }, [previewUrl]);
 
-  function handleFileInput(e) {
+  const handleFileInput = (e) => {
     const file = e.target.files?.[0] || null;
-    if (!file) {
-      onFileChange(null, "");
-      return;
-    }
-    if (previewUrl && previewUrl.startsWith("blob:")) {
-      URL.revokeObjectURL(previewUrl);
-    }
-    onFileChange(file, URL.createObjectURL(file));
-  }
+    if (file) onFileChange(file, URL.createObjectURL(file));
+  };
 
-  function handleRemoveSelected() {
-    if (inputRef.current) {
-      inputRef.current.value = "";
-    }
-    if (previewUrl && previewUrl.startsWith("blob:")) {
-      URL.revokeObjectURL(previewUrl);
-    }
+  const handleRemoveSelected = () => {
+    if (inputRef.current) inputRef.current.value = "";
     onClearFile();
-  }
+  };
 
   return (
     <div
@@ -54,7 +42,7 @@ export default function MediaFieldGroup({
           <button
             type="button"
             onClick={handleRemoveSelected}
-            className="text-[11px] font-bold underline opacity-80 hover:opacity-100"
+            className="text-[11px] font-bold underline opacity-80 hover:opacity-100 cursor-pointer bg-transparent border-0 p-0"
           >
             Remove
           </button>
@@ -64,7 +52,8 @@ export default function MediaFieldGroup({
       <input
         ref={inputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif,image/*"
+        accept="image/png,image/jpeg,image/webp,image/gif"
+        aria-label={label}
         onChange={handleFileInput}
         className="w-full rounded-lg border px-3 py-2 text-xs file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-xs file:font-bold file:cursor-pointer"
         style={INPUT_STYLE}
@@ -87,7 +76,7 @@ export default function MediaFieldGroup({
           <img
             src={previewUrl}
             alt="Preview"
-            className="w-full h-40 object-cover"
+            className="w-full h-40 object-cover block"
           />
         </div>
       )}

@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
-import { cateringApi } from "../../api/client";
 import { STANDARD_SERVICE_SLUGS } from "../../config/publicServices";
+import { useCatalog } from "../../hooks/useCatalog";
 
 function getServiceSlug(record) {
   return String(record?.service_slug || record?.category || record?.slug || "")
@@ -14,42 +13,63 @@ export default function ServiceDirectoryPage({
   onNavigate,
   onOpenMenuSection,
 }) {
-  const { tp, getServiceCopy } = usePublicLanguage();
-  const [menuItems, setMenuItems] = useState([]);
-  const [menuLoadError, setMenuLoadError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    cateringApi
-      .listMenuItems()
-      .then((response) => {
-        if (!active) return;
-        const rows = Array.isArray(response)
-          ? response
-          : Array.isArray(response?.results)
-          ? response.results
-          : [];
-        setMenuItems(rows);
-      })
-      .catch(() => {
-        if (active) setMenuLoadError(true);
-      });
-
-    return () => {
-      active = false;
+  const { tp, getServiceCopy, publicLang } = usePublicLanguage();
+  const { services: catalogServices, menus: menuItems, loading, error } =
+    useCatalog();
+  const services = STANDARD_SERVICE_SLUGS.map((slug) => {
+    const localized = getServiceCopy(slug);
+    const published = catalogServices.find((service) => service.slug === slug);
+    const usePublishedCopy = publicLang !== "sw";
+    return {
+      slug,
+      ...localized,
+      name:
+        usePublishedCopy && published?.title ? published.title : localized.name,
+      summary:
+        usePublishedCopy && published?.summary
+          ? published.summary
+          : localized.summary,
+      fit:
+        usePublishedCopy && published?.who_for
+          ? published.who_for
+          : localized.fit,
+      offer:
+        usePublishedCopy && (published?.overview || published?.included)
+          ? published.overview || published.included
+          : localized.offer,
     };
-  }, []);
+  });
+  const menuCounts = new Map();
 
-  const services = STANDARD_SERVICE_SLUGS.map((slug) => ({
-    slug,
-    ...getServiceCopy(slug),
-  }));
+  menuItems.forEach((item) => {
+    const slug = getServiceSlug(item);
+    if (slug) menuCounts.set(slug, (menuCounts.get(slug) || 0) + 1);
+  });
+
+  let catalogStatus = null;
+  if (loading) {
+    catalogStatus = {
+      role: "status",
+      message: tp("catalogLoadingLabel", "Loading menu information…"),
+    };
+  } else if (error) {
+    catalogStatus = {
+      role: "alert",
+      message: tp("catalogUnavailableLabel", "Menu information unavailable"),
+    };
+  } else if (menuCounts.size === 0) {
+    catalogStatus = {
+      role: "status",
+      message: tp("catalogComingSoonLabel", "Menus coming soon"),
+    };
+  }
 
   return (
-    <section className="space-y-8 py-8 md:py-12">
-      <header className="flex flex-col gap-5 rounded-2xl border p-6 md:flex-row md:items-center md:justify-between md:p-8"
+    <section className="space-y-6 py-6 sm:py-8 md:py-10">
+      <header
+        className="flex flex-col gap-5 rounded-2xl border p-5 sm:p-6 md:flex-row md:items-center md:justify-between md:p-8"
         style={{
-          backgroundColor: "var(--gk-surface)",
+          backgroundColor: "var(--gk-white)",
           borderColor: "var(--gk-border-subtle)",
         }}
       >
@@ -63,13 +83,18 @@ export default function ServiceDirectoryPage({
           >
             {tp("navServices", "Services")}
           </span>
-          <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl"
-            style={{ color: "var(--gk-text-heading)" }}
+          <h1
+            className="text-xl font-bold tracking-tight"
+            style={{
+              color: "var(--gk-text-heading)",
+              fontFamily: "var(--gk-font-body)",
+              fontSize: "clamp(1.25rem, 1rem + 1.2vw, 1.75rem)",
+            }}
           >
             {tp("servicesHeading", "Catering Services")}
           </h1>
           <p
-            className="text-sm leading-relaxed md:text-base"
+            className="text-sm leading-relaxed sm:text-base"
             style={{ color: "var(--gk-text-body)" }}
           >
             {tp("servicesSubtitle", "Explore our catering services.")}
@@ -83,77 +108,103 @@ export default function ServiceDirectoryPage({
               customMenu: true,
             })
           }
-          className="shrink-0 cursor-pointer rounded-xl border-0 px-5 py-3 text-sm font-bold"
+          className="w-full shrink-0 cursor-pointer rounded-xl border-0 px-5 py-3 text-sm font-bold no-underline transition-opacity hover:opacity-90 sm:w-auto"
           style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
         >
           {tp("customMenuConsultationCta", "Request a Custom Menu")}
         </button>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      {catalogStatus && (
+        <p
+          role={catalogStatus.role}
+          className="rounded-xl border px-4 py-3 text-sm"
+          style={{
+            backgroundColor: "var(--gk-white)",
+            borderColor: "var(--gk-border-subtle)",
+            color: "var(--gk-text-muted)",
+          }}
+        >
+          {catalogStatus.message}
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
         {services.map((service) => {
-          const menuCount = menuItems.filter(
-            (item) => getServiceSlug(item) === service.slug
-          ).length;
-          const catalogStatus = menuLoadError
-            ? tp("catalogUnavailableLabel")
-            : tp("catalogComingSoonLabel");
+          const menuCount = menuCounts.get(service.slug) || 0;
 
           return (
             <article
               key={service.slug}
-              className="flex flex-col justify-between space-y-4 rounded-2xl border p-6"
+              className="flex h-full flex-col gap-5 rounded-2xl border p-4 sm:p-5"
               style={{
-                backgroundColor: "var(--gk-surface)",
+                backgroundColor: "var(--gk-white)",
                 borderColor: "var(--gk-border-subtle)",
               }}
             >
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <h2
-                    className="text-xl font-bold"
-                    style={{ color: "var(--gk-text-heading)" }}
+                    className="text-lg font-bold leading-snug sm:text-xl"
+                    style={{
+                      color: "var(--gk-text-heading)",
+                      fontFamily: "var(--gk-font-body)",
+                      fontWeight: 700,
+                    }}
                   >
                     {service.name}
                   </h2>
-                  <span
-                    className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold"
-                    style={{
-                      backgroundColor: "var(--gk-red-soft)",
-                      color: "var(--gk-red)",
-                    }}
-                  >
-                    {menuCount > 0
-                      ? `${menuCount} ${tp("menusCountLabel")}`
-                      : catalogStatus}
-                  </span>
+                  {menuCount > 0 && (
+                    <span
+                      className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
+                      style={{
+                        backgroundColor: "var(--gk-red-soft)",
+                        color: "var(--gk-red)",
+                      }}
+                    >
+                      {menuCount}{" "}
+                      {tp(
+                        menuCount === 1 ? "menuAvailableLabel" : "menusCountLabel"
+                      )}
+                    </span>
+                  )}
                 </div>
 
-                <div className="space-y-2 text-sm">
+                <dl className="space-y-3 text-sm leading-relaxed">
                   {service.fit && (
-                    <p style={{ color: "var(--gk-text-body)" }}>
-                      <strong style={{ color: "var(--gk-text-heading)" }}>
-                        {tp("whoItIsForLabel")}:
-                      </strong>{" "}
-                      {service.fit}
-                    </p>
+                    <div className="space-y-1">
+                      <dt
+                        className="text-xs font-bold uppercase tracking-wide"
+                        style={{ color: "var(--gk-text-muted)" }}
+                      >
+                        {tp("whoItIsForLabel")}
+                      </dt>
+                      <dd style={{ color: "var(--gk-text-body)" }}>
+                        {service.fit}
+                      </dd>
+                    </div>
                   )}
                   {service.offer && (
-                    <p style={{ color: "var(--gk-text-body)" }}>
-                      <strong style={{ color: "var(--gk-text-heading)" }}>
-                        {tp("howWeOfferItLabel")}:
-                      </strong>{" "}
-                      {service.offer}
-                    </p>
+                    <div className="space-y-1">
+                      <dt
+                        className="text-xs font-bold uppercase tracking-wide"
+                        style={{ color: "var(--gk-text-muted)" }}
+                      >
+                        {tp("howWeOfferItLabel")}
+                      </dt>
+                      <dd style={{ color: "var(--gk-text-body)" }}>
+                        {service.offer}
+                      </dd>
+                    </div>
                   )}
-                </div>
+                </dl>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-3">
+              <div className="mt-auto flex flex-wrap gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => onNavigate?.(service.slug)}
-                  className="cursor-pointer rounded-xl border-0 px-4 py-2 text-xs font-bold"
+                  className="min-w-[7rem] flex-1 cursor-pointer rounded-xl border-0 px-3 py-2.5 text-xs font-bold no-underline transition-opacity hover:opacity-90"
                   style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
                 >
                   {tp("openServicePageCta")}
@@ -161,7 +212,7 @@ export default function ServiceDirectoryPage({
                 <button
                   type="button"
                   onClick={() => onOpenMenuSection?.(service.slug)}
-                  className="cursor-pointer rounded-xl px-4 py-2 text-xs font-bold"
+                  className="min-w-[7rem] flex-1 cursor-pointer rounded-xl px-3 py-2.5 text-xs font-bold no-underline transition-colors"
                   style={{
                     backgroundColor: "transparent",
                     color: "var(--gk-text-heading)",
@@ -169,19 +220,6 @@ export default function ServiceDirectoryPage({
                   }}
                 >
                   {tp("viewServiceMenusCta")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onBookInquiry?.(
-                      `${service.name} — ${tp("customMenuConsultationLabel")}`,
-                      { customMenu: true }
-                    )
-                  }
-                  className="cursor-pointer border-0 bg-transparent p-0 text-xs font-bold underline"
-                  style={{ color: "var(--gk-red)" }}
-                >
-                  {tp("customMenuConsultationCta")}
                 </button>
               </div>
             </article>

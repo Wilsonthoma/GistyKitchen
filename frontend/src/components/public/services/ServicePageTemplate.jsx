@@ -1,16 +1,10 @@
-import { useEffect, useState } from "react";
 import { usePublicLanguage } from "../../../context/PublicLanguageContext";
-import { cateringApi } from "../../../api/client";
+import { useCatalog } from "../../../hooks/useCatalog";
 
 function matchesServiceSlug(item, slug) {
-  const haystack = `${item?.category || ""} ${item?.service_slug || ""} ${
-    item?.slug || ""
-  } ${item?.name || ""}`.toLowerCase();
   const normalized = String(slug || "").toLowerCase();
-  const tokens = normalized.split("-").filter((t) => t.length > 2);
-  return (
-    haystack.includes(normalized) ||
-    tokens.some((token) => haystack.includes(token))
+  return [item?.service_slug, item?.category, item?.slug].some(
+    (value) => String(value || "").toLowerCase() === normalized
   );
 }
 
@@ -20,37 +14,37 @@ export default function ServicePageTemplate({
   onOpenMenuSection,
   onNavigate,
 }) {
-  const { tp, getServiceCopy } = usePublicLanguage();
+  const { tp, getServiceCopy, publicLang } = usePublicLanguage();
+  const { menus: catalogMenus, services: catalogServices, loading } =
+    useCatalog();
   const serviceMeta = getServiceCopy(slug);
+  const publishedService = catalogServices.find(
+    (service) => service.slug === slug
+  );
+  const usePublishedCopy = publicLang !== "sw";
 
-  const title = serviceMeta.name || slug.replace(/-/g, " ");
+  const title =
+    (usePublishedCopy && publishedService?.title) ||
+    serviceMeta.name ||
+    slug.replace(/-/g, " ");
   const badge = serviceMeta.badge || tp("navServices");
-  const subtitle = serviceMeta.subtitle || tp("servicesSubtitle") || "";
-  const whoItIsFor = serviceMeta.fit || tp("serviceDefaultFit") || "";
-  const howItIsOffered = serviceMeta.offer || tp("serviceDefaultOffer") || "";
-
-  const [menus, setMenus] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoading(true);
-      try {
-        const res = await cateringApi.listMenuItems();
-        if (!active) return;
-        const rows = Array.isArray(res) ? res : res?.results || [];
-        setMenus(rows.filter((row) => matchesServiceSlug(row, slug)));
-      } catch {
-        if (active) setMenus([]);
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [slug]);
+  const subtitle =
+    (usePublishedCopy && publishedService?.summary) ||
+    serviceMeta.subtitle ||
+    tp("servicesSubtitle") ||
+    "";
+  const whoItIsFor =
+    (usePublishedCopy && publishedService?.who_for) ||
+    serviceMeta.fit ||
+    tp("serviceDefaultFit") ||
+    "";
+  const howItIsOffered =
+    (usePublishedCopy &&
+      (publishedService?.overview || publishedService?.included)) ||
+    serviceMeta.offer ||
+    tp("serviceDefaultOffer") ||
+    "";
+  const menus = catalogMenus.filter((item) => matchesServiceSlug(item, slug));
 
   return (
     <section className="py-8 md:py-12 space-y-8">

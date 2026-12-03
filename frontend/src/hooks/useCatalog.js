@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+import { cateringApi } from "../api/client";
 
 let cachedCatalog = null;
 
 export function invalidateCatalogCache() {
   cachedCatalog = null;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("gk:catalog-invalidated", invalidateCatalogCache);
 }
 
 function normalizeCatalog(data) {
@@ -26,41 +29,46 @@ export function useCatalog() {
   const [loading, setLoading] = useState(!cachedCatalog);
   const [error, setError] = useState("");
 
-  const fetchCatalog = useCallback(async (force = false, signal) => {
+  const fetchCatalog = useCallback(async (force = false) => {
     if (!force && cachedCatalog) {
-      setCatalog(cachedCatalog);
-      setLoading(false);
       return cachedCatalog;
     }
 
-    setLoading(true);
-    setError("");
     try {
-      const res = await fetch(`${API_BASE}/api/catalog/`, { signal });
-      if (!res.ok) throw new Error(`Failed to load catalog (${res.status})`);
-      const data = await res.json();
+      const data = await cateringApi.catalog();
       const normalized = normalizeCatalog(data);
       cachedCatalog = normalized;
       setCatalog(normalized);
       setLoading(false);
+      setError("");
       return normalized;
     } catch (err) {
-      if (err.name !== "AbortError") {
-        setError(err.message || "Unable to load catalog.");
-        setLoading(false);
-      }
+      setError(err?.message || "Unable to load catalog.");
+      setLoading(false);
       return null;
     }
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchCatalog(false, controller.signal);
-    return () => controller.abort();
+    fetchCatalog();
+  }, [fetchCatalog]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const handleInvalidation = () => {
+      setLoading(true);
+      setError("");
+      fetchCatalog(true);
+    };
+    window.addEventListener("gk:catalog-invalidated", handleInvalidation);
+    return () =>
+      window.removeEventListener("gk:catalog-invalidated", handleInvalidation);
   }, [fetchCatalog]);
 
   const refreshCatalog = useCallback(() => {
     invalidateCatalogCache();
+    setLoading(true);
+    setError("");
     return fetchCatalog(true);
   }, [fetchCatalog]);
 

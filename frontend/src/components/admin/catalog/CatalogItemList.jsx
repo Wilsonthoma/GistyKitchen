@@ -1,20 +1,22 @@
 ﻿import { formatKes } from "../../../utils/formatters";
 import LoadingSpinner from "../../shared/LoadingSpinner";
 import {
-  GALLERY_CATEGORY_OPTIONS,
   INPUT_STYLE,
   MENU_CATEGORY_OPTIONS,
   resolveItemImage,
   SERVICE_SLUG_OPTIONS,
+  SERVICE_TYPE_OPTIONS,
 } from "./catalogConfig";
 
-const CATEGORY_LABELS = new Map(
+const SLUG_LABELS = new Map(
   [
-    ...GALLERY_CATEGORY_OPTIONS,
-    ...MENU_CATEGORY_OPTIONS,
     ...SERVICE_SLUG_OPTIONS,
-  ].map((option) => [option.value, option.label])
+    ...SERVICE_TYPE_OPTIONS,
+    ...MENU_CATEGORY_OPTIONS,
+  ].map((opt) => [opt.value, opt.label])
 );
+
+const STATUS_TABS = new Set(["packages", "services", "gallery"]);
 
 export default function CatalogItemList({
   activeTab,
@@ -29,15 +31,25 @@ export default function CatalogItemList({
   onDelete,
 }) {
   const query = searchQuery.trim().toLowerCase();
-  const filtered = items.filter((item) => {
-    if (!query) return true;
-    const text = `${item.name || ""} ${item.title || ""} ${
-      item.subtitle || ""
-    } ${item.service_slug || ""} ${item.slug || ""} ${item.category || ""} ${
-      item.location || ""
-    } ${item.author || ""}`.toLowerCase();
-    return text.includes(query);
-  });
+  const filtered = query
+    ? items.filter((item) =>
+        [
+          item.name,
+          item.title,
+          item.subtitle,
+          item.service_slug,
+          item.service_type,
+          item.slug,
+          item.location,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(query)
+      )
+    : items;
+
+  const searchPlaceholder = `Search ${currentTab.label.toLowerCase()}...`;
 
   return (
     <section className="space-y-4">
@@ -52,8 +64,8 @@ export default function CatalogItemList({
           type="search"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={`Search ${currentTab.label.toLowerCase()}...`}
-          aria-label={`Search ${currentTab.label.toLowerCase()}`}
+          placeholder={searchPlaceholder}
+          aria-label={searchPlaceholder}
           className="w-full rounded-xl border px-3.5 py-2 text-sm"
           style={INPUT_STYLE}
         />
@@ -61,7 +73,7 @@ export default function CatalogItemList({
           type="button"
           onClick={onRetry}
           disabled={loading}
-          className="rounded-xl border px-3.5 py-2 text-xs font-extrabold shrink-0 disabled:opacity-60"
+          className="rounded-xl border px-3.5 py-2 text-xs font-extrabold shrink-0 cursor-pointer disabled:opacity-60"
           style={{
             borderColor: "var(--gk-border)",
             backgroundColor: "var(--gk-surface)",
@@ -74,20 +86,13 @@ export default function CatalogItemList({
       {error ? (
         <div
           role="alert"
-          className="rounded-2xl border p-6 space-y-3"
+          className="rounded-2xl border p-6"
           style={{
             borderColor: "var(--gk-red)",
             backgroundColor: "var(--gk-red-soft)",
           }}
         >
           <p className="text-sm font-semibold">{error}</p>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="gk-btn gk-btn-red text-xs py-2 px-4 rounded-xl"
-          >
-            Try Again
-          </button>
         </div>
       ) : loading ? (
         <div
@@ -123,14 +128,27 @@ export default function CatalogItemList({
               item.subtitle ||
               item.description ||
               item.caption;
-            const categoryLabel =
-              item.category_label ||
-              (activeTab === "menus" && item.category === item.service_slug
-                ? ""
-                : CATEGORY_LABELS.get(item.category) || item.category);
+            const slugKey =
+              item.service_type || item.service_slug || item.slug || "";
+            const badgeLabel = SLUG_LABELS.get(slugKey) || slugKey;
             const isInactive =
-              ["packages", "services", "categories"].includes(activeTab) &&
-              item.is_active === false;
+              STATUS_TABS.has(activeTab) && item.is_active === false;
+            const isUnavailable =
+              activeTab === "menus" && item.is_available === false;
+            const metaText =
+              activeTab === "menus"
+                ? [item.serving_info, item.dietary_notes]
+                    .filter(Boolean)
+                    .join(" • ")
+                : activeTab === "services"
+                ? [item.pricing_summary, item.who_for].filter(Boolean).join(" • ")
+                : activeTab === "gallery"
+                ? item.location || ""
+                : "";
+            const hasPrice =
+              item.price_kes !== undefined &&
+              item.price_kes !== null &&
+              item.price_kes !== "";
 
             return (
               <article
@@ -145,7 +163,7 @@ export default function CatalogItemList({
                   {thumb ? (
                     <img
                       src={thumb}
-                      alt=""
+                      alt={title}
                       className="w-16 h-16 rounded-xl object-cover shrink-0 border"
                       style={{ borderColor: "var(--gk-border)" }}
                     />
@@ -170,24 +188,13 @@ export default function CatalogItemList({
                       {item.is_featured && (
                         <span className="gk-badge-red">Featured</span>
                       )}
-                      {categoryLabel && (
-                        <span className="gk-badge-black">{categoryLabel}</span>
+                      {badgeLabel && (
+                        <span className="gk-badge-black">{badgeLabel}</span>
                       )}
                       {isInactive && (
                         <span className="gk-badge-red">Inactive</span>
                       )}
-                      {activeTab === "blog" && (
-                        <span
-                          className={
-                            item.is_published !== false
-                              ? "gk-badge-black"
-                              : "gk-badge-red"
-                          }
-                        >
-                          {item.is_published !== false ? "Published" : "Draft"}
-                        </span>
-                      )}
-                      {activeTab === "menus" && item.is_available === false && (
+                      {isUnavailable && (
                         <span className="gk-badge-red">Unavailable</span>
                       )}
                     </div>
@@ -198,33 +205,11 @@ export default function CatalogItemList({
                       </p>
                     )}
 
-                    {activeTab === "menus" &&
-                      (item.serving_info || item.dietary_notes) && (
-                        <p className="text-xs opacity-80">
-                          {[item.serving_info, item.dietary_notes]
-                            .filter(Boolean)
-                            .join(" • ")}
-                        </p>
-                      )}
-
-                    {activeTab === "services" &&
-                      (item.pricing_summary || item.where) && (
-                        <p className="text-xs opacity-80">
-                          {[item.pricing_summary, item.where]
-                            .filter(Boolean)
-                            .join(" • ")}
-                        </p>
-                      )}
-
-                    {activeTab === "gallery" && item.location && (
-                      <p className="text-xs opacity-75">{item.location}</p>
+                    {metaText && (
+                      <p className="text-xs opacity-80">{metaText}</p>
                     )}
 
-                    {activeTab === "blog" && item.author && (
-                      <p className="text-xs opacity-75">By {item.author}</p>
-                    )}
-
-                    {item.price_kes !== undefined && item.price_kes !== null && (
+                    {hasPrice && (
                       <p
                         className="text-sm font-extrabold tabular-nums"
                         style={{ color: "var(--gk-red)" }}
@@ -241,7 +226,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onEdit(item)}
                     aria-label={`Edit ${title}`}
-                    className="gk-btn gk-btn-black text-xs py-1.5 px-3.5 rounded-lg"
+                    className="gk-btn gk-btn-black text-xs py-1.5 px-3.5 rounded-lg cursor-pointer"
                   >
                     Edit
                   </button>
@@ -249,7 +234,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onDelete(item.id)}
                     aria-label={`Delete ${title}`}
-                    className="gk-btn gk-btn-red text-xs py-1.5 px-3.5 rounded-lg"
+                    className="gk-btn gk-btn-red text-xs py-1.5 px-3.5 rounded-lg cursor-pointer"
                   >
                     Delete
                   </button>

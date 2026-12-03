@@ -1,305 +1,236 @@
-﻿import { useCallback, useEffect, useState } from "react";
-import { apiRequest, invalidateCatalogCache } from "../../api/adminApi";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  buildCatalogPayload,
+  createCatalogItem,
+  deleteCatalogItem,
+  fetchCatalogItems,
+  updateCatalogItem,
+} from "./catalog/catalogApi";
+import {
   EMPTY_FORMS,
   extractListPayload,
   itemToForm,
-  resolveItemImage,
-  slugify,
   TABS,
 } from "./catalog/catalogConfig";
 import CatalogItemForm from "./catalog/CatalogItemForm";
 import CatalogItemList from "./catalog/CatalogItemList";
 
+function getErrorMessage(err, fallback = "Something went wrong.") {
+  if (!err) return fallback;
+  if (typeof err === "string") return err.trim() || fallback;
+
+  const data = err?.response?.data;
+  if (data) {
+    if (typeof data === "string" && data.trim()) return data.trim();
+    if (typeof data?.detail === "string" && data.detail.trim()) {
+      return data.detail.trim();
+    }
+    if (typeof data?.message === "string" && data.message.trim()) {
+      return data.message.trim();
+    }
+    if (Array.isArray(data?.non_field_errors) && data.non_field_errors.length) {
+      return String(data.non_field_errors[0]);
+    }
+    if (typeof data === "object") {
+      for (const [field, messages] of Object.entries(data)) {
+        if (Array.isArray(messages) && messages.length) {
+          return `${field}: ${messages[0]}`;
+        }
+        if (typeof messages === "string" && messages.trim()) {
+          return `${field}: ${messages.trim()}`;
+        }
+      }
+    }
+  }
+
+  if (typeof err?.message === "string" && err.message.trim()) {
+    return err.message.trim();
+  }
+
+  return fallback;
+}
+
 export default function CatalogManagerView() {
   const [activeTab, setActiveTab] = useState("packages");
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [form, setForm] = useState(EMPTY_FORMS.packages);
   const [previewUrl, setPreviewUrl] = useState("");
   const [editingId, setEditingId] = useState(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState("");
-  const [listError, setListError] = useState("");
   const [formError, setFormError] = useState("");
+  const [toast, setToast] = useState("");
+  const formPanelRef = useRef(null);
 
-  const currentTab = TABS.find((t) => t.key === activeTab) || TABS[0];
+  const currentTab = useMemo(
+    () => TABS.find((tab) => tab.key === activeTab) || TABS[0],
+    [activeTab]
+  );
 
-  const fetchItems = useCallback(async () => {
-    const data = await apiRequest(currentTab.endpoint);
-    return extractListPayload(data);
-  }, [currentTab.endpoint]);
+  const resetFormState = useCallback(
+    (tabKey = activeTab) => {
+      setForm({ ...(EMPTY_FORMS[tabKey] || EMPTY_FORMS.packages) });
+      setPreviewUrl("");
+      setEditingId(null);
+      setFormError("");
+    },
+    [activeTab]
+  );
 
-  async function refreshItems() {
-    setLoading(true);
-    setListError("");
-    try {
-      setItems(await fetchItems());
-    } catch (err) {
-      setItems([]);
-      setListError(err?.message || "Could not load items.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const loadItems = useCallback(
+    async (tabKey = activeTab) => {
+      setLoading(true);
+      setError("");
+      try {
+        const raw = await fetchCatalogItems(tabKey);
+        setItems(extractListPayload(raw));
+      } catch (err) {
+        setError(getErrorMessage(err, `Failed to load ${tabKey}.`));
+        setItems([]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [activeTab]
+  );
 
   useEffect(() => {
-    let active = true;
-    fetchItems()
-      .then((nextItems) => {
-        if (!active) return;
-        setItems(nextItems);
-        setListError("");
-      })
-      .catch((err) => {
-        if (!active) return;
-        setItems([]);
-        setListError(err?.message || "Could not load items.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [fetchItems]);
-
-  function selectTab(tabKey) {
-    if (tabKey === activeTab) return;
-    setActiveTab(tabKey);
-    setLoading(true);
-    setListError("");
-    setForm(EMPTY_FORMS[tabKey]);
-    setPreviewUrl("");
-    setEditingId(null);
-    setFormOpen(false);
-    setFeedback("");
-    setFormError("");
+    loadItems(activeTab);
+    resetFormState(activeTab);
     setSearchQuery("");
-  }
+  }, [activeTab, loadItems, resetFormState]);
 
-  function handleFieldChange(field, value) {
-    setForm((prev) => {
-      const next = { ...prev, [field]: value };
+  const handleFieldChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
 
-      if (!editingId) {
-        if (activeTab === "categories" && field === "name") {
-          next.slug = slugify(value);
-        } else if (activeTab === "blog" && field === "title") {
-          next.slug = slugify(value);
-        } else if (activeTab === "services" && field === "service_slug") {
-          next.slug = value;
-        }
-      }
-
-      return next;
-    });
-  }
-
-  function handleFileChange(file, nextPreview) {
+  const handleFileChange = (file, objectUrl) => {
     setForm((prev) => ({ ...prev, imageFile: file }));
-    setPreviewUrl(nextPreview);
-  }
+    setPreviewUrl(objectUrl || "");
+  };
 
-  function handleClearFile() {
+  const handleClearFile = () => {
     setForm((prev) => ({ ...prev, imageFile: null, existingImage: "" }));
     setPreviewUrl("");
-  }
+  };
 
-  function startEdit(item) {
+  const handleEdit = (item) => {
     setEditingId(item.id);
-    setFeedback("");
-    setListError("");
-    setFormError("");
-    setPreviewUrl(resolveItemImage(item));
     setForm(itemToForm(activeTab, item));
-    setFormOpen(true);
-  }
-
-  const resetForm = useCallback(() => {
-    setFormOpen(false);
-    setEditingId(null);
     setPreviewUrl("");
-    setForm(EMPTY_FORMS[activeTab]);
     setFormError("");
-  }, [activeTab]);
+    formPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
-  function startCreate() {
-    setEditingId(null);
-    setPreviewUrl("");
-    setForm(EMPTY_FORMS[activeTab]);
-    setFormError("");
-    setFeedback("");
-    setFormOpen(true);
-  }
-
-  useEffect(() => {
-    if (!formOpen) return undefined;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    function handleKeyDown(event) {
-      if (event.key === "Escape") resetForm();
+  const handleDelete = async (id) => {
+    setError("");
+    try {
+      await deleteCatalogItem(activeTab, id);
+      setItems((prev) => prev.filter((item) => item.id !== id));
+      if (editingId === id) {
+        resetFormState(activeTab);
+      }
+      setToast("Item removed.");
+      setTimeout(() => setToast(""), 2500);
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to delete item."));
     }
+  };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [formOpen, resetForm]);
-
-  async function handleSave(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setFeedback("");
     setFormError("");
 
-    const url = editingId
-      ? `${currentTab.endpoint}${editingId}/`
-      : currentTab.endpoint;
-    const method = editingId ? "PATCH" : "POST";
-
     try {
-      await apiRequest(url, {
-        method,
-        body: buildCatalogPayload(activeTab, form),
-      });
-      invalidateCatalogCache();
-      setFeedback(editingId ? "Updated." : "Saved.");
-      resetForm();
-      await refreshItems();
+      if (editingId) {
+        await updateCatalogItem(activeTab, editingId, form);
+        setToast(`${currentTab.label} updated.`);
+      } else {
+        await createCatalogItem(activeTab, form);
+        setToast(`${currentTab.label} created.`);
+      }
+      await loadItems(activeTab);
+      resetFormState(activeTab);
+      setTimeout(() => setToast(""), 2500);
     } catch (err) {
-      setFormError(err?.message || "Could not save.");
+      setFormError(
+        getErrorMessage(
+          err,
+          `Unable to save ${currentTab.label.toLowerCase()}.`
+        )
+      );
     } finally {
       setSaving(false);
     }
-  }
-
-  async function handleDelete(id) {
-    setListError("");
-    setFeedback("");
-    try {
-      await apiRequest(`${currentTab.endpoint}${id}/`, { method: "DELETE" });
-      invalidateCatalogCache();
-      if (editingId === id) resetForm();
-      setFeedback("Deleted.");
-      await refreshItems();
-    } catch (err) {
-      setListError(err?.message || "Could not delete.");
-    }
-  }
+  };
 
   return (
-    <div className="space-y-5">
-      <nav
-        aria-label="Catalog sections"
-        role="tablist"
-        className="flex gap-2 overflow-x-auto rounded-2xl border p-2"
-        style={{
-          borderColor: "var(--gk-border)",
-          backgroundColor: "var(--gk-white)",
-        }}
-      >
-        {TABS.map((tab) => {
-          const isActive = tab.key === activeTab;
-          return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {TABS.map((tab) => (
             <button
               key={tab.key}
               type="button"
-              onClick={() => selectTab(tab.key)}
-              aria-pressed={isActive}
-              className={
-                isActive
-                  ? "gk-btn gk-btn-red text-xs py-2.5 px-4 rounded-xl whitespace-nowrap shrink-0"
-                  : "gk-btn gk-btn-black text-xs py-2.5 px-4 rounded-xl opacity-80 hover:opacity-100 whitespace-nowrap shrink-0"
-              }
+              onClick={() => setActiveTab(tab.key)}
+              className={`gk-btn text-xs py-2 px-4 cursor-pointer ${
+                activeTab === tab.key ? "gk-btn-red" : "gk-btn-black"
+              }`}
             >
               {tab.label}
             </button>
-          );
-        })}
-      </nav>
-
-      {feedback && (
-        <div
-          role="status"
-          className="rounded-xl px-4 py-3 text-xs font-bold border"
-          style={{
-            backgroundColor: "var(--gk-surface)",
-            borderColor: "var(--gk-black)",
-          }}
-        >
-          {feedback}
+          ))}
         </div>
-      )}
 
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-xl font-extrabold tracking-tight">
-            {currentTab.label}
-          </h2>
-          <p className="text-xs opacity-70">
-            {items.length} {items.length === 1 ? "item" : "items"}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={startCreate}
-          className="gk-btn gk-btn-red rounded-xl px-4 py-2.5 text-xs font-extrabold"
-        >
-          Add item
-        </button>
-      </header>
-
-      <CatalogItemList
-        activeTab={activeTab}
-        currentTab={currentTab}
-        items={items}
-        searchQuery={searchQuery}
-        loading={loading}
-        error={listError}
-        onSearchChange={setSearchQuery}
-        onRetry={refreshItems}
-        onEdit={startEdit}
-        onDelete={handleDelete}
-      />
-
-      {formOpen && (
-        <div className="fixed inset-0 z-[70] flex items-stretch justify-center sm:items-center sm:p-4">
-          <button
-            type="button"
-            aria-label="Close catalog editor"
-            onClick={resetForm}
-            className="absolute inset-0 h-full w-full cursor-default bg-black/60"
-          />
+        {toast && (
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="catalog-form-title"
-            className="relative z-10 max-h-[100dvh] w-full overflow-y-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-3xl"
+            role="status"
+            className="rounded-xl border px-3.5 py-2 text-xs font-extrabold"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-white)",
+            }}
           >
-            <CatalogItemForm
-              activeTab={activeTab}
-              currentTab={currentTab}
-              form={form}
-              previewUrl={previewUrl}
-              editingId={editingId}
-              saving={saving}
-              error={formError}
-              onFieldChange={handleFieldChange}
-              onFileChange={handleFileChange}
-              onClearFile={handleClearFile}
-              onReset={resetForm}
-              onSubmit={handleSave}
-            />
+            {toast}
           </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div ref={formPanelRef} className="lg:col-span-5">
+          <CatalogItemForm
+            activeTab={activeTab}
+            currentTab={currentTab}
+            form={form}
+            previewUrl={previewUrl}
+            editingId={editingId}
+            saving={saving}
+            error={formError}
+            onFieldChange={handleFieldChange}
+            onFileChange={handleFileChange}
+            onClearFile={handleClearFile}
+            onReset={() => resetFormState(activeTab)}
+            onSubmit={handleSubmit}
+          />
         </div>
-      )}
+
+        <div className="lg:col-span-7">
+          <CatalogItemList
+            activeTab={activeTab}
+            currentTab={currentTab}
+            items={items}
+            searchQuery={searchQuery}
+            loading={loading}
+            error={error}
+            onSearchChange={setSearchQuery}
+            onRetry={() => loadItems(activeTab)}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+        </div>
+      </div>
     </div>
   );
 }

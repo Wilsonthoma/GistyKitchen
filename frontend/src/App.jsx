@@ -97,14 +97,23 @@ function buildRoutePath(nextMode, nextPage = "home") {
 function writePathRoute(nextMode, nextPage = "home", { replace = false } = {}) {
   if (typeof window === "undefined" || !window.history) return;
   const targetPath = buildRoutePath(nextMode, nextPage);
-  const currentPath = (window.location.pathname || "/").replace(/\/+$/, "") || "/";
+  const currentPath =
+    (window.location.pathname || "/").replace(/\/+$/, "") || "/";
   const normalizedTarget = targetPath.replace(/\/+$/, "") || "/";
 
   if (currentPath !== normalizedTarget) {
     if (replace) {
-      window.history.replaceState({ mode: nextMode, page: nextPage }, "", targetPath);
+      window.history.replaceState(
+        { mode: nextMode, page: nextPage },
+        "",
+        targetPath
+      );
     } else {
-      window.history.pushState({ mode: nextMode, page: nextPage }, "", targetPath);
+      window.history.pushState(
+        { mode: nextMode, page: nextPage },
+        "",
+        targetPath
+      );
     }
   }
 }
@@ -124,8 +133,10 @@ function isAdminAccount(currentUser) {
 }
 
 function GistyKitchenApp() {
-  const initialRoute = normalizePathRoute(
-    typeof window !== "undefined" ? window.location.pathname : "/"
+  const [initialRoute] = useState(() =>
+    normalizePathRoute(
+      typeof window !== "undefined" ? window.location.pathname : "/"
+    )
   );
 
   const [user, setUser] = useState(null);
@@ -201,7 +212,10 @@ function GistyKitchenApp() {
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.location.hash) {
-      const hashStripped = window.location.hash.replace(/^#\/?/, "").split("?")[0];
+      const hashStripped = window.location.hash
+        .replace(/^#\/?/, "")
+        .split("?")[0]
+        .toLowerCase();
       if (hashStripped === "portal") {
         setMode("portal");
         setShowLogin(true);
@@ -318,7 +332,9 @@ function GistyKitchenApp() {
 
   const handleSelectPublicPage = useCallback((page) => {
     const normalizedPage = String(page || "home").toLowerCase();
-    const targetPage = PUBLIC_PAGES.has(normalizedPage) ? normalizedPage : "home";
+    const targetPage = PUBLIC_PAGES.has(normalizedPage)
+      ? normalizedPage
+      : "home";
     setMode("public");
     setShowLogin(false);
     setPublicPage(targetPage);
