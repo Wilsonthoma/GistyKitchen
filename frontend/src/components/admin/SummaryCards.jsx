@@ -1,124 +1,143 @@
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
-import { formatKes } from "../../utils/formatters";
 
-function toFiniteNumber(value, fallback = 0) {
+function toNumber(value, fallback = 0) {
   const num = Number(value);
   return Number.isFinite(num) ? num : fallback;
 }
 
-export default function SummaryCards({ summary }) {
-  const { tp } = usePublicLanguage();
-  const data = summary || {};
+function formatKes(amount, currencyLabel = "KES") {
+  const safe = toNumber(amount, 0);
+  return `${currencyLabel} ${safe.toLocaleString("en-KE", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
-  const totalEvents = Math.max(0, toFiniteNumber(data.total_events, 0));
-  const totalQuoted = Math.max(0, toFiniteNumber(data.total_quoted, 0));
-  const totalCollected = Math.max(0, toFiniteNumber(data.total_collected, 0));
-  const rawBalance =
-    data.pending_balance !== undefined && data.pending_balance !== null
-      ? toFiniteNumber(data.pending_balance, totalQuoted - totalCollected)
-      : totalQuoted - totalCollected;
-  const pendingBalance = Math.max(0, rawBalance);
+export default function SummaryCards({
+  summary = null,
+  analytics = null,
+  events = [],
+  inquiries = [],
+}) {
+  const { t, copy } = usePublicLanguage();
+  const tp = t;
 
-  const collectionRate =
-    totalQuoted > 0
-      ? Math.min(
-          100,
-          Math.max(0, Math.round((totalCollected / totalQuoted) * 100))
-        )
-      : 0;
+  const currencyLabel = tp("common.currency", copy?.regionBadge?.split(" ")[0] || "KES");
+
+  const eventList = Array.isArray(events) ? events : [];
+  const inquiryList = Array.isArray(inquiries) ? inquiries : [];
+
+  const totalEvents =
+    summary?.total_events ??
+    summary?.events_count ??
+    analytics?.total_events ??
+    eventList.length;
+
+  const upcomingEvents =
+    summary?.upcoming_events ??
+    summary?.upcoming_count ??
+    analytics?.upcoming_events ??
+    eventList.filter((ev) => {
+      const status = String(ev?.status || "").toLowerCase();
+      return status !== "completed" && status !== "cancelled" && status !== "canceled";
+    }).length;
+
+  const openInquiries =
+    summary?.open_inquiries ??
+    summary?.pending_inquiries ??
+    summary?.inquiries_count ??
+    analytics?.open_inquiries ??
+    inquiryList.filter((inq) => {
+      const status = String(inq?.status || "").toLowerCase();
+      return status !== "converted" && status !== "closed" && status !== "archived";
+    }).length;
+
+  const totalQuotedKes =
+    summary?.total_quoted_kes ??
+    summary?.total_contract_value ??
+    summary?.total_quoted ??
+    analytics?.total_quoted_kes ??
+    eventList.reduce(
+      (acc, ev) => acc + toNumber(ev?.total_amount ?? ev?.quoted_amount ?? ev?.budget_kes, 0),
+      0
+    );
+
+  const depositsCollectedKes =
+    summary?.deposits_collected_kes ??
+    summary?.total_paid_kes ??
+    summary?.amount_paid ??
+    summary?.total_collected ??
+    analytics?.deposits_collected_kes ??
+    eventList.reduce(
+      (acc, ev) => acc + toNumber(ev?.amount_paid ?? ev?.deposit_paid ?? ev?.paid_amount, 0),
+      0
+    );
+
+  const balanceDueKes =
+    summary?.balance_due_kes ??
+    summary?.outstanding_balance ??
+    summary?.pending_balance ??
+    analytics?.balance_due_kes ??
+    Math.max(0, toNumber(totalQuotedKes, 0) - toNumber(depositsCollectedKes, 0));
 
   const cards = [
     {
-      key: "events",
-      label: tp("Events"),
-      value: totalEvents.toLocaleString("en-KE"),
-      sub: tp("Scheduled bookings"),
-      accent: false,
-      progress: null,
+      id: "total-events",
+      label: tp("portal.summaryTotalEvents", "Total Events"),
+      value: toNumber(totalEvents, 0).toLocaleString("en-KE"),
+      hint: tp("portal.summaryTotalEventsHint", "All booked and planned catering events"),
     },
     {
-      key: "quoted",
-      label: tp("Quoted"),
-      value: formatKes(totalQuoted),
-      sub: tp("Total contract value"),
-      accent: false,
-      progress: null,
+      id: "upcoming-events",
+      label: tp("portal.summaryUpcomingEvents", "Upcoming Events"),
+      value: toNumber(upcomingEvents, 0).toLocaleString("en-KE"),
+      hint: tp("portal.summaryUpcomingEventsHint", "Active schedule across Kenya"),
     },
     {
-      key: "collected",
-      label: tp("Collected"),
-      value: formatKes(totalCollected),
-      sub: `${collectionRate}% ${tp("realized")}`,
-      accent: false,
-      progress: collectionRate,
+      id: "open-inquiries",
+      label: tp("portal.summaryOpenInquiries", "Open Inquiries"),
+      value: toNumber(openInquiries, 0).toLocaleString("en-KE"),
+      hint: tp("portal.summaryOpenInquiriesHint", "Event quotes and menu consultations"),
     },
     {
-      key: "balance",
-      label: tp("Pending Balance"),
-      value: formatKes(pendingBalance),
-      sub: tp("Outstanding receivables"),
-      accent: pendingBalance > 0,
-      progress: null,
+      id: "quoted-value",
+      label: tp("portal.summaryQuotedValue", "Quoted Event Value"),
+      value: formatKes(totalQuotedKes, currencyLabel),
+      hint: tp("portal.summaryQuotedValueHint", "Agreed catering totals in KES"),
+    },
+    {
+      id: "deposits-collected",
+      label: tp("portal.summaryDepositsCollected", "Deposits & Payments"),
+      value: formatKes(depositsCollectedKes, currencyLabel),
+      hint: tp("portal.summaryDepositsCollectedHint", "Recorded deposits and M-Pesa payments"),
+    },
+    {
+      id: "balance-due",
+      label: tp("portal.summaryBalanceDue", "Remaining Balance"),
+      value: formatKes(balanceDueKes, currencyLabel),
+      hint: tp("portal.summaryBalanceDueHint", "Scheduled balances ahead of event day"),
     },
   ];
 
   return (
     <section
-      aria-label={tp("Event financial summary")}
-      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+      aria-label={tp("portal.summaryCardsAriaLabel", "Portal summary metrics")}
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
     >
       {cards.map((card) => (
         <article
-          key={card.key}
-          className="gk-card rounded-2xl p-5 flex flex-col justify-between gap-3 border shadow-sm relative overflow-hidden"
-          style={{
-            borderColor: card.accent ? "var(--gk-red)" : "var(--gk-border)",
-            backgroundColor: "var(--gk-white)",
-          }}
+          key={card.id}
+          className="gk-card rounded-xl border p-4 flex flex-col justify-between gap-2"
         >
-          <span
-            aria-hidden="true"
-            className="h-1 w-10 rounded-full"
-            style={{
-              backgroundColor: card.accent ? "var(--gk-red)" : "var(--gk-black)",
-              opacity: card.accent ? 1 : 0.25,
-            }}
-          />
-
-          <div className="space-y-1 min-w-0">
-            <span className="block text-[11px] font-extrabold uppercase tracking-wider opacity-65">
-              {card.label}
-            </span>
-            <p
-              className="text-xl sm:text-2xl font-black tabular-nums truncate"
-              style={{
-                color: card.accent ? "var(--gk-red)" : "var(--gk-text-body)",
-              }}
-            >
-              {card.value}
-            </p>
-          </div>
-
-          <div className="space-y-2 pt-0.5">
-            <span className="block text-xs font-medium opacity-70">
-              {card.sub}
-            </span>
-
-            {card.progress !== null && (
-              <div
-                className="h-1.5 w-full rounded-full overflow-hidden"
-                style={{ backgroundColor: "var(--gk-surface)" }}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${card.progress}%`,
-                    backgroundColor: "var(--gk-black)",
-                  }}
-                />
-              </div>
-            )}
-          </div>
+          <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
+            {card.label}
+          </p>
+          <p className="text-2xl font-bold tracking-tight">
+            {card.value}
+          </p>
+          <p className="text-xs opacity-75">
+            {card.hint}
+          </p>
         </article>
       ))}
     </section>

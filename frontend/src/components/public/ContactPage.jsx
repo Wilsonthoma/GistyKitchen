@@ -1,362 +1,455 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { cateringApi } from "../../api/client";
 
-export default function ContactPage({
-  preselectedPackage = "",
-  customMenuConsultation = false,
-}) {
-  const { tp } = usePublicLanguage();
-
-  const [formData, setFormData] = useState({
+function createInitialForm(preselectedPackage, customMenuConsultation) {
+  return {
     name: "",
     phone: "",
     email: "",
     event_date: "",
     guest_count: "",
     budget_kes: "",
-    package_name: preselectedPackage || "",
+    package_name: preselectedPackage,
     is_custom_menu: Boolean(customMenuConsultation),
     custom_menu_notes: "",
     message: "",
-  });
+  };
+}
 
+export default function ContactPage({
+  preselectedPackage = "",
+  customMenuConsultation = false,
+}) {
+  const { tp } = usePublicLanguage();
+  const [formData, setFormData] = useState(() =>
+    createInitialForm(preselectedPackage, customMenuConsultation)
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  useEffect(() => {
-    setFormData((prev) => ({
-      ...prev,
-      package_name: preselectedPackage || prev.package_name,
-      is_custom_menu: Boolean(customMenuConsultation) || prev.is_custom_menu,
-    }));
-  }, [preselectedPackage, customMenuConsultation]);
-
-  const handleChange = (field) => (e) => {
-    const value =
-      e.target.type === "checkbox" ? e.target.checked : e.target.value;
-    setFormData((prev) => ({ ...prev, [field]: value }));
+  const controlStyle = {
+    backgroundColor: "var(--gk-input-bg)",
+    border: "1px solid var(--gk-input-border)",
+    color: "var(--gk-text-body)",
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleChange = (field) => (event) => {
+    const value =
+      event.target.type === "checkbox"
+        ? event.target.checked
+        : event.target.value;
+    setFormData((previous) => ({ ...previous, [field]: value }));
+  };
+
+  async function handleSubmit(event) {
+    event.preventDefault();
     setSubmitting(true);
     setErrorMsg("");
 
-    const formattedMessage = formData.is_custom_menu
-      ? [
-          "[CUSTOM MENU CONSULTATION]",
-          formData.package_name ? `Service/Menu: ${formData.package_name}` : "",
-          formData.guest_count ? `Guests: ${formData.guest_count}` : "",
-          formData.budget_kes ? `Budget (KES): ${formData.budget_kes}` : "",
-          formData.custom_menu_notes
-            ? `Custom Menu Notes: ${formData.custom_menu_notes}`
-            : "",
-          formData.message ? `Event Details: ${formData.message}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n")
-      : [
-          formData.package_name ? `Service/Menu: ${formData.package_name}` : "",
-          formData.guest_count ? `Guests: ${formData.guest_count}` : "",
-          formData.budget_kes ? `Budget (KES): ${formData.budget_kes}` : "",
-          formData.message || "",
-        ]
-          .filter(Boolean)
-          .join("\n");
+    const message = [
+      formData.budget_kes &&
+        `${tp("budgetKesLabel")}: ${tp("common.currency", "KES")} ${formData.budget_kes}`,
+      formData.custom_menu_notes &&
+        `${tp("customMenuNotesLabel")}: ${formData.custom_menu_notes}`,
+      formData.message,
+    ]
+      .filter(Boolean)
+      .join("\n");
 
     try {
       await cateringApi.createInquiry({
         full_name: formData.name,
         phone: formData.phone,
         email: formData.email,
-        event_date: formData.event_date || null,
-        guest_count: formData.guest_count ? Number(formData.guest_count) : null,
+        event_date: formData.event_date || undefined,
+        estimated_guests: formData.guest_count
+          ? Number(formData.guest_count)
+          : null,
         package_interest: formData.package_name,
         custom_menu_requested: formData.is_custom_menu,
-        message: formattedMessage,
+        message,
       });
       setSubmitted(true);
-    } catch (err) {
-      setErrorMsg(err?.message || tp("inquirySubmitError"));
+    } catch (error) {
+      setErrorMsg(error?.message || tp("inquirySubmitError"));
     } finally {
       setSubmitting(false);
     }
-  };
+  }
+
+  function resetForm() {
+    setSubmitted(false);
+    setErrorMsg("");
+    setFormData(
+      createInitialForm(preselectedPackage, customMenuConsultation)
+    );
+  }
 
   return (
-    <section className="py-8 md:py-12 max-w-3xl mx-auto space-y-6">
-      <div className="space-y-2">
-        <h1
-          className="text-3xl md:text-4xl font-extrabold"
-          style={{ color: "var(--gk-text-heading)" }}
-        >
-          {formData.is_custom_menu
-            ? tp("customMenuConsultationHeading")
-            : tp("contactHeading")}
-        </h1>
-        <p
-          className="text-sm md:text-base"
-          style={{ color: "var(--gk-text-body)" }}
-        >
-          {formData.is_custom_menu
-            ? tp("customMenuConsultationSubtitle")
-            : tp("contactSubtitle")}
-        </p>
-      </div>
-
-      {submitted ? (
-        <div
-          className="rounded-2xl p-6 md:p-8 space-y-3"
-          style={{
-            backgroundColor: "var(--gk-surface)",
-            border: "1px solid var(--gk-border-subtle)",
-          }}
-        >
-          <h2
-            className="text-xl font-bold"
-            style={{ color: "var(--gk-text-heading)" }}
-          >
-            {tp("inquirySubmittedHeading")}
-          </h2>
-          <p className="text-sm" style={{ color: "var(--gk-text-body)" }}>
-            {tp("inquirySubmittedMessage")}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSubmitted(false);
-              setFormData((prev) => ({
-                ...prev,
-                message: "",
-                custom_menu_notes: "",
-              }));
-            }}
-            className="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer border-0"
-            style={{
-              backgroundColor: "var(--gk-red)",
-              color: "#ffffff",
-            }}
-          >
-            {tp("sendAnotherInquiryCta")}
-          </button>
-        </div>
-      ) : (
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-2xl p-6 md:p-8 space-y-5"
-          style={{
-            backgroundColor: "var(--gk-surface)",
-            border: "1px solid var(--gk-border-subtle)",
-          }}
-        >
-          {errorMsg && (
-            <div
-              className="p-3 rounded-xl text-sm font-medium"
+    <section className="mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-12">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10">
+        <header className="space-y-5 lg:sticky lg:top-24">
+          <div className="space-y-3">
+            <span
+              className="inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider"
               style={{
                 backgroundColor: "var(--gk-red-soft)",
                 color: "var(--gk-red)",
               }}
             >
-              {errorMsg}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="block space-y-1.5 text-sm font-semibold">
-              <span style={{ color: "var(--gk-text-heading)" }}>
-                {tp("fullNameLabel")} *
-              </span>
-              <input
-                type="text"
-                required
-                value={formData.name}
-                onChange={handleChange("name")}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm"
-                style={{
-                  border: "1px solid var(--gk-border-subtle)",
-                  backgroundColor: "transparent",
-                  color: "var(--gk-text-body)",
-                }}
-              />
-            </label>
-
-            <label className="block space-y-1.5 text-sm font-semibold">
-              <span style={{ color: "var(--gk-text-heading)" }}>
-                {tp("phoneNumberLabel")} *
-              </span>
-              <input
-                type="tel"
-                required
-                value={formData.phone}
-                onChange={handleChange("phone")}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm"
-                style={{
-                  border: "1px solid var(--gk-border-subtle)",
-                  backgroundColor: "transparent",
-                  color: "var(--gk-text-body)",
-                }}
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="block space-y-1.5 text-sm font-semibold">
-              <span style={{ color: "var(--gk-text-heading)" }}>
-                {tp("emailAddressLabel")}
-              </span>
-              <input
-                type="email"
-                value={formData.email}
-                onChange={handleChange("email")}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm"
-                style={{
-                  border: "1px solid var(--gk-border-subtle)",
-                  backgroundColor: "transparent",
-                  color: "var(--gk-text-body)",
-                }}
-              />
-            </label>
-
-            <label className="block space-y-1.5 text-sm font-semibold">
-              <span style={{ color: "var(--gk-text-heading)" }}>
-                {tp("eventDateLabel")}
-              </span>
-              <input
-                type="date"
-                value={formData.event_date}
-                onChange={handleChange("event_date")}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm"
-                style={{
-                  border: "1px solid var(--gk-border-subtle)",
-                  backgroundColor: "transparent",
-                  color: "var(--gk-text-body)",
-                }}
-              />
-            </label>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <label className="block space-y-1.5 text-sm font-semibold">
-              <span style={{ color: "var(--gk-text-heading)" }}>
-                {tp("guestCountLabel")}
-              </span>
-              <input
-                type="number"
-                min="1"
-                value={formData.guest_count}
-                onChange={handleChange("guest_count")}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm"
-                style={{
-                  border: "1px solid var(--gk-border-subtle)",
-                  backgroundColor: "transparent",
-                  color: "var(--gk-text-body)",
-                }}
-              />
-            </label>
-
-            <label className="block space-y-1.5 text-sm font-semibold">
-              <span style={{ color: "var(--gk-text-heading)" }}>
-                {tp("budgetKesLabel")}
-              </span>
-              <input
-                type="number"
-                min="0"
-                step="500"
-                value={formData.budget_kes}
-                onChange={handleChange("budget_kes")}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm"
-                style={{
-                  border: "1px solid var(--gk-border-subtle)",
-                  backgroundColor: "transparent",
-                  color: "var(--gk-text-body)",
-                }}
-              />
-            </label>
-
-            <label className="block space-y-1.5 text-sm font-semibold">
-              <span style={{ color: "var(--gk-text-heading)" }}>
-                {tp("serviceOrMenuLabel")}
-              </span>
-              <input
-                type="text"
-                value={formData.package_name}
-                onChange={handleChange("package_name")}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm"
-                style={{
-                  border: "1px solid var(--gk-border-subtle)",
-                  backgroundColor: "transparent",
-                  color: "var(--gk-text-body)",
-                }}
-              />
-            </label>
-          </div>
-
-          <label className="flex items-center gap-2.5 text-sm font-semibold cursor-pointer">
-            <input
-              type="checkbox"
-              checked={formData.is_custom_menu}
-              onChange={handleChange("is_custom_menu")}
-            />
-            <span style={{ color: "var(--gk-text-heading)" }}>
-              {tp("customMenuConsultationCheckbox")}
+              {tp("navContact", "Contact")}
             </span>
-          </label>
+            <h1
+              className="text-2xl font-extrabold md:text-3xl"
+              style={{ color: "var(--gk-text-heading)" }}
+            >
+              {formData.is_custom_menu
+                ? tp("customMenuConsultationHeading")
+                : tp("contactHeading")}
+            </h1>
+            <p
+              className="max-w-xl text-sm leading-relaxed md:text-base"
+              style={{ color: "var(--gk-text-body)" }}
+            >
+              {formData.is_custom_menu
+                ? tp("customMenuConsultationSubtitle")
+                : tp("contactSubtitle")}
+            </p>
+          </div>
 
-          {formData.is_custom_menu && (
-            <label className="block space-y-1.5 text-sm font-semibold">
-              <span style={{ color: "var(--gk-text-heading)" }}>
-                {tp("customMenuNotesLabel")}
-              </span>
-              <textarea
-                rows={3}
-                value={formData.custom_menu_notes}
-                onChange={handleChange("custom_menu_notes")}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm"
-                style={{
-                  border: "1px solid var(--gk-border-subtle)",
-                  backgroundColor: "transparent",
-                  color: "var(--gk-text-body)",
-                }}
-              />
-            </label>
-          )}
-
-          <label className="block space-y-1.5 text-sm font-semibold">
-            <span style={{ color: "var(--gk-text-heading)" }}>
-              {tp("additionalNotesLabel")}
-            </span>
-            <textarea
-              rows={4}
-              value={formData.message}
-              onChange={handleChange("message")}
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm"
-              style={{
-                border: "1px solid var(--gk-border-subtle)",
-                backgroundColor: "transparent",
-                color: "var(--gk-text-body)",
-              }}
-            />
-          </label>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-6 py-3 rounded-xl text-sm font-bold cursor-pointer border-0"
+          <aside
+            className="space-y-4 rounded-2xl border p-5 transition-colors duration-200 md:p-6"
             style={{
-              backgroundColor: "var(--gk-red)",
-              color: "#ffffff",
+              backgroundColor: "var(--gk-surface)",
+              borderColor: "var(--gk-border-subtle)",
             }}
           >
-            {submitting
-              ? tp("submittingLabel")
-              : formData.is_custom_menu
-              ? tp("submitCustomMenuConsultationCta")
-              : tp("submitInquiryCta")}
-          </button>
-        </form>
-      )}
+            <div className="space-y-1">
+              <h2
+                className="text-base font-bold"
+                style={{ color: "var(--gk-text-heading)" }}
+              >
+                {tp("contactSupportHeading")}
+              </h2>
+              <p
+                className="text-sm leading-relaxed"
+                style={{ color: "var(--gk-text-body)" }}
+              >
+                {tp("contactSupportText")}
+              </p>
+            </div>
+
+            <address className="not-italic">
+              <ul className="space-y-3">
+                <li className="flex flex-col gap-0.5">
+                  <span
+                    className="text-xs font-semibold uppercase tracking-wide"
+                    style={{ color: "var(--gk-text-muted)" }}
+                  >
+                    {tp("contactEmailLabel")}
+                  </span>
+                  <a
+                    href="mailto:bookings@gistykitchen.co.ke"
+                    className="break-all text-sm font-semibold underline underline-offset-2"
+                    style={{ color: "var(--gk-text-heading)" }}
+                  >
+                    bookings@gistykitchen.co.ke
+                  </a>
+                </li>
+                <li className="flex flex-col gap-0.5">
+                  <span
+                    className="text-xs font-semibold uppercase tracking-wide"
+                    style={{ color: "var(--gk-text-muted)" }}
+                  >
+                    {tp("contactPhoneLabel")}
+                  </span>
+                  <a
+                    href="tel:+254700000000"
+                    className="text-sm font-semibold underline underline-offset-2"
+                    style={{ color: "var(--gk-text-heading)" }}
+                  >
+                    +254 700 000 000
+                  </a>
+                </li>
+                <li className="flex flex-col gap-0.5">
+                  <span
+                    className="text-xs font-semibold uppercase tracking-wide"
+                    style={{ color: "var(--gk-text-muted)" }}
+                  >
+                    {tp("contactRegionLabel")}
+                  </span>
+                  <span
+                    className="text-sm font-semibold"
+                    style={{ color: "var(--gk-text-heading)" }}
+                  >
+                    {tp("common.region")}
+                  </span>
+                </li>
+              </ul>
+            </address>
+          </aside>
+        </header>
+
+        {submitted ? (
+          <section
+            role="status"
+            className="space-y-4 rounded-2xl border p-6 transition-colors duration-200 md:p-8"
+            style={{
+              backgroundColor: "var(--gk-surface)",
+              borderColor: "var(--gk-border-subtle)",
+            }}
+          >
+            <span
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-xl font-bold"
+              style={{
+                backgroundColor: "var(--gk-red-soft)",
+                color: "var(--gk-red)",
+              }}
+              aria-hidden="true"
+            >
+              ✓
+            </span>
+            <h2
+              className="text-xl font-bold"
+              style={{ color: "var(--gk-text-heading)" }}
+            >
+              {tp("inquirySubmittedHeading")}
+            </h2>
+            <p
+              className="text-sm leading-relaxed"
+              style={{ color: "var(--gk-text-body)" }}
+            >
+              {tp("inquirySubmittedMessage")}
+            </p>
+            <button
+              type="button"
+              onClick={resetForm}
+              className="rounded-xl border-0 px-4 py-2.5 text-sm font-bold transition-colors duration-200"
+              style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
+            >
+              {tp("sendAnotherInquiryCta")}
+            </button>
+          </section>
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6 rounded-2xl border p-5 transition-colors duration-200 sm:p-7 md:p-8"
+            style={{
+              backgroundColor: "var(--gk-surface)",
+              borderColor: "var(--gk-border-subtle)",
+            }}
+          >
+            {errorMsg && (
+              <div
+                role="alert"
+                className="rounded-xl border p-3.5 text-sm font-medium"
+                style={{
+                  backgroundColor: "var(--gk-red-soft)",
+                  borderColor: "var(--gk-red)",
+                  color: "var(--gk-red)",
+                }}
+              >
+                {errorMsg}
+              </div>
+            )}
+
+            <fieldset className="space-y-4 border-0 p-0">
+              <legend
+                className="mb-1 text-base font-bold"
+                style={{ color: "var(--gk-text-heading)" }}
+              >
+                {tp("contactDetailsSectionTitle")}
+              </legend>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="block space-y-1.5 text-sm font-semibold">
+                  <span style={{ color: "var(--gk-text-heading)" }}>
+                    {tp("fullNameLabel")} <span aria-hidden="true">*</span>
+                  </span>
+                  <input
+                    type="text"
+                    name="name"
+                    autoComplete="name"
+                    required
+                    value={formData.name}
+                    onChange={handleChange("name")}
+                    className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                    style={controlStyle}
+                  />
+                </label>
+
+                <label className="block space-y-1.5 text-sm font-semibold">
+                  <span style={{ color: "var(--gk-text-heading)" }}>
+                    {tp("phoneNumberLabel")} <span aria-hidden="true">*</span>
+                  </span>
+                  <input
+                    type="tel"
+                    name="phone"
+                    autoComplete="tel"
+                    required
+                    value={formData.phone}
+                    onChange={handleChange("phone")}
+                    className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                    style={controlStyle}
+                  />
+                </label>
+
+                <label className="block space-y-1.5 text-sm font-semibold sm:col-span-2">
+                  <span style={{ color: "var(--gk-text-heading)" }}>
+                    {tp("emailAddressLabel")}
+                  </span>
+                  <input
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    value={formData.email}
+                    onChange={handleChange("email")}
+                    className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                    style={controlStyle}
+                  />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset
+              className="space-y-4 border-0 border-t p-0 pt-5"
+              style={{ borderColor: "var(--gk-border-subtle)" }}
+            >
+              <legend
+                className="mb-1 text-base font-bold"
+                style={{ color: "var(--gk-text-heading)" }}
+              >
+                {tp("eventDetailsSectionTitle")}
+              </legend>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="block space-y-1.5 text-sm font-semibold">
+                  <span style={{ color: "var(--gk-text-heading)" }}>
+                    {tp("eventDateLabel")}
+                  </span>
+                  <input
+                    type="date"
+                    name="event_date"
+                    value={formData.event_date}
+                    onChange={handleChange("event_date")}
+                    className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                    style={controlStyle}
+                  />
+                </label>
+
+                <label className="block space-y-1.5 text-sm font-semibold">
+                  <span style={{ color: "var(--gk-text-heading)" }}>
+                    {tp("guestCountLabel")}
+                  </span>
+                  <input
+                    type="number"
+                    name="guest_count"
+                    min="1"
+                    inputMode="numeric"
+                    value={formData.guest_count}
+                    onChange={handleChange("guest_count")}
+                    className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                    style={controlStyle}
+                  />
+                </label>
+
+                <label className="block space-y-1.5 text-sm font-semibold">
+                  <span style={{ color: "var(--gk-text-heading)" }}>
+                    {tp("budgetKesLabel")}
+                  </span>
+                  <input
+                    type="number"
+                    name="budget_kes"
+                    min="0"
+                    step="500"
+                    inputMode="decimal"
+                    value={formData.budget_kes}
+                    onChange={handleChange("budget_kes")}
+                    className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                    style={controlStyle}
+                  />
+                </label>
+
+                <label className="block space-y-1.5 text-sm font-semibold">
+                  <span style={{ color: "var(--gk-text-heading)" }}>
+                    {tp("serviceOrMenuLabel")}
+                  </span>
+                  <input
+                    type="text"
+                    name="package_name"
+                    value={formData.package_name}
+                    onChange={handleChange("package_name")}
+                    className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                    style={controlStyle}
+                  />
+                </label>
+              </div>
+            </fieldset>
+
+            {!customMenuConsultation && (
+              <label
+                className="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm font-semibold transition-colors duration-200"
+                style={{
+                  backgroundColor: "var(--gk-input-bg)",
+                  borderColor: "var(--gk-input-border)",
+                  color: "var(--gk-text-heading)",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={formData.is_custom_menu}
+                  onChange={handleChange("is_custom_menu")}
+                  className="mt-0.5 accent-[var(--gk-red)]"
+                />
+                <span>{tp("customMenuConsultationCheckbox")}</span>
+              </label>
+            )}
+
+            {formData.is_custom_menu && (
+              <label className="block space-y-1.5 text-sm font-semibold">
+                <span style={{ color: "var(--gk-text-heading)" }}>
+                  {tp("customMenuNotesLabel")}
+                </span>
+                <textarea
+                  name="custom_menu_notes"
+                  rows={3}
+                  value={formData.custom_menu_notes}
+                  onChange={handleChange("custom_menu_notes")}
+                  className="w-full resize-y rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                  style={controlStyle}
+                />
+              </label>
+            )}
+
+            <label className="block space-y-1.5 text-sm font-semibold">
+              <span style={{ color: "var(--gk-text-heading)" }}>
+                {tp("additionalNotesLabel")}
+              </span>
+              <textarea
+                name="message"
+                rows={4}
+                value={formData.message}
+                onChange={handleChange("message")}
+                className="w-full resize-y rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                style={controlStyle}
+              />
+            </label>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-xl border-0 px-6 py-3 text-sm font-bold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+              style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
+            >
+              {submitting
+                ? tp("submittingLabel")
+                : formData.is_custom_menu
+                ? tp("submitCustomMenuConsultationCta")
+                : tp("submitInquiryCta")}
+            </button>
+          </form>
+        )}
+      </div>
     </section>
   );
 }

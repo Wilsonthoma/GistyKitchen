@@ -25,7 +25,7 @@ export default function CtaBannerSection({ onNavigate }) {
     >
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 text-center">
         <div className="min-w-0 max-w-3xl space-y-2">
-          <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+          <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
             {tp("homeCtaHeading") || copy.heading}
           </h1>
           <p className="text-sm break-words">{copy.subtitle}</p>

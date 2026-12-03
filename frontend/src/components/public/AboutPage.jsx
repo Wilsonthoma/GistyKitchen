@@ -43,14 +43,14 @@ export default function AboutPage({ onNavigate }) {
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
       <div className="mx-auto max-w-7xl space-y-10">
-        <header className="min-w-0 max-w-full space-y-2 text-center">
+        <header className="min-w-0 max-w-full space-y-2">
           <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
             {title && title !== "aboutTitle"
               ? title
               : "Crafted in Kenya for Every Milestone"}
           </h1>
           {body && body !== "aboutBody" && (
-            <p className="mx-auto max-w-2xl text-sm leading-relaxed break-words">
+            <p className="max-w-2xl text-sm leading-relaxed break-words">
               {body}
             </p>
           )}

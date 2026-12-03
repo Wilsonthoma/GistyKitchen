@@ -133,7 +133,7 @@ export default function HowItWorksSection() {
 
         <div className="relative z-10 mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-8 sm:py-10">
           <div className="mb-8 text-center md:mb-12">
-            <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+            <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
               {tp("howItWorksTitle")}
             </h1>
           </div>

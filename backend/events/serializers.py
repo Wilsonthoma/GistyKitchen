@@ -27,11 +27,16 @@ class EventCategorySerializer(serializers.ModelSerializer):
 class ServiceOfferingSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceOffering
-        fields = ["id", "title", "slug", "summary", "icon_key", "is_active", "sort_order"]
+        fields = [
+            "id", "title", "slug", "summary", "icon_key", "overview", "who_for",
+            "where", "included", "pricing_summary", "next_step", "cta_primary",
+            "cta_secondary", "is_active", "sort_order",
+        ]
 
 
 class MenuItemSerializer(serializers.ModelSerializer):
     category_label = serializers.CharField(source="get_category_display", read_only=True)
+    resolved_image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = MenuItem
@@ -42,10 +47,20 @@ class MenuItemSerializer(serializers.ModelSerializer):
             "category_label",
             "service_slug",
             "description",
+            "serving_info",
+            "dietary_notes",
+            "image",
+            "resolved_image_url",
             "price_kes",
             "is_available",
             "sort_order",
         ]
+
+    def get_resolved_image_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.image and hasattr(obj.image, "url"):
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        return ""
 
 
 class CateringPackageSerializer(serializers.ModelSerializer):
@@ -55,6 +70,7 @@ class CateringPackageSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "subtitle",
+            "service_slug",
             "price_kes",
             "per_guest",
             "min_guests",
@@ -76,6 +92,10 @@ class GalleryItemSerializer(serializers.ModelSerializer):
             "title",
             "caption",
             "service_slug",
+            "category",
+            "location",
+            "event_date",
+            "is_featured",
             "image",
             "video",
             "resolved_image_url",
@@ -395,6 +415,8 @@ class EventSerializer(serializers.ModelSerializer):
 class InquirySerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(write_only=True, required=False)
     package_interest = serializers.CharField(write_only=True, required=False)
+    package_name = serializers.CharField(write_only=True, required=False)
+    guest_count = serializers.IntegerField(write_only=True, required=False, min_value=0)
     converted_event_name = serializers.CharField(
         source="converted_event.event_name", read_only=True
     )
@@ -411,6 +433,8 @@ class InquirySerializer(serializers.ModelSerializer):
             "estimated_guests",
             "package_topic",
             "package_interest",
+            "package_name",
+            "guest_count",
             "custom_menu_requested",
             "message",
             "status",
@@ -420,6 +444,7 @@ class InquirySerializer(serializers.ModelSerializer):
         ]
         extra_kwargs = {
             "name": {"required": False},
+            "event_date": {"required": False},
         }
         read_only_fields = [
             "status",
@@ -432,6 +457,13 @@ class InquirySerializer(serializers.ModelSerializer):
         return normalize_kenyan_phone(value)
 
     def validate(self, attrs):
+        guest_count = attrs.pop("guest_count", None)
+        if guest_count is not None and "estimated_guests" not in attrs:
+            attrs["estimated_guests"] = guest_count
+
+        if not attrs.get("event_date"):
+            attrs["event_date"] = timezone.localdate()
+
         if "full_name" in attrs and not attrs.get("name"):
             attrs["name"] = attrs.pop("full_name").strip()
         else:
@@ -441,6 +473,11 @@ class InquirySerializer(serializers.ModelSerializer):
             attrs["package_topic"] = attrs.pop("package_interest").strip()
         else:
             attrs.pop("package_interest", None)
+
+        if "package_name" in attrs and not attrs.get("package_topic"):
+            attrs["package_topic"] = attrs.pop("package_name").strip()
+        else:
+            attrs.pop("package_name", None)
 
         if self.instance is None and not (attrs.get("name") or "").strip():
             raise serializers.ValidationError({"name": "Client name is required."})

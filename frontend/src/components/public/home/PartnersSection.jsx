@@ -16,7 +16,7 @@ export default function PartnersSection() {
     >
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="min-w-0 max-w-full text-center">
-          <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+          <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
             {tp("homePartnersHeading")}
           </h1>
           <p className="mt-2 text-sm break-words">

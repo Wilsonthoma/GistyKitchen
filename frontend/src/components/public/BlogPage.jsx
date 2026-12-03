@@ -68,7 +68,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
       <div className="mx-auto max-w-7xl space-y-8">
-        <header className="min-w-0 max-w-full space-y-2 text-center">
+        <header className="min-w-0 max-w-full space-y-2">
           <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
             {heading && heading !== "blogTitle"
               ? heading

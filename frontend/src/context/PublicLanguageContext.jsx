@@ -1,39 +1,120 @@
-import { createContext, useContext, useState } from "react";
+/* eslint-disable react-refresh/only-export-components */
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { STANDARD_SERVICE_SLUGS } from "../config/publicServices";
+
+const STORAGE_KEY = "gistykitchen_public_lang";
 
 const PUBLIC_CONTENT = {
   en: {
-    // Brand, Header & Navigation
     brandName: "GistyKitchen",
-    regionBadge: "KES • Africa/Nairobi",
-    portal: "Portal",
-    signIn: "Sign In",
-    signOut: "Sign Out",
+    language: {
+      en: "English",
+      sw: "Kiswahili",
+    },
+    common: {
+      currency: "KES",
+      region: "Nairobi & Rift Valley",
+      perGuest: "per guest",
+    },
     navHome: "Home",
-    navAbout: "About",
-    navServices: "Services",
+    navMenuLabel: "Explore",
     navMenus: "Menus",
-    navGallery: "Gallery",
     navPricing: "Pricing",
-    navFaq: "FAQ",
+    navGallery: "Gallery",
+    navAbout: "About",
     navBlog: "Blog",
     navTestimonials: "Testimonials",
+    navFaq: "FAQ",
     navContact: "Contact",
-    navConsultation: "Menu Consultation",
-    toggleLabel: "Kiswahili",
-
-    // Shared / Empty / Status States
-    loadingText: "Loading...",
-    noItemsText: "No items available right now.",
-    viewDetailsBtn: "View Details",
-    backToServicesBtn: "Back to All Services",
-    backToMenusBtn: "Back to Menus",
-    backToHomeBtn: "Back to Home",
-    highlightedServiceLabel: "Selected Service",
-
-    // Standardized 8 Service Slugs & Titles
+    contactHeading: "Let's plan your event",
+    contactSubtitle:
+      "Share a few details about your event and our catering team will help you plan the next steps.",
+    customMenuConsultationHeading: "Plan a custom menu",
+    customMenuConsultationSubtitle:
+      "Tell us about your guests, preferences, and dietary needs. We'll help shape a menu for your event.",
+    contactSupportHeading: "Prefer to speak with us?",
+    contactSupportText:
+      "Call or email our events team if you'd like to talk through your plans.",
+    contactEmailLabel: "Email",
+    contactPhoneLabel: "Phone",
+    contactRegionLabel: "Service area",
+    contactDetailsSectionTitle: "Your contact details",
+    eventDetailsSectionTitle: "Event details",
+    fullNameLabel: "Full name",
+    phoneNumberLabel: "Phone number",
+    emailAddressLabel: "Email address",
+    eventDateLabel: "Event date",
+    guestCountLabel: "Estimated guests",
+    budgetKesLabel: "Estimated budget (KES)",
+    serviceOrMenuLabel: "Service or menu of interest",
+    customMenuConsultationCheckbox: "I'd like a custom menu consultation",
+    customMenuNotesLabel: "Dietary needs or menu preferences",
+    additionalNotesLabel: "Anything else we should know?",
+    submittingLabel: "Sending...",
+    submitCustomMenuConsultationCta: "Request menu consultation",
+    submitInquiryCta: "Send inquiry",
+    inquirySubmitError:
+      "We couldn't send your inquiry. Please try again or contact our events team.",
+    inquirySubmittedHeading: "Thank you for getting in touch",
+    inquirySubmittedMessage:
+      "Your event inquiry has been received. Our team will contact you soon to discuss the details.",
+    sendAnotherInquiryCta: "Send another inquiry",
+    navServices: "Services",
+    servicesHeading: "Catering Services",
+    servicesSubtitle:
+      "Explore our catering services, see what's available, or request a menu tailored to your event.",
+    serviceDefaultFit: "Hosts looking for dependable catering for their event.",
+    serviceDefaultOffer: "Flexible menus and professional event service.",
+    customMenuConsultationLabel: "Custom menu consultation",
+    customMenuConsultationCta: "Request a Custom Menu",
+    openServicePageCta: "View service",
+    viewServiceMenusCta: "View menus",
+    whoItIsForLabel: "Who it's for",
+    howWeOfferItLabel: "How we help",
+    menusCountLabel: "menus available",
+    catalogComingSoonLabel: "Menus coming soon",
+    catalogUnavailableLabel: "Menu information unavailable",
+    backToServicesLabel: "All services",
+    bookServiceCta: "Book this service",
+    adminPublishedMenusHeading: "Available menus",
+    loadingLabel: "Loading...",
+    emptyServiceMenusMessage: "No menus are currently listed for this service.",
+    openMenuLabel: "Open menu",
+    closeMenuLabel: "Close menu",
+    footerTagline:
+      "Fresh catering, live stations, and custom menus across Nairobi and the Rift Valley.",
+    footerRegionLabel: "Nairobi & Rift Valley",
+    footerContactSummary: "bookings@gistykitchen.co.ke · +254 700 000 000",
+    footerExploreHeading: "Explore",
+    footerServicesHeading: "Catering Services",
+    footerRequestQuoteCta: "Request a Quote",
+    footerPortalLink: "Staff Portal",
+    footerRightsReserved: "All rights reserved.",
+    homePackagesHeading: "Catering Packages",
+    homeSeeAllPackages: "View all packages",
+    homeEventsHeading: "Services for Every Occasion",
+    howItWorksTitle: "How It Works",
+    homeTestimonialsHeading: "What Our Clients Say",
+    homeBlogCta: "Read our stories",
+    homeFaqHeading: "Frequently Asked Questions",
+    homeFaqCta: "Explore FAQs",
+    homePartnersHeading: "Trusted by Our Clients",
+    homePartnersSubtitle:
+      "We are proud to support memorable events across our service regions.",
+    homeCtaHeading: "Ready to plan your event?",
+    homeCtaButton: "Request a Quote",
+    homeBookCta: "Book your event",
+    homeServicesCta: "Explore services",
     serviceSlugs: {
       "weddings-receptions": "Weddings & Receptions",
-      "corporate-conferences": "Corporate & Conferences",
+      "corporate-conferences": "Corporate Conferences",
       "graduations-family-gatherings": "Graduations & Family Gatherings",
       "private-parties-milestones": "Private Parties & Milestones",
       "tea-breaks-refreshments": "Tea Breaks & Refreshments",
@@ -41,868 +122,561 @@ const PUBLIC_CONTENT = {
       "custom-dietary-menus": "Custom Dietary Menus",
       "onsite-crew-cleanup": "Onsite Crew & Cleanup",
     },
-
-    // Home Page
-    homeBadge: "Nairobi & Rift Valley Catering",
-    homeTitle: "Thoughtful Flavors & Seamless Event Catering",
-    homeSubtitle:
-      "From menu planning to on-site service, we deliver dependable catering with an agreed deposit and clear balance schedule in KES.",
-    homeBookCta: "Book Your Event",
-    homeExploreMenus: "Explore Menus",
-    homeServicesCta: "Explore Services",
-    homeConsultationCta: "Custom Menu Consultation",
-    homePhrases: [
-      "Weddings & Formal Receptions",
-      "Corporate Lunches & Executive Events",
-      "Private Celebrations & Family Gatherings",
-      "Curated Kenyan & Continental Menus",
-    ],
-    homePackagesHeading: "Catering Packages",
-    homeSeeAllPackages: "All Packages",
-    homeRequestQuote: "Request Quote",
-    homePackages: [
-      {
-        name: "Classic Buffet Spread",
-        summary: "Mains, sides, accompaniments, and full serving setup.",
-        alt: "Classic Buffet Spread catering presentation by GistyKitchen",
-      },
-      {
-        name: "Executive Day Catering",
-        summary: "Tea breaks, midday meals, and clean service for teams.",
-        alt: "Executive Day Catering meals and refreshments",
-      },
-      {
-        name: "Custom Event Menu",
-        summary: "Tailored dishes and guest counts for your venue and schedule.",
-        alt: "Custom Event Menu plated dishes",
-      },
-    ],
-    homeEventsHeading: "Events We Serve",
-    homeEventHighlights: [
-      {
-        title: "Weddings & Celebrations",
-        description: "Buffet setups, warm stations, and attentive crew.",
-        alt: "Wedding and celebration catering setup",
-      },
-      {
-        title: "Corporate & Conferences",
-        description: "Timely tea breaks, business lunches, and team meals.",
-        alt: "Corporate event and conference catering",
-      },
-      {
-        title: "Private & Family Milestones",
-        description: "Fresh dishes and smooth service for home and family events.",
-        alt: "Private family event catering spread",
-      },
-    ],
-    howItWorksTitle: "How It Works",
-    howItWorksSteps: [
-      {
-        number: "01",
-        title: "Share Event Details",
-        desc: "Pick your event date, guest count, venue, and preferred menu.",
-      },
-      {
-        number: "02",
-        title: "Pay Agreed Deposit",
-        desc: "Lock your booking in KES via M-Pesa with a clear balance schedule.",
-      },
-      {
-        number: "03",
-        title: "Enjoy Seamless Service",
-        desc: "Settle the remaining balance on schedule while we handle prep and service.",
-      },
-    ],
-    homeTestimonialsHeading: "What Hosts Say",
-    homeTestimonialQuote:
-      "Hot food, smooth service, and clear deposit and balance tracking in KES.",
-    homeTestimonialAuthor: "Event Host, Nakuru County",
-    homeBlogCta: "Catering Tips",
-    homeFaqHeading: "Booking & Payment FAQ",
-    homeFaqText:
-      "Lock your date with an agreed deposit, settle the balance before the event, and pay in KES via M-Pesa.",
-    homeFaqCta: "View FAQs",
-    homePartnersHeading: "Event Partners",
-    homePartnersSubtitle: "Venues, planners, and suppliers across Kenya.",
-    homePartners: [
-      {
-        name: "Rift Valley Venues",
-        alt: "Rift Valley Venues partner visual",
-      },
-      {
-        name: "Nakuru Event Planners",
-        alt: "Nakuru Event Planners partner visual",
-      },
-      {
-        name: "Savanna Sound & Tent",
-        alt: "Savanna Sound and Tent partner visual",
-      },
-      {
-        name: "Kenya Fresh Produce Co.",
-        alt: "Kenya Fresh Produce Co partner visual",
-      },
-    ],
-    homeCtaHeading: "Ready to Plan Your Event?",
-    homeCtaSubtitle: "Share your event date and guest count to start.",
-    homeCtaButton: "Contact GistyKitchen",
-
-    // About Page
-    aboutBadge: "Our Story",
-    aboutTitle: "Crafted in Kenya for Every Milestone",
-    aboutBody:
-      "GistyKitchen prepares flavorful meals with transparent quotes in KES, agreed deposits, and dependable event-day execution.",
-    aboutHighlights: [
-      "Fresh ingredients sourced locally across Kenya",
-      "Transparent KES quotes with custom agreed deposits",
-      "Punctual setup, service, and cleanup for every event",
-    ],
-    aboutExploreServicesBtn: "Explore Services",
-    aboutPlanEventBtn: "Plan an Event",
-
-    // Services Page & Service Detail
-    servicesBadge: "Catering Services",
-    servicesTitle: "Full-Service Event Catering",
-    servicesSubtitle:
-      "Dependable event catering across Kenya with transparent KES quotes, agreed deposits, and clear balance schedules.",
-    servicesBookBtn: "Inquire About Service",
-    servicesViewMenusBtn: "View Matching Menus",
-    servicesConsultBtn: "Custom Menu Consultation",
-    servicesWhoForLabel: "Ideal For",
-    servicesWhereLabel: "Service Areas",
-    servicesIncludedLabel: "What Is Included",
-    servicesPricingLabel: "Pricing Approach",
-    servicesNextStepLabel: "Next Step",
     servicesList: [
       {
         slug: "weddings-receptions",
         name: "Weddings & Receptions",
-        desc: "Full buffet service, chafing stations, and attentive service staff for large and intimate celebrations.",
+        summary: "Full-course wedding dining, plated service, and celebratory buffets.",
+        fit: "Couples hosting formal receptions, garden weddings, and traditional celebrations.",
+        offer: "Full menu planning, service staff, table setup, and coordinated event-day cleanup.",
+        subtitle: "A complete catering experience for ceremonies, receptions, and post-wedding celebrations.",
+        badge: "Wedding catering",
+        highlights: [
+          "Welcome drinks and canapes",
+          "Multi-course hot and cold buffets",
+          "Dedicated service staff and table setup",
+          "Custom cake table and dessert selection",
+        ],
       },
       {
         slug: "corporate-conferences",
-        name: "Corporate & Conferences",
-        desc: "On-time morning teas, executive lunches, and working platters tailored for teams and workshops.",
+        name: "Corporate Conferences",
+        summary: "Punctual business lunches, seminar catering, and executive dining.",
+        fit: "Teams, conferences, seminars, exhibitions, and executive meetings.",
+        offer: "Scheduled meal service, dietary labels, working lunches, and conference support.",
+        subtitle: "Professional, punctual catering that keeps meetings and delegates on schedule.",
+        badge: "Corporate catering",
+        highlights: [
+          "Morning and afternoon working meal boxes",
+          "Hot buffet lunch spreads",
+          "Dietary-labeled dishes for teams",
+          "On-schedule setup before sessions start",
+        ],
       },
       {
         slug: "graduations-family-gatherings",
         name: "Graduations & Family Gatherings",
-        desc: "Hearty Kenyan favorites and celebratory spreads for home, garden, and hall events.",
+        summary: "Generous home and venue menus for milestones and family celebrations.",
+        fit: "Families celebrating graduations, reunions, birthdays, and home gatherings.",
+        offer: "Flexible guest-count menus, family-style dishes, drinks, and serving equipment.",
+        subtitle: "Warm, generous menus for meaningful family and milestone celebrations.",
+        badge: "Family celebrations",
+        highlights: [
+          "Hearty mains and traditional favorites",
+          "Family-style platters and sides",
+          "Fresh juices and celebratory bites",
+          "Flexible guest-count scaling",
+        ],
       },
       {
         slug: "private-parties-milestones",
         name: "Private Parties & Milestones",
-        desc: "Tailored menus, warm dishes, and smooth table service for birthdays, anniversaries, and home milestones.",
+        summary: "Tailored menus for birthdays, anniversaries, and intimate hosting.",
+        fit: "Hosts planning birthdays, anniversaries, proposals, and private celebrations.",
+        offer: "Custom menus, styled service, flexible timing, and intimate event staffing.",
+        subtitle: "Personalized hosting menus designed around your occasion and guest list.",
+        badge: "Private events",
+        highlights: [
+          "Small-batch dishes cooked fresh",
+          "Finger foods, mains, and sweet treats",
+          "Styled chafing and serving presentation",
+          "Custom hosting timelines",
+        ],
       },
       {
         slug: "tea-breaks-refreshments",
         name: "Tea Breaks & Refreshments",
-        desc: "Freshly brewed tea and coffee, savory bites, juices, and snacks scheduled cleanly for meetings.",
+        summary: "Kenyan tea and coffee service with pastries, savories, and fresh fruit.",
+        fit: "Meetings, workshops, conferences, churches, and short hospitality breaks.",
+        offer: "Hot beverage stations, pastry boxes, fruit, and rapid on-site setup.",
+        subtitle: "Fresh tea, coffee, and light bites timed for productive breaks.",
+        badge: "Tea & refreshments",
+        highlights: [
+          "Spiced Kenyan tea, coffee, and herbal infusions",
+          "Mandazi, samosas, scones, and sandwiches",
+          "Seasonal fruit platters",
+          "Quick setup for meetings and workshops",
+        ],
       },
       {
         slug: "buffet-live-stations",
         name: "Buffet & Live Stations",
-        desc: "Organized serving lines, hot chafing dishes, and continuous replenishment throughout guest service.",
+        summary: "Interactive cooking stations and hot buffets prepared to order.",
+        fit: "Large celebrations, corporate functions, exhibitions, and gala dinners.",
+        offer: "Live grills or cooking stations, buffet setup, replenishment, and chefs.",
+        subtitle: "Interactive buffet and live cooking experiences prepared in front of guests.",
+        badge: "Buffet & stations",
+        highlights: [
+          "Live grill, pasta, or wok stations",
+          "Temperature-held buffet chafers",
+          "Chefs plating fresh portions on site",
+          "Balanced starters, mains, and accompaniments",
+        ],
       },
       {
         slug: "custom-dietary-menus",
         name: "Custom Dietary Menus",
-        desc: "Balanced options accommodating vegetarian, mild/spiced, and event-specific menu preferences.",
+        summary: "Thoughtful options for vegetarian, vegan, halal, and allergen-aware guests.",
+        fit: "Hosts with vegetarian, vegan, halal, allergy-aware, or specific dietary guests.",
+        offer: "Menu consultation, clear labels, ingredient planning, and dietary-safe preparation.",
+        subtitle: "Inclusive menus planned with clear ingredients and dietary considerations.",
+        badge: "Dietary menus",
+        highlights: [
+          "Plant-based and vegetarian mains",
+          "Clear allergen and ingredient notes",
+          "Nut-free or low-spice adaptations",
+          "Coordinated alongside main event menus",
+        ],
       },
       {
         slug: "onsite-crew-cleanup",
         name: "Onsite Crew & Cleanup",
-        desc: "Punctual venue setup, serving attendants, and tidy post-event pack-down so hosts can focus on guests.",
-      },
-    ],
-
-    // Menus Page
-    menusBadge: "Published Menus",
-    menusTitle: "Signature Dishes & Buffets",
-    menusSubtitle:
-      "Browse live catering dishes and buffet options organized by service category in KES.",
-    menusAllFilter: "All Services",
-    menusBookBtn: "Book This Menu",
-    menusCustomCtaTitle: "Need a Custom Menu or Specific Dietary Plan?",
-    menusCustomCtaSubtitle:
-      "Book a one-on-one Custom Menu Consultation with our culinary desk.",
-    menusCustomCtaBtn: "Start Menu Consultation",
-    menusList: [
-      {
-        name: "Classic Kenyan Feast",
-        desc: "Pilau or biryani, beef stew, grilled chicken, kachumbari, chapati, and seasonal greens.",
-      },
-      {
-        name: "Executive Buffet Spread",
-        desc: "Herb-roasted chicken, braised beef, vegetable rice, stir-fried greens, and fruit platter.",
-      },
-      {
-        name: "Celebration Platter & Dessert",
-        desc: "Savory bites, grilled meats, accompaniments, and fresh tropical fruit or pastry finish.",
-      },
-    ],
-
-    // Custom Menu Consultation Page / Flow
-    consultationBadge: "One-on-One Planning",
-    consultationTitle: "Custom Menu Consultation",
-    consultationSubtitle:
-      "Work directly with our events and kitchen team to tailor dishes, guest portions, dietary needs, and a KES budget.",
-    consultationServiceLabel: "Primary Service Category",
-    consultationBudgetLabel: "Estimated Budget (KES)",
-    consultationDietaryLabel: "Dietary & Portion Notes",
-    consultationDietaryPlaceholder:
-      "Vegetarian portions, spice levels, tasting preferences, or live station requests...",
-    consultationSubmitBtn: "Request Menu Consultation",
-    consultationSubmittingBtn: "Sending Consultation Request...",
-    consultationSuccessMsg:
-      "Your Custom Menu Consultation request has been received. Our team will reach out to confirm details.",
-
-    // Gallery Page
-    galleryBadge: "Event Gallery",
-    galleryTitle: "Highlights from Recent Celebrations",
-    gallerySubtitle: "Buffet stations, corporate spreads, and event service setups.",
-    galleryAllFilter: "All",
-    galleryItems: [
-      {
-        title: "Live Buffet & Service",
-        caption: "On-site catering setup, warm stations, and attentive service.",
-      },
-      {
-        title: "Garden Reception Buffet",
-        caption: "Warm chafing stations and full table setup.",
-      },
-      {
-        title: "Corporate Luncheon",
-        caption: "Individually balanced platters and hot mains.",
-      },
-      {
-        title: "Graduation Celebration",
-        caption: "Generous Kenyan classics served fresh on site.",
-      },
-      {
-        title: "Formal Banquet Table",
-        caption: "Neat linen presentation and organized serving stations.",
-      },
-      {
-        title: "Executive Tea & Refreshments",
-        caption: "Timely morning and afternoon service for meetings.",
-      },
-      {
-        title: "Family Milestone Spread",
-        caption: "Homestyle favorites prepared for close gatherings.",
-      },
-      {
-        title: "Signature Plated & Buffet Finish",
-        caption: "Balanced sides, accompaniments, and dessert service.",
-      },
-    ],
-
-    // Pricing Page
-    pricingBadge: "Transparent Pricing in KES",
-    pricingTitle: "Packages & Agreed Deposit Plans",
-    pricingSubtitle:
-      "Lock your event date with a custom agreed deposit in KES and pay the remaining balance cleanly ahead of event day.",
-    pricingSelectBtn: "Select Package",
-    pricingPerGuestLabel: "Per guest",
-    pricingMinGuestsLabel: "Minimum guests",
-    pricingPackages: [
-      {
-        name: "Essential Gathering",
-        price: "From KES 45,000",
-        note: "Custom agreed deposit + balance before event day",
-        features: [
-          "Up to 50 guests",
-          "Two main dishes + rice & greens",
-          "Service setup included",
-        ],
-      },
-      {
-        name: "Celebration Buffet",
-        price: "From KES 120,000",
-        note: "Custom agreed deposit + scheduled balance",
-        features: [
-          "Up to 150 guests",
-          "Three mains, sides, salad & dessert",
-          "Dedicated serving team",
-        ],
-      },
-      {
-        name: "Grand Wedding & Gala",
-        price: "Custom KES Quote",
-        note: "Negotiated deposit + milestone balance plan",
-        features: [
-          "150+ guests",
-          "Tailored menu tasting & full buffet",
-          "Full event-day kitchen & service crew",
+        summary: "Trained servers, kitchen attendants, and tidy post-event pack-down.",
+        fit: "Any catered event that needs reliable service and a clean venue close.",
+        offer: "Uniformed attendants, replenishment, clearing, waste sorting, and pack-down.",
+        subtitle: "Professional event staff and a dependable post-service cleanup.",
+        badge: "Crew & cleanup",
+        highlights: [
+          "Uniformed buffet and dining attendants",
+          "Continuous station replenishment",
+          "Post-service clearing and waste sorting",
+          "Leave-no-trace venue wrap-up",
         ],
       },
     ],
-
-    // FAQ Page
-    faqBadge: "Common Questions",
-    faqTitle: "Frequently Asked Questions",
-    faqSubtitle:
-      "Clear answers on booking dates, agreed deposits, M-Pesa payments, menus, and event-day service.",
-    faqItems: [
-      {
-        q: "How does the deposit and balance payment work?",
-        a: "Instead of a rigid split, we agree on a custom deposit amount in KES to hold your date, with the remaining balance scheduled ahead of your event.",
-      },
-      {
-        q: "Can payments be made via M-Pesa?",
-        a: "Yes. Deposits and balances can be settled through M-Pesa STK Push or recorded manual payments in KES.",
-      },
-      {
-        q: "How early should we send an inquiry?",
-        a: "Sending your inquiry at least 2 to 4 weeks ahead helps secure your preferred date and menu customization.",
-      },
-    ],
-
-    // Blog Page
-    blogBadge: "Kitchen Notes",
-    blogTitle: "Planning Tips & Catering Stories",
-    blogSubtitle:
-      "Practical guides on guest portions, KES budgeting, and smooth event hosting.",
-    blogReadMoreBtn: "Read Article",
-    blogReadLessBtn: "Close Article",
-    blogPosts: [
-      {
-        title: "Estimating Portions Without Running Short",
-        summary:
-          "How guest counts, event duration, and side variety shape realistic catering quantities.",
-      },
-      {
-        title: "Planning Stress-Free Event Budgets in KES",
-        summary:
-          "Why agreeing on a clear deposit and balance schedule keeps event planning predictable.",
-      },
-    ],
-
-    // Testimonials Page
-    testimonialsBadge: "Client Stories",
-    testimonialsTitle: "Trusted by Hosts Across Kenya",
-    testimonialsSubtitle:
-      "Feedback from event hosts, families, and organizers served by GistyKitchen.",
-    testimonialsList: [
-      {
-        quote:
-          "Food arrived hot, well-presented, and right on schedule. Our guests couldn't stop talking about it.",
-        author: "Grace Wanjiku • Celebration Host",
-      },
-      {
-        quote:
-          "Clear KES pricing and flexible deposit terms made organizing our event smooth from start to finish.",
-        author: "Daniel Kiprop • Event Organizer",
-      },
-    ],
-
-    // Contact Page
-    contactBadge: "Get in Touch",
-    contactTitle: "Send an Event Inquiry",
-    contactSubtitle:
-      "Share your event date, guest estimate, and preferred package or service in KES.",
-    contactName: "Your Name",
-    contactPhone: "Phone / WhatsApp",
-    contactEmail: "Email Address (Optional)",
-    contactDate: "Target Event Date",
-    contactGuests: "Estimated Guests",
-    contactPackage: "Package / Service Topic",
-    contactMessage: "Event Details & Guest Estimate",
-    contactMessagePlaceholder:
-      "Estimated guests, venue location, and menu preferences...",
-    contactSubmit: "Submit Inquiry",
-    contactSubmitting: "Sending Inquiry...",
-    contactSuccess:
-      "Thank you. Your inquiry has been sent to the GistyKitchen team.",
-    contactDirectTitle: "GistyKitchen Desk",
-    contactPhoneLabel: "Phone / WhatsApp",
-    contactEmailLabel: "Email",
-    contactCurrencyLabel: "Currency & Timezone",
-    contactPlanLabel: "Payment Plan",
-    contactPlanValue: "Agreed Deposit + Remaining Balance",
-
-    // Footer
-    footerTagline:
-      "Fresh event catering across Kenya with transparent KES pricing and flexible agreed deposits.",
-    footerQuickLinks: "Quick Links",
-    footerServicesLinks: "Catering Services",
-    footerContact: "Contact",
-    footerStaffAccess: "Team Portal",
-    footerCopyright: "All rights reserved.",
+    menus: {
+      pageTitle: "Menus",
+      pageSubtitle:
+        "Explore menu ideas by service and request one for your event.",
+      searchLabel: "Search dishes",
+      searchPlaceholder: "Dish or dietary need",
+      categoryFilterLabel: "Service",
+      allMenusTab: "All Menus",
+      perGuestLabel: "per guest",
+      defaultSectionSubtitle:
+        "Freshly prepared selections for events across Nairobi and the Rift Valley.",
+      bookMenuCta: "Request this menu",
+      customDishesNote:
+        "Dishes are finalized with your event coordinator based on guest count and preferences.",
+      emptyTitle: "No matching menu items",
+      emptyDescription:
+        "Try another search or service.",
+      resetFiltersCta: "Reset filters",
+      requestCustomMenuCta: "Request a custom menu",
+      customMenuLabel: "Custom Menu",
+    },
+    portal: {
+      summaryCardsAriaLabel: "Portal summary metrics",
+      summaryTotalEvents: "Total Events",
+      summaryTotalEventsHint: "All booked and planned catering events",
+      summaryUpcomingEvents: "Upcoming Events",
+      summaryUpcomingEventsHint: "Scheduled events ahead",
+      summaryOpenInquiries: "Open Inquiries",
+      summaryOpenInquiriesHint: "Quotes and menu requests pending follow-up",
+      summaryQuotedValue: "Quoted Value",
+      summaryQuotedValueHint: "Total quoted event value",
+      summaryDepositsCollected: "Deposits Collected",
+      summaryDepositsCollectedHint: "Recorded payments received",
+      summaryBalanceDue: "Balance Due",
+      summaryBalanceDueHint: "Remaining event balances",
+    },
   },
   sw: {
-    // Brand, Header & Navigation
     brandName: "GistyKitchen",
-    regionBadge: "KES • Africa/Nairobi",
-    portal: "Tovuti ya Ndani",
-    signIn: "Ingia",
-    signOut: "Toka",
+    language: {
+      en: "English",
+      sw: "Kiswahili",
+    },
+    common: {
+      currency: "KES",
+      region: "Nairobi na Bonde la Ufa",
+      perGuest: "kwa mgeni",
+    },
     navHome: "Nyumbani",
-    navAbout: "Kuhusu",
-    navServices: "Huduma",
+    navMenuLabel: "Chunguza",
     navMenus: "Menyu",
-    navGallery: "Picha",
     navPricing: "Bei",
+    navGallery: "Picha",
+    navAbout: "Kuhusu",
+    navBlog: "Blogu",
+    navTestimonials: "Shuhuda",
     navFaq: "Maswali",
-    navBlog: "Blogi",
-    navTestimonials: "Ushuhuda",
     navContact: "Wasiliana",
-    navConsultation: "Ushauri wa Menyu",
-    toggleLabel: "English",
-
-    // Shared / Empty / Status States
-    loadingText: "Inapakia...",
-    noItemsText: "Hakuna taarifa zilizochapishwa kwa sasa.",
-    viewDetailsBtn: "Tazama Maelezo",
-    backToServicesBtn: "Rudi kwenye Huduma Zote",
-    backToMenusBtn: "Rudi kwenye Menyu",
-    backToHomeBtn: "Rudi Nyumbani",
-    highlightedServiceLabel: "Huduma Iliyochaguliwa",
-
-    // Standardized 8 Service Slugs & Titles
+    contactHeading: "Hebu tupange hafla yako",
+    contactSubtitle:
+      "Tuambie machache kuhusu hafla yako ili timu yetu ya upishi ikusaidie kupanga hatua zinazofuata.",
+    customMenuConsultationHeading: "Panga menyu maalum",
+    customMenuConsultationSubtitle:
+      "Tuambie kuhusu wageni wako, mapendeleo, na mahitaji ya lishe. Tutakusaidia kuunda menyu ya hafla yako.",
+    contactSupportHeading: "Ungependa kuzungumza nasi?",
+    contactSupportText:
+      "Piga simu au tutumie barua pepe ili kujadili mipango yako na timu yetu ya hafla.",
+    contactEmailLabel: "Barua pepe",
+    contactPhoneLabel: "Simu",
+    contactRegionLabel: "Eneo la huduma",
+    contactDetailsSectionTitle: "Maelezo yako ya mawasiliano",
+    eventDetailsSectionTitle: "Maelezo ya hafla",
+    fullNameLabel: "Jina kamili",
+    phoneNumberLabel: "Nambari ya simu",
+    emailAddressLabel: "Barua pepe",
+    eventDateLabel: "Tarehe ya hafla",
+    guestCountLabel: "Idadi ya wageni",
+    budgetKesLabel: "Bajeti inayokadiriwa (KES)",
+    serviceOrMenuLabel: "Huduma au menyu unayopendelea",
+    customMenuConsultationCheckbox: "Ningependa ushauri wa menyu maalum",
+    customMenuNotesLabel: "Mahitaji ya lishe au mapendeleo ya menyu",
+    additionalNotesLabel: "Je, kuna jambo lingine ungependa kutueleza?",
+    submittingLabel: "Inatumwa...",
+    submitCustomMenuConsultationCta: "Omba ushauri wa menyu",
+    submitInquiryCta: "Tuma ombi",
+    inquirySubmitError:
+      "Ombi lako halikutumwa. Tafadhali jaribu tena au wasiliana na timu yetu ya hafla.",
+    inquirySubmittedHeading: "Asante kwa kuwasiliana nasi",
+    inquirySubmittedMessage:
+      "Tumepokea ombi lako kuhusu hafla. Timu yetu itawasiliana nawe hivi karibuni kujadili maelezo.",
+    sendAnotherInquiryCta: "Tuma ombi lingine",
+    navServices: "Huduma",
+    servicesHeading: "Huduma za Upishi",
+    servicesSubtitle:
+      "Chunguza huduma zetu za upishi, angalia zinazopatikana, au omba menyu inayolingana na tukio lako.",
+    serviceDefaultFit: "Waandaaji wanaohitaji huduma ya upishi kwa tukio lao.",
+    serviceDefaultOffer: "Menyu zinazobadilika na huduma ya kitaalamu ya hafla.",
+    customMenuConsultationLabel: "Ushauri wa menyu maalum",
+    customMenuConsultationCta: "Omba Menyu Maalum",
+    openServicePageCta: "Tazama huduma",
+    viewServiceMenusCta: "Tazama menyu",
+    whoItIsForLabel: "Inafaa kwa",
+    howWeOfferItLabel: "Huduma yetu",
+    menusCountLabel: "menyu zinapatikana",
+    catalogComingSoonLabel: "Menyu zinakuja hivi karibuni",
+    catalogUnavailableLabel: "Maelezo ya menyu hayapatikani",
+    backToServicesLabel: "Huduma zote",
+    bookServiceCta: "Weka nafasi ya huduma hii",
+    adminPublishedMenusHeading: "Menyu zinazopatikana",
+    loadingLabel: "Inapakia...",
+    emptyServiceMenusMessage: "Hakuna menyu zilizoorodheshwa kwa huduma hii kwa sasa.",
+    openMenuLabel: "Fungua menyu",
+    closeMenuLabel: "Funga menyu",
+    footerTagline:
+      "Upishi safi, meza za moja kwa moja, na menyu maalum kote Nairobi na Bonde la Ufa.",
+    footerRegionLabel: "Nairobi na Bonde la Ufa",
+    footerContactSummary: "bookings@gistykitchen.co.ke · +254 700 000 000",
+    footerExploreHeading: "Chunguza",
+    footerServicesHeading: "Huduma za Upishi",
+    footerRequestQuoteCta: "Omba Makadirio",
+    footerPortalLink: "Tovuti ya Wafanyakazi",
+    footerRightsReserved: "Haki zote zimehifadhiwa.",
+    homePackagesHeading: "Vifurushi vya Upishi",
+    homeSeeAllPackages: "Tazama vifurushi vyote",
+    homeEventsHeading: "Huduma kwa Kila Hafla",
+    howItWorksTitle: "Jinsi Inavyofanya Kazi",
+    homeTestimonialsHeading: "Wateja Wetu Wanasema Nini",
+    homeBlogCta: "Soma hadithi zetu",
+    homeFaqHeading: "Maswali Yanayoulizwa Mara kwa Mara",
+    homeFaqCta: "Tazama maswali",
+    homePartnersHeading: "Tunaoaminika na Wateja Wetu",
+    homePartnersSubtitle:
+      "Tunajivunia kusaidia hafla zisizosahaulika katika maeneo tunayohudumia.",
+    homeCtaHeading: "Uko tayari kupanga tukio lako?",
+    homeCtaButton: "Omba Makadirio",
+    homeBookCta: "Weka nafasi ya tukio",
+    homeServicesCta: "Chunguza huduma",
     serviceSlugs: {
-      "weddings-receptions": "Harusi na Sherehe za Mapokezi",
-      "corporate-conferences": "Ofisini na Mikutano",
+      "weddings-receptions": "Harusi na Mapokezi",
+      "corporate-conferences": "Mikutano ya Kikazi",
       "graduations-family-gatherings": "Mahafali na Mikusanyiko ya Familia",
       "private-parties-milestones": "Sherehe Binafsi na Kumbukumbu",
-      "tea-breaks-refreshments": "Chai na Vinywaji vya Mikutano",
-      "buffet-live-stations": "Bafe na Meza za Huduma",
-      "custom-dietary-menus": "Menyu Maalum na Mahitaji ya Lishe",
-      "onsite-crew-cleanup": "Wahudumu Ukumbini na Usafi",
+      "tea-breaks-refreshments": "Staftahi na Vibweta",
+      "buffet-live-stations": "Buffet na Meza za Moja kwa Moja",
+      "custom-dietary-menus": "Menyu Maalum za Lishe",
+      "onsite-crew-cleanup": "Wahudumu Eneo la Tukio na Usafi",
     },
-
-    // Home Page
-    homeBadge: "Upishi Nairobi & Bonde la Ufa",
-    homeTitle: "Ladha Halisi na Upishi wa Kuaminika",
-    homeSubtitle:
-      "Tunapanga, kupika, na kuhudumia karamu za kukumbukwa kwa mpangilio wa malipo ya awali na salio unaolingana na tukio lako kwa KES.",
-    homeBookCta: "Weka Nafasi ya Hafla",
-    homeExploreMenus: "Tazama Menyu",
-    homeServicesCta: "Chunguza Huduma",
-    homeConsultationCta: "Ushauri Maalum wa Menyu",
-    homePhrases: [
-      "Harusi za Kifahari na Sherehe",
-      "Mikutano ya Kibiashara na Makampuni",
-      "Sherehe za Familia na Siku za Kuzaliwa",
-      "Vyakula Vitamu vya Kienyeji na Kisasa",
-    ],
-    homePackagesHeading: "Vifurushi vya Upishi",
-    homeSeeAllPackages: "Vifurushi Vyote",
-    homeRequestQuote: "Omba Makadirio",
-    homePackages: [
-      {
-        name: "Bafe ya Kawaida",
-        summary: "Vyakula vikuu, mboga, na mpangilio kamili wa kuhudumia.",
-        alt: "Mpangilio wa Bafe ya Kawaida kutoka GistyKitchen",
-      },
-      {
-        name: "Upishi wa Ofisi na Mikutano",
-        summary: "Chai ya asubuhi, chakula cha mchana, na huduma safi kwa timu.",
-        alt: "Vyakula vya mikutano na ofisi",
-      },
-      {
-        name: "Menyu Maalum ya Hafla",
-        summary: "Chakula na idadi ya wageni kulingana na ukumbi na ratiba yako.",
-        alt: "Menyu maalum ya hafla iliyoandaliwa",
-      },
-    ],
-    homeEventsHeading: "Hafla Tunazohudumia",
-    homeEventHighlights: [
-      {
-        title: "Harusi na Sherehe",
-        description: "Mpangilio wa bafe, vyakula vya moto, na wahudumu makini.",
-        alt: "Mpangilio wa upishi wa harusi na sherehe",
-      },
-      {
-        title: "Mikutano na Makampuni",
-        description: "Chai kwa wakati, chakula cha mchana, na huduma ya haraka.",
-        alt: "Huduma ya chakula kwa mikutano ya makampuni",
-      },
-      {
-        title: "Sherehe za Familia",
-        description: "Vyakula vibichi na huduma bora kwa siku za kuzaliwa na nyumbani.",
-        alt: "Chakula cha sherehe za kifamilia",
-      },
-    ],
-    howItWorksTitle: "Jinsi Inavyofanya Kazi",
-    howItWorksSteps: [
-      {
-        number: "01",
-        title: "Tuma Maelezo ya Hafla",
-        desc: "Chagua tarehe ya tukio, idadi ya wageni, ukumbi, na menyu unayopenda.",
-      },
-      {
-        number: "02",
-        title: "Lipa Malipo ya Awali",
-        desc: "Thibitisha nafasi yako kwa KES kupitia M-Pesa na ratiba wazi ya salio.",
-      },
-      {
-        number: "03",
-        title: "Furahia Huduma Kamili",
-        desc: "Maliza salio kwa ratiba iliyopangwa huku tukishughulikia upishi na huduma.",
-      },
-    ],
-    homeTestimonialsHeading: "Wanachosema Wenyeji",
-    homeTestimonialQuote:
-      "Chakula kilifika moto, huduma ilikuwa nzuri, na malipo ya awali na salio kwa KES yalikuwa wazi.",
-    homeTestimonialAuthor: "Mwenyeji wa Hafla, Nakuru",
-    homeBlogCta: "Vidokezo vya Upishi",
-    homeFaqHeading: "Maswali ya Uhifadhi na Malipo",
-    homeFaqText:
-      "Hifadhi tarehe kwa malipo ya awali, maliza salio kabla ya tukio, na ulipe kwa KES kupitia M-Pesa.",
-    homeFaqCta: "Angalia Maswali",
-    homePartnersHeading: "Washirika wa Hafla",
-    homePartnersSubtitle: "Kumbi, wapangaji, na wasambazaji kote Kenya.",
-    homePartners: [
-      {
-        name: "Rift Valley Venues",
-        alt: "Picha ya mshirika Rift Valley Venues",
-      },
-      {
-        name: "Nakuru Event Planners",
-        alt: "Picha ya mshirika Nakuru Event Planners",
-      },
-      {
-        name: "Savanna Sound & Tent",
-        alt: "Picha ya mshirika Savanna Sound and Tent",
-      },
-      {
-        name: "Kenya Fresh Produce Co.",
-        alt: "Picha ya mshirika Kenya Fresh Produce Co",
-      },
-    ],
-    homeCtaHeading: "Tayari Kupanga Hafla Yako?",
-    homeCtaSubtitle: "Tuma tarehe ya tukio na idadi ya wageni kuanza.",
-    homeCtaButton: "Wasiliana na GistyKitchen",
-
-    // About Page
-    aboutBadge: "Historia Yetu",
-    aboutTitle: "Tumeandaliwa Kenya kwa Kila Hatua Muhimu",
-    aboutBody:
-      "GistyKitchen huandaa chakula kitamu kwa makadirio ya wazi ya KES, amana iliyokubaliwa, na huduma ya kuaminika siku ya tukio.",
-    aboutHighlights: [
-      "Viungo vibichi vinavyopatikana maeneo mbalimbali ya Kenya",
-      "Makadirio ya wazi ya KES yenye amana maalum zilizokubaliwa",
-      "Maandalizi ya wakati, huduma nzuri, na usafi kwa kila tukio",
-    ],
-    aboutExploreServicesBtn: "Chunguza Huduma",
-    aboutPlanEventBtn: "Panga Hafla",
-
-    // Services Page & Service Detail
-    servicesBadge: "Huduma za Upishi",
-    servicesTitle: "Upishi Kamili wa Matukio",
-    servicesSubtitle:
-      "Upishi wa kuaminika kwa matukio kote Kenya kwa makadirio ya wazi ya KES, amana iliyokubaliwa, na ratiba wazi ya salio.",
-    servicesBookBtn: "Uliza Kuhusu Huduma",
-    servicesViewMenusBtn: "Tazama Menyu Husika",
-    servicesConsultBtn: "Ushauri Maalum wa Menyu",
-    servicesWhoForLabel: "Inafaa Kwa",
-    servicesWhereLabel: "Maeneo ya Huduma",
-    servicesIncludedLabel: "Kinachojumuishwa",
-    servicesPricingLabel: "Mpango wa Bei",
-    servicesNextStepLabel: "Hatua Inayofuata",
     servicesList: [
       {
         slug: "weddings-receptions",
-        name: "Harusi na Sherehe za Mapokezi",
-        desc: "Huduma kamili ya bafe, vyombo vya kuwekea chakula moto, na wahudumu makini kwa sherehe kubwa na ndogo.",
+        name: "Harusi na Mapokezi",
+        summary: "Chakula kamili cha harusi, huduma ya mezani, na buffet za sherehe.",
+        fit: "Wanandoa wanaoandaa mapokezi rasmi, harusi za bustani, na sherehe za kitamaduni.",
+        offer: "Upangaji wa menyu kamili, wahudumu, mpangilio wa meza, na usafi baada ya tukio.",
+        subtitle: "Huduma kamili ya upishi kwa sherehe za ndoa, mapokezi, na sherehe za baada ya harusi.",
+        badge: "Upishi wa harusi",
+        highlights: [
+          "Vinywaji vya karibu na vitafunio vidogo",
+          "Buffet za vyakula vya moto na baridi",
+          "Wahudumu maalum na mpangilio wa meza",
+          "Meza ya keki na vitafunio vitamu",
+        ],
       },
       {
         slug: "corporate-conferences",
-        name: "Ofisini na Mikutano",
-        desc: "Chai ya asubuhi kwa wakati, chakula cha mchana cha hadhi, na sahani maalum kwa timu na warsha.",
+        name: "Mikutano ya Kikazi",
+        summary: "Chakula cha mchana kwa wakati, semina, na mikutano ya kiutendaji.",
+        fit: "Timu, mikutano, semina, maonyesho, na vikao vya viongozi.",
+        offer: "Huduma ya chakula kwa ratiba, lebo za lishe, chakula cha mikutano, na usaidizi wa kongamano.",
+        subtitle: "Upishi wa kitaalamu na kwa wakati unaosaidia mikutano na washiriki kufuata ratiba.",
+        badge: "Upishi wa kampuni",
+        highlights: [
+          "Vifurushi vya chakula vya asubuhi na mchana",
+          "Buffet za moto za mchana",
+          "Vyakula vyenye maelezo ya lishe kwa washiriki",
+          "Maandalizi kabla ya vikao kuanza",
+        ],
       },
       {
         slug: "graduations-family-gatherings",
         name: "Mahafali na Mikusanyiko ya Familia",
-        desc: "Vyakula pendwa vya nyumbani na bafe za sherehe kwa matukio ya nyumbani, bustanini, au ukumbini.",
+        summary: "Menyu za kushiba nyumbani au ukumbini kwa mahafali na sherehe za kifamilia.",
+        fit: "Familia zinazoadhimisha mahafali, mikutano ya ukoo, siku za kuzaliwa, na hafla za nyumbani.",
+        offer: "Menyu zinazolingana na idadi ya wageni, vyakula vya kushirikiana, vinywaji, na vifaa vya kuhudumia.",
+        subtitle: "Menyu za ukarimu na za kushiba kwa sherehe za familia na hatua muhimu maishani.",
+        badge: "Sherehe za familia",
+        highlights: [
+          "Vyakula vikuu na vya asili vyenye ladha",
+          "Sinia na vyakula vya pembeni vya familia",
+          "Juisi mpya na vitafunio vya sherehe",
+          "Upangaji rahisi kulingana na idadi ya wageni",
+        ],
       },
       {
         slug: "private-parties-milestones",
         name: "Sherehe Binafsi na Kumbukumbu",
-        desc: "Menyu maalum, vyakula vya moto, na huduma nzuri kwa siku za kuzaliwa, maadhimisho, na hafla za nyumbani.",
+        summary: "Menyu zilizobuniwa kwa siku za kuzaliwa, maadhimisho, na sherehe binafsi.",
+        fit: "Waandaaji wa siku za kuzaliwa, maadhimisho, posa, na sherehe binafsi.",
+        offer: "Menyu maalum, huduma iliyopangwa kwa umaridadi, muda unaobadilika, na wahudumu wa hafla ndogo.",
+        subtitle: "Menyu za ukarimu zilizobinafsishwa kulingana na tukio lako na wageni wako.",
+        badge: "Sherehe binafsi",
+        highlights: [
+          "Vyakula vinavyopikwa upya kwa kiasi maalum",
+          "Vitafunio, vyakula vikuu, na vitamu",
+          "Mpangilio nadhifu wa vyombo vya kuhudumia",
+          "Ratiba inayolingana na tukio lako",
+        ],
       },
       {
         slug: "tea-breaks-refreshments",
-        name: "Chai na Vinywaji vya Mikutano",
-        desc: "Chai na kahawa safi, vitafunio vitamu, juisi, na vinywaji vilivyopangwa kwa wakati wa vikao.",
+        name: "Staftahi na Vibweta",
+        summary: "Chai na kahawa ya mtindo wa Kenya pamoja na keki, vitafunio, na matunda.",
+        fit: "Mikutano, warsha, makongamano, makanisa, na mapumziko mafupi ya wageni.",
+        offer: "Vituo vya vinywaji vya moto, vifurushi vya vitafunio, matunda, na maandalizi ya haraka eneo la tukio.",
+        subtitle: "Chai, kahawa, na vitafunio vyepesi vinavyotolewa kwa wakati unaofaa wa mapumziko.",
+        badge: "Chai na vibweta",
+        highlights: [
+          "Chai yenye viungo, kahawa, na vinywaji vya mimea",
+          "Mandazi, sambusa, scones, na sandwichi",
+          "Sinia za matunda ya msimu",
+          "Maandalizi ya haraka kwa mikutano na warsha",
+        ],
       },
       {
         slug: "buffet-live-stations",
-        name: "Bafe na Meza za Huduma",
-        desc: "Mpangilio mzuri wa kuhudumia, vyombo vya moto, na uongezaji wa chakula muda wote wa tukio.",
+        name: "Buffet na Meza za Moja kwa Moja",
+        summary: "Vituo vya upishi wa moja kwa moja na buffet zinazoandaliwa papo hapo.",
+        fit: "Sherehe kubwa, hafla za kampuni, maonyesho, na chakula cha jioni cha kifahari.",
+        offer: "Vituo vya kuchoma au kupika, maandalizi ya buffet, kujaza vyakula, na wapishi.",
+        subtitle: "Buffet shirikishi na upishi wa moja kwa moja unaotayarishwa mbele ya wageni.",
+        badge: "Buffet na vituo vya upishi",
+        highlights: [
+          "Vituo vya kuchoma, pasta, au wok papo hapo",
+          "Vyombo vya buffet vinavyohifadhi joto",
+          "Wapishi wakihudumia sehemu mpya eneo la tukio",
+          "Mchanganyiko wa vianzio, vyakula vikuu, na viambato",
+        ],
       },
       {
         slug: "custom-dietary-menus",
-        name: "Menyu Maalum na Mahitaji ya Lishe",
-        desc: "Chaguo bora zinazozingatia mboga, viungo vya kiasi, na mahitaji maalum ya wageni wako.",
+        name: "Menyu Maalum za Lishe",
+        summary: "Chaguo makini kwa walaji mboga, vegan, halal, na wenye mzio wa vyakula.",
+        fit: "Waandaaji wenye wageni wanaohitaji vyakula vya mboga, vegan, halal, visivyo na mzio, au lishe maalum.",
+        offer: "Ushauri wa menyu, lebo zilizo wazi, upangaji wa viambato, na maandalizi yanayozingatia lishe.",
+        subtitle: "Menyu jumuishi zinazopangwa kwa viambato vilivyo wazi na mahitaji ya lishe.",
+        badge: "Menyu za lishe maalum",
+        highlights: [
+          "Vyakula vikuu vya mboga na mimea",
+          "Maelezo wazi ya viambato na mzio",
+          "Marekebisho ya viungo au karanga",
+          "Kuunganishwa vizuri na menyu kuu ya tukio",
+        ],
       },
       {
         slug: "onsite-crew-cleanup",
-        name: "Wahudumu Ukumbini na Usafi",
-        desc: "Maandalizi ya mapema ukumbini, wahudumu wa meza, na upakiaji safi baada ya hafla ili ufurahie na wageni.",
-      },
-    ],
-
-    // Menus Page
-    menusBadge: "Menyu Zilizochapishwa",
-    menusTitle: "Vyakula Maalum na Bafe",
-    menusSubtitle:
-      "Tazama vyakula na bafe zilizochapishwa kulingana na aina ya huduma kwa KES.",
-    menusAllFilter: "Huduma Zote",
-    menusBookBtn: "Chagua Menyu Hii",
-    menusCustomCtaTitle: "Unahitaji Menyu Maalum au Mpango wa Lishe?",
-    menusCustomCtaSubtitle:
-      "Omba Ushauri Maalum wa Menyu moja kwa moja na timu yetu ya upishi.",
-    menusCustomCtaBtn: "Anza Ushauri wa Menyu",
-    menusList: [
-      {
-        name: "Zamu Kuu ya Kienyeji",
-        desc: "Pilau au biriani, mchuzi wa nyama, kuku wa kuchoma, kachumbari, chapati, na mboga za majani.",
-      },
-      {
-        name: "Bafe Maalum ya Wageni",
-        desc: "Kuku aliyeokwa kwa viungo, nyama laini, wali wa mboga, mboga za kukaanga, na matunda.",
-      },
-      {
-        name: "Sahani za Sherehe na Kitindamlo",
-        desc: "Vitafunio vitamu, nyama choma, viambatanisho, na matunda mabichi au keki ya kumalizia.",
-      },
-    ],
-
-    // Custom Menu Consultation Page / Flow
-    consultationBadge: "Upangaji wa Ana kwa Ana",
-    consultationTitle: "Ushauri Maalum wa Menyu",
-    consultationSubtitle:
-      "Shirikiana na timu yetu ya matukio na jikoni kupanga vyakula, idadi ya wageni, mahitaji ya lishe, na bajeti ya KES.",
-    consultationServiceLabel: "Aina Kuu ya Huduma",
-    consultationBudgetLabel: "Makadirio ya Bajeti (KES)",
-    consultationDietaryLabel: "Maelezo ya Lishe na Huduma",
-    consultationDietaryPlaceholder:
-      "Chaguo za mboga, kiwango cha viungo, uonjaji wa menyu, au huduma maalum...",
-    consultationSubmitBtn: "Omba Ushauri wa Menyu",
-    consultationSubmittingBtn: "Inatuma Ombi la Ushauri...",
-    consultationSuccessMsg:
-      "Ombi lako la Ushauri Maalum wa Menyu limepokelewa. Timu yetu itawasiliana nawe kuthibitisha maelezo.",
-
-    // Gallery Page
-    galleryBadge: "Picha za Matukio",
-    galleryTitle: "Matukio ya Hivi Karibuni",
-    gallerySubtitle: "Meza za bafe, vyakula vya mikutano, na huduma za matukio.",
-    galleryAllFilter: "Zote",
-    galleryItems: [
-      {
-        title: "Huduma ya Moja kwa Moja",
-        caption: "Maandalizi ya chakula ukumbini, vyombo vya moto, na huduma makini.",
-      },
-      {
-        title: "Bafe ya Sherehe Bustanini",
-        caption: "Vyombo vya joto na mpangilio kamili wa meza.",
-      },
-      {
-        title: "Chakula cha Mchana Ofisini",
-        caption: "Sahani zilizopangwa vizuri na vyakula vya moto.",
-      },
-      {
-        title: "Sherehe ya Mahafali",
-        caption: "Vyakula vitamu vya Kenya vilivyoandaliwa siku ya tukio.",
-      },
-      {
-        title: "Meza ya Sherehe Rasmi",
-        caption: "Mpangilio nadhifu wa vitambaa na meza za kuhudumia wageni.",
-      },
-      {
-        title: "Chai na Vinywaji vya Mikutano",
-        caption: "Huduma ya asubuhi na mchana kwa wakati unaofaa.",
-      },
-      {
-        title: "Hafla ya Familia",
-        caption: "Vyakula vibichi vilivyoandaliwa kwa mikusanyiko ya kifamilia.",
-      },
-      {
-        title: "Vyakula na Kitindamlo",
-        caption: "Viambatanisho, mboga, na kitindamlo kilichoandaliwa vizuri.",
-      },
-    ],
-
-    // Pricing Page
-    pricingBadge: "Bei Wazi kwa KES",
-    pricingTitle: "Vifurushi na Mipango ya Amana",
-    pricingSubtitle:
-      "Hifadhi tarehe ya tukio lako kwa amana maalum iliyokubaliwa kwa KES na ulipe salio kabla ya siku ya tukio.",
-    pricingSelectBtn: "Chagua Kifurushi",
-    pricingPerGuestLabel: "Kwa kila mgeni",
-    pricingMinGuestsLabel: "Idadi ya chini ya wageni",
-    pricingPackages: [
-      {
-        name: "Kifurushi cha Msingi",
-        price: "Kuanzia KES 45,000",
-        note: "Amana iliyokubaliwa + salio kabla ya siku ya tukio",
-        features: [
-          "Hadi wageni 50",
-          "Vyakula vikuu viwili + wali na mboga",
-          "Maandalizi ya huduma yamejumuishwa",
-        ],
-      },
-      {
-        name: "Bafe ya Sherehe",
-        price: "Kuanzia KES 120,000",
-        note: "Amana iliyokubaliwa + salio kwa ratiba",
-        features: [
-          "Hadi wageni 150",
-          "Vyakula vikuu vitatu, viambatanisho, saladi na kitindamlo",
-          "Timu maalum ya wahudumu",
-        ],
-      },
-      {
-        name: "Harusi Kubwa na Gala",
-        price: "Makadirio Maalum ya KES",
-        note: "Amana iliyojadiliwa + mpango wa salio kwa hatua",
-        features: [
-          "Zaidi ya wageni 150",
-          "Uonjaji wa menyu na bafe kamili",
-          "Timu kamili ya jikoni na huduma siku ya tukio",
+        name: "Wahudumu Eneo la Tukio na Usafi",
+        summary: "Wahudumu wali funziwa, wasaidizi wa jikoni, na usafi wa kumalizia tukio.",
+        fit: "Hafla yoyote ya upishi inayohitaji huduma ya kuaminika na ukumbi safi baada ya tukio.",
+        offer: "Wahudumu waliovaa sare, kujaza vituo, kuondoa vyombo, kupanga taka, na kufunga shughuli.",
+        subtitle: "Wahudumu wa hafla wenye weledi na usafi wa kutegemewa baada ya huduma.",
+        badge: "Wahudumu na usafi",
+        highlights: [
+          "Wahudumu nadhifu wa buffet na mezani",
+          "Kujaza vyombo mara kwa mara wakati wa tukio",
+          "Kusafisha baada ya huduma na kupanga taka",
+          "Kuacha ukumbi ukiwa safi baada ya kumaliza",
         ],
       },
     ],
-
-    // FAQ Page
-    faqBadge: "Maswali ya Kawaida",
-    faqTitle: "Maswali Yanayoulizwa Mara kwa Mara",
-    faqSubtitle:
-      "Majibu wazi kuhusu kuhifadhi tarehe, amana zilizokubaliwa, malipo ya M-Pesa, menyu, na huduma siku ya tukio.",
-    faqItems: [
-      {
-        q: "Malipo ya amana na salio hufanyikaje?",
-        a: "Badala ya mgawanyo mgumu, tunakubaliana kiasi maalum cha amana kwa KES ili kuhifadhi tarehe yako, na salio linalobaki hulipwa kabla ya siku ya tukio.",
-      },
-      {
-        q: "Je, malipo yanaweza kufanywa kupitia M-Pesa?",
-        a: "Ndiyo. Amana na salio vinaweza kulipwa kupitia M-Pesa STK Push au kurekodiwa kama malipo ya mkono kwa KES.",
-      },
-      {
-        q: "Tunapaswa kutuma swali mapema kiasi gani?",
-        a: "Kutuma swali angalau wiki 2 hadi 4 kabla husaidia kuhifadhi tarehe unayotaka na kurekebisha menyu.",
-      },
-    ],
-
-    // Blog Page
-    blogBadge: "Maelezo ya Jikoni",
-    blogTitle: "Vidokezo vya Kupanga na Hadithi za Upishi",
-    blogSubtitle:
-      "Miongozo ya vitendo kuhusu makadirio ya chakula, bajeti ya KES, na uandaaji mzuri wa matukio.",
-    blogReadMoreBtn: "Soma Makala",
-    blogReadLessBtn: "Funga Makala",
-    blogPosts: [
-      {
-        title: "Kukadiria Kiasi cha Chakula Bila Upungufu",
-        summary:
-          "Jinsi idadi ya wageni, muda wa tukio, na aina ya viambatanisho zinavyosaidia kupanga chakula cha kutosha.",
-      },
-      {
-        title: "Kupanga Bajeti ya Tukio kwa KES Bila Msongo",
-        summary:
-          "Kwa nini kukubaliana amana iliyo wazi na ratiba ya salio hurahisisha maandalizi ya tukio.",
-      },
-    ],
-
-    // Testimonials Page
-    testimonialsBadge: "Ushuhuda wa Wateja",
-    testimonialsTitle: "Wanaotuamini Nchini Kenya",
-    testimonialsSubtitle:
-      "Maoni kutoka kwa wenyeji wa hafla, familia, na waandaaji waliohudumiwa na GistyKitchen.",
-    testimonialsList: [
-      {
-        quote:
-          "Chakula kilifika kikiwa moto, kimepangwa vizuri, na kwa wakati. Wageni wetu walifurahia sana.",
-        author: "Grace Wanjiku • Mwenyeji wa Sherehe",
-      },
-      {
-        quote:
-          "Bei wazi za KES na masharti rahisi ya amana yalifanya kupanga tukio letu kuwa rahisi kuanzia mwanzo hadi mwisho.",
-        author: "Daniel Kiprop • Mratibu wa Tukio",
-      },
-    ],
-
-    // Contact Page
-    contactBadge: "Wasiliana Nasi",
-    contactTitle: "Tuma Swali la Tukio",
-    contactSubtitle:
-      "Shiriki tarehe ya tukio, makadirio ya wageni, na kifurushi au huduma unayopendelea kwa KES.",
-    contactName: "Jina Lako",
-    contactPhone: "Simu / WhatsApp",
-    contactEmail: "Barua Pepe (Si Lazima)",
-    contactDate: "Tarehe Inayolengwa ya Tukio",
-    contactGuests: "Makadirio ya Wageni",
-    contactPackage: "Kifurushi / Huduma",
-    contactMessage: "Maelezo ya Tukio na Makadirio ya Wageni",
-    contactMessagePlaceholder:
-      "Makadirio ya wageni, mahali pa tukio, na mapendeleo ya menyu...",
-    contactSubmit: "Tuma Swali",
-    contactSubmitting: "Inatuma Swali...",
-    contactSuccess:
-      "Asante. Swali lako limetumwa kwa timu ya GistyKitchen.",
-    contactDirectTitle: "Dawati la GistyKitchen",
-    contactPhoneLabel: "Simu / WhatsApp",
-    contactEmailLabel: "Barua Pepe",
-    contactCurrencyLabel: "Sarafu na Saa",
-    contactPlanLabel: "Mpango wa Malipo",
-    contactPlanValue: "Amana Iliyokubaliwa + Salio",
-
-    // Footer
-    footerTagline:
-      "Upishi safi wa matukio nchini Kenya kwa bei ya wazi ya KES na amana zinazokubaliwa.",
-    footerQuickLinks: "Viungo vya Haraka",
-    footerServicesLinks: "Huduma za Upishi",
-    footerContact: "Mawasiliano",
-    footerStaffAccess: "Tovuti ya Timu",
-    footerCopyright: "Haki zote zimehifadhiwa.",
+    menus: {
+      pageTitle: "Menyu",
+      pageSubtitle:
+        "Chunguza menyu kulingana na huduma na uombe inayofaa hafla yako.",
+      searchLabel: "Tafuta vyakula",
+      searchPlaceholder: "Chakula au hitaji la lishe",
+      categoryFilterLabel: "Huduma",
+      allMenusTab: "Menyu Zote",
+      perGuestLabel: "kwa mgeni",
+      defaultSectionSubtitle:
+        "Chaguo zilizoandaliwa upya kwa matukio jijini Nairobi na Bonde la Ufa.",
+      bookMenuCta: "Omba menyu hii",
+      customDishesNote:
+        "Vyakula hukamilishwa na mratibu wa tukio kulingana na idadi ya wageni na mapendeleo.",
+      emptyTitle: "Hakuna vyakula vilivyolingana",
+      emptyDescription:
+        "Jaribu utafutaji au huduma nyingine.",
+      resetFiltersCta: "Ondoa vichujio",
+      requestCustomMenuCta: "Omba menyu maalum",
+      customMenuLabel: "Menyu Maalum",
+    },
+    portal: {
+      summaryCardsAriaLabel: "Takwimu kuu za tovuti",
+      summaryTotalEvents: "Jumla ya Matukio",
+      summaryTotalEventsHint: "Matukio yote yaliyohifadhiwa na kupangwa",
+      summaryUpcomingEvents: "Matukio Yajayo",
+      summaryUpcomingEventsHint: "Ratiba ya matukio yaliyo mbele",
+      summaryOpenInquiries: "Maswali Yaliyo Wazi",
+      summaryOpenInquiriesHint: "Makadirio na maombi ya menyu yanayosubiri",
+      summaryQuotedValue: "Thamani ya Makadirio",
+      summaryQuotedValueHint: "Jumla ya thamani ya matukio yaliyokadiriwa",
+      summaryDepositsCollected: "Amana Zilizokusanywa",
+      summaryDepositsCollectedHint: "Malipo yaliyorekodiwa kupokelewa",
+      summaryBalanceDue: "Salio Linalodaiwa",
+      summaryBalanceDueHint: "Salio la matukio linalobaki",
+    },
   },
 };
+
+function normalizeLanguage(value) {
+  const cleaned = String(value || "").trim().toLowerCase();
+  return cleaned === "sw" || cleaned.startsWith("sw-") ? "sw" : "en";
+}
+
+function getInitialLanguage() {
+  if (typeof window === "undefined") return "en";
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved) return normalizeLanguage(saved);
+  } catch {
+    // Ignore storage access errors
+  }
+  const browserLang =
+    typeof navigator !== "undefined" ? navigator.language || "" : "";
+  return normalizeLanguage(browserLang);
+}
+
+function resolveKey(source, key) {
+  if (!source || !key) return undefined;
+  if (Object.prototype.hasOwnProperty.call(source, key)) {
+    return source[key];
+  }
+  const parts = String(key).split(".");
+  let current = source;
+  for (const part of parts) {
+    if (current == null || typeof current !== "object") return undefined;
+    if (!Object.prototype.hasOwnProperty.call(current, part)) return undefined;
+    current = current[part];
+  }
+  return current;
+}
 
 const PublicLanguageContext = createContext(null);
 
 export function PublicLanguageProvider({ children }) {
-  const [publicLang, setPublicLang] = useState("en");
+  const [language, setLanguageState] = useState(getInitialLanguage);
 
-  function togglePublicLang() {
-    setPublicLang((prev) => (prev === "en" ? "sw" : "en"));
-  }
+  const setLanguage = useCallback((nextLang) => {
+    const normalized = normalizeLanguage(nextLang);
+    setLanguageState(normalized);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, normalized);
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+  }, []);
 
-  function tp(key) {
-    if (key == null) return "";
-    const activeDict = PUBLIC_CONTENT[publicLang] || PUBLIC_CONTENT.en;
-    const fallbackDict = PUBLIC_CONTENT.en;
+  useEffect(() => {
+    if (typeof document !== "undefined" && document.documentElement) {
+      document.documentElement.lang = language;
+    }
+  }, [language]);
 
-    if (Object.prototype.hasOwnProperty.call(activeDict, key)) {
-      return activeDict[key];
-    }
-    if (Object.prototype.hasOwnProperty.call(fallbackDict, key)) {
-      return fallbackDict[key];
-    }
-    if (
-      activeDict.serviceSlugs &&
-      Object.prototype.hasOwnProperty.call(activeDict.serviceSlugs, key)
-    ) {
-      return activeDict.serviceSlugs[key];
-    }
-    if (
-      fallbackDict.serviceSlugs &&
-      Object.prototype.hasOwnProperty.call(fallbackDict.serviceSlugs, key)
-    ) {
-      return fallbackDict.serviceSlugs[key];
-    }
-    return key;
-  }
+  const toggleLanguage = useCallback(() => {
+    setLanguage(language === "en" ? "sw" : "en");
+  }, [language, setLanguage]);
+
+  const activeDictionary = PUBLIC_CONTENT[language] || PUBLIC_CONTENT.en;
+
+  const t = useCallback(
+    (key, fallback) => {
+      const fromActive = resolveKey(activeDictionary, key);
+      if (fromActive !== undefined) return fromActive;
+      const fromEnglish = resolveKey(PUBLIC_CONTENT.en, key);
+      if (fromEnglish !== undefined) return fromEnglish;
+      return fallback !== undefined ? fallback : key;
+    },
+    [activeDictionary]
+  );
+
+  const getServiceCopy = useCallback(
+    (slug) => {
+      const activeList = Array.isArray(activeDictionary.servicesList)
+        ? activeDictionary.servicesList
+        : [];
+      const activeMatched = activeList.find((item) => item.slug === slug);
+      const englishMatched = PUBLIC_CONTENT.en.servicesList.find(
+        (item) => item.slug === slug
+      );
+      if (activeMatched || englishMatched) {
+        return {
+          ...englishMatched,
+          ...activeMatched,
+          highlights:
+            Array.isArray(activeMatched?.highlights) &&
+            activeMatched.highlights.length > 0
+              ? activeMatched.highlights
+              : englishMatched?.highlights || [],
+        };
+      }
+      const fallbackName =
+        resolveKey(activeDictionary, `serviceSlugs.${slug}`) ||
+        resolveKey(PUBLIC_CONTENT.en, `serviceSlugs.${slug}`) ||
+        String(slug || "").replace(/-/g, " ");
+      return {
+        slug,
+        name: fallbackName,
+        summary: "",
+        highlights: [],
+      };
+    },
+    [activeDictionary]
+  );
+
+  const value = useMemo(
+    () => ({
+      language,
+      publicLang: language,
+      setLanguage,
+      setPublicLang: setLanguage,
+      toggleLanguage,
+      t,
+      tp: t,
+      getServiceCopy,
+      serviceSlugs: STANDARD_SERVICE_SLUGS,
+      copy: activeDictionary,
+    }),
+    [language, setLanguage, toggleLanguage, t, getServiceCopy, activeDictionary]
+  );
 
   return (
-    <PublicLanguageContext.Provider
-      value={{
-        publicLang,
-        setPublicLang,
-        togglePublicLang,
-        tp,
-      }}
-    >
+    <PublicLanguageContext.Provider value={value}>
       {children}
     </PublicLanguageContext.Provider>
   );
@@ -911,9 +685,9 @@ export function PublicLanguageProvider({ children }) {
 export function usePublicLanguage() {
   const ctx = useContext(PublicLanguageContext);
   if (!ctx) {
-    throw new Error(
-      "usePublicLanguage must be used within PublicLanguageProvider"
-    );
+    throw new Error("usePublicLanguage must be used within a PublicLanguageProvider");
   }
   return ctx;
 }
+
+export default PublicLanguageContext;

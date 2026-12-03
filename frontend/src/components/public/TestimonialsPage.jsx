@@ -13,7 +13,7 @@ export default function TestimonialsPage({ onNavigate }) {
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <section className="flex flex-col items-center gap-4 text-center">
+        <section className="flex flex-col items-start gap-4">
           <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
             {heading && heading !== "testimonialsTitle"
               ? heading

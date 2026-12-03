@@ -31,7 +31,7 @@ export default function FeaturedPackagesSection({ onNavigate }) {
     >
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-col items-center gap-4 text-center">
-          <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+          <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
             {tp("homePackagesHeading")}
           </h1>
           <button

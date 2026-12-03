@@ -99,10 +99,36 @@ export const authApi = {
 export const cateringApi = {
   dashboardSummary: () => apiRequest("/dashboard/summary/"),
   analytics: () => apiRequest("/analytics/"),
+  catalog: () => apiRequest("/catalog/"),
   listEvents: () => apiRequest("/events/"),
+  listMenuItems: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.category) query.set("category", params.category);
+    if (params.service_slug) query.set("service_slug", params.service_slug);
+    const suffix = query.toString() ? `?${query}` : "";
+    return apiRequest(`/menu-items/${suffix}`);
+  },
+  listPackages: () => apiRequest("/packages/"),
+  listServices: () => apiRequest("/services/"),
+  listGallery: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.service_slug) query.set("service_slug", params.service_slug);
+    const suffix = query.toString() ? `?${query}` : "";
+    return apiRequest(`/gallery-items/${suffix}`);
+  },
   createEvent: (data) =>
     apiRequest("/events/", {
       method: "POST",
+      body: JSON.stringify(data),
+    }),
+  updateEvent: (eventId, data) =>
+    apiRequest(`/events/${eventId}/`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  updateEventAllocation: (eventId, data) =>
+    apiRequest(`/events/${eventId}/allocation/`, {
+      method: "PATCH",
       body: JSON.stringify(data),
     }),
   listInstallments: () => apiRequest("/installments/"),

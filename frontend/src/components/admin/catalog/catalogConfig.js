@@ -4,7 +4,6 @@
   { key: "services", label: "Services", endpoint: "/api/services/" },
   { key: "categories", label: "Categories", endpoint: "/api/event-categories/" },
   { key: "gallery", label: "Gallery", endpoint: "/api/gallery-items/" },
-  { key: "blog", label: "Blog", endpoint: "/api/blog-posts/" },
 ];
 
 export const MEDIA_TABS = new Set(["menus", "services", "gallery", "blog"]);
@@ -393,6 +392,7 @@ export function buildCatalogPayload(tabKey, form) {
       fd.append("title", form.title);
       fd.append("caption", form.caption);
       fd.append("category", form.category);
+      fd.append("service_slug", form.category);
       fd.append("location", form.location);
       if (form.event_date) fd.append("event_date", form.event_date);
       fd.append("is_featured", String(Boolean(form.is_featured)));
@@ -430,8 +430,12 @@ export function buildCatalogPayload(tabKey, form) {
     payload.slug = form.slug || slugVal;
   } else if (tabKey === "categories" && !payload.slug) {
     payload.slug = slugify(form.name);
-  } else if (tabKey === "gallery" && !payload.event_date) {
-    payload.event_date = null;
+  } else if (tabKey === "gallery") {
+    payload.service_slug = form.category || "";
+    payload.category = form.category || "";
+    payload.location = form.location || "";
+    payload.is_featured = Boolean(form.is_featured);
+    if (!payload.event_date) payload.event_date = null;
   } else if (tabKey === "blog" && !payload.slug) {
     payload.slug = slugify(form.title);
   }

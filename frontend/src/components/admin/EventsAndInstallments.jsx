@@ -166,7 +166,7 @@ export default function EventsAndInstallments({
     try {
       await cateringApi.recordManualPayment(inst.id, {
         amount,
-        reference: reference || `MANUAL-${inst.id}`,
+        mpesa_receipt_number: reference || `MANUAL-${inst.id}`,
       });
       setMessage(`Recorded ${formatKes(amount)} for installment #${inst.id}.`);
       if (onActionComplete) await onActionComplete();

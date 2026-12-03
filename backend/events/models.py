@@ -30,6 +30,14 @@ class ServiceOffering(models.Model):
     slug = models.SlugField(max_length=160, blank=True, default="")
     summary = models.TextField()
     icon_key = models.CharField(max_length=60, blank=True, default="")
+    overview = models.TextField(blank=True, default="")
+    who_for = models.CharField(max_length=200, blank=True, default="")
+    where = models.CharField(max_length=200, blank=True, default="")
+    included = models.TextField(blank=True, default="")
+    pricing_summary = models.CharField(max_length=200, blank=True, default="")
+    next_step = models.CharField(max_length=200, blank=True, default="")
+    cta_primary = models.CharField(max_length=200, blank=True, default="")
+    cta_secondary = models.CharField(max_length=200, blank=True, default="")
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveIntegerField(default=0)
 
@@ -46,6 +54,14 @@ class MenuItem(models.Model):
         SIDE = "side", "Side & Accompaniment"
         DRINK = "drink", "Drink & Beverage"
         DESSERT = "dessert", "Dessert"
+        WEDDINGS = "weddings-receptions", "Weddings & Receptions"
+        CORPORATE = "corporate-conferences", "Corporate Conferences"
+        GRADUATIONS = "graduations-family-gatherings", "Graduations & Family Gatherings"
+        PRIVATE = "private-parties-milestones", "Private Parties & Milestones"
+        TEA_BREAKS = "tea-breaks-refreshments", "Tea Breaks & Refreshments"
+        BUFFET = "buffet-live-stations", "Buffet & Live Stations"
+        DIETARY = "custom-dietary-menus", "Custom Dietary Menus"
+        CREW = "onsite-crew-cleanup", "Onsite Crew & Cleanup"
 
     name = models.CharField(max_length=150)
     category = models.CharField(
@@ -55,6 +71,9 @@ class MenuItem(models.Model):
     )
     service_slug = models.CharField(max_length=80, blank=True, default="")
     description = models.TextField(blank=True, default="")
+    serving_info = models.CharField(max_length=200, blank=True, default="")
+    dietary_notes = models.CharField(max_length=200, blank=True, default="")
+    image = models.ImageField(upload_to="catalog/menu-items/", blank=True, null=True)
     price_kes = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     is_available = models.BooleanField(default=True)
     sort_order = models.PositiveIntegerField(default=0)
@@ -69,6 +88,7 @@ class MenuItem(models.Model):
 class CateringPackage(models.Model):
     name = models.CharField(max_length=150)
     subtitle = models.CharField(max_length=200, blank=True, default="")
+    service_slug = models.CharField(max_length=80, blank=True, default="")
     price_kes = models.DecimalField(max_digits=12, decimal_places=2)
     per_guest = models.BooleanField(default=False)
     min_guests = models.PositiveIntegerField(null=True, blank=True)
@@ -88,6 +108,10 @@ class GalleryItem(models.Model):
     title = models.CharField(max_length=160)
     caption = models.TextField(blank=True, default="")
     service_slug = models.CharField(max_length=80, blank=True, default="")
+    category = models.CharField(max_length=80, blank=True, default="")
+    location = models.CharField(max_length=120, blank=True, default="")
+    event_date = models.DateField(null=True, blank=True)
+    is_featured = models.BooleanField(default=False)
     image = models.ImageField(upload_to="gallery/images/", blank=True, null=True)
     video = models.FileField(upload_to="gallery/videos/", blank=True, null=True)
     is_active = models.BooleanField(default=True)

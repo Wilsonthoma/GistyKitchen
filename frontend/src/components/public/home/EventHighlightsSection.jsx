@@ -28,7 +28,7 @@ export default function EventHighlightsSection() {
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+        <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
           {tp("homeEventsHeading")}
         </h1>
 

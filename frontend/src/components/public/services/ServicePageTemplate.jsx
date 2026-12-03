@@ -2,17 +2,6 @@ import { useEffect, useState } from "react";
 import { usePublicLanguage } from "../../../context/PublicLanguageContext";
 import { cateringApi } from "../../../api/client";
 
-const SERVICE_SLUGS = [
-  "weddings-receptions",
-  "corporate-conferences",
-  "graduations-family-gatherings",
-  "private-parties-milestones",
-  "tea-breaks-refreshments",
-  "buffet-live-stations",
-  "custom-dietary-menus",
-  "onsite-crew-cleanup",
-];
-
 function matchesServiceSlug(item, slug) {
   const haystack = `${item?.category || ""} ${item?.service_slug || ""} ${
     item?.slug || ""
@@ -31,10 +20,8 @@ export default function ServicePageTemplate({
   onOpenMenuSection,
   onNavigate,
 }) {
-  const { tp } = usePublicLanguage();
-  const rawServices = Array.isArray(tp("servicesList")) ? tp("servicesList") : [];
-  const slugIndex = Math.max(0, SERVICE_SLUGS.indexOf(slug));
-  const serviceMeta = rawServices[slugIndex] || {};
+  const { tp, getServiceCopy } = usePublicLanguage();
+  const serviceMeta = getServiceCopy(slug);
 
   const title = serviceMeta.name || slug.replace(/-/g, " ");
   const badge = serviceMeta.badge || tp("navServices");
@@ -97,7 +84,7 @@ export default function ServicePageTemplate({
         </div>
 
         <h1
-          className="text-3xl md:text-4xl font-extrabold"
+          className="text-2xl font-extrabold md:text-3xl"
           style={{ color: "var(--gk-text-heading)" }}
         >
           {title}

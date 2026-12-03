@@ -15,6 +15,8 @@
   --gk-border: #e5e5e5;
   --gk-text-body: #000000;
   --gk-text-muted: #404040;
+  --gk-input-bg: #ffffff;
+  --gk-input-border: #a3a3a3;
 
   /* Content-area secondary button tokens (Light) */
   --gk-btn-surface: #f1f5f9;
@@ -40,6 +42,8 @@
   --gk-border: #222227;
   --gk-text-body: #f5f5f7;
   --gk-text-muted: #a1a1aa;
+  --gk-input-bg: #17171b;
+  --gk-input-border: #54545e;
 
   /* Content-area secondary button tokens (True Black) */
   --gk-btn-surface: #141418;
@@ -63,11 +67,18 @@ body {
 input,
 select,
 textarea {
-  background-color: var(--gk-white);
+  background-color: var(--gk-input-bg);
   color: var(--gk-text-body);
-  border-color: var(--gk-border);
+  border-color: var(--gk-input-border);
   font-family: var(--gk-font-body);
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--gk-red);
+  outline-offset: 2px;
 }
 
 input::placeholder,
@@ -84,14 +95,13 @@ textarea::placeholder {
 }
 
 .gk-page h1,
-.gk-hero-title,
 h1.gk-page-title {
-  text-align: center;
-  margin-inline: auto;
+  text-align: left;
+  margin-inline: 0;
   max-width: 100%;
   min-width: 0;
   font-family: var(--gk-font-heading);
-  font-size: clamp(2.15rem, 1.45rem + 2.8vw, 3.85rem);
+  font-size: clamp(1.6rem, 1.35rem + 1.4vw, 2.4rem);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -102,11 +112,17 @@ h1.gk-page-title {
 
 @media (max-width: 639px) {
   .gk-page h1,
-  .gk-hero-title,
   h1.gk-page-title {
-    font-size: clamp(1.85rem, 1.4rem + 2.2vw, 2.45rem);
+    font-size: clamp(1.5rem, 1.25rem + 1.4vw, 1.9rem);
     line-height: 1.18;
   }
+}
+
+.gk-page h1.gk-home-section-title,
+h1.gk-home-section-title {
+  text-align: center;
+  margin-inline: auto;
+  font-size: clamp(2.15rem, 1.45rem + 2.8vw, 3.85rem);
 }
 
 .gk-page h2,

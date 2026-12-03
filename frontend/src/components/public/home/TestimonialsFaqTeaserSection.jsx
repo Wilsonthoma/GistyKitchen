@@ -38,7 +38,7 @@ export default function TestimonialsFaqTeaserSection({ onNavigate }) {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
         <div className="gk-card flex min-w-0 flex-col justify-between gap-4 p-2 text-center">
           <div className="min-w-0 space-y-3">
-            <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+            <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
               {tp("homeTestimonialsHeading") || copy.feedbackHeading}
             </h1>
             <p className="text-sm leading-relaxed break-words">
@@ -61,7 +61,7 @@ export default function TestimonialsFaqTeaserSection({ onNavigate }) {
 
         <div className="gk-card flex min-w-0 flex-col justify-between gap-4 p-2 text-center">
           <div className="min-w-0 space-y-3">
-            <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
+            <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
               {tp("homeFaqHeading") || copy.faqHeading}
             </h1>
             <p className="text-sm leading-relaxed break-words">
