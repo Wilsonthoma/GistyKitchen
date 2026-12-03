@@ -184,9 +184,7 @@ export default function MenusPage({ onBookInquiry, activeSection = "" }) {
           </button>
         </div>
 
-        <div className="grid gap-3 border-t pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.55fr)]"
-          style={{ borderColor: "var(--gk-border-subtle)" }}
-        >
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.55fr)]">
           <label className="grid gap-1.5 text-sm font-semibold">
             <span style={{ color: "var(--gk-text-heading)" }}>
               {tp("menus.searchLabel", "Search dishes")}
@@ -254,7 +252,10 @@ export default function MenusPage({ onBookInquiry, activeSection = "" }) {
           <div className="space-y-1">
             <h2
               className="m-0 text-base font-bold"
-              style={{ color: "var(--gk-text-heading)" }}
+              style={{
+                color: "var(--gk-text-heading)",
+                fontFamily: "var(--gk-font-body)",
+              }}
             >
               {tp("menus.emptyTitle", "No matching menu items")}
             </h2>
@@ -297,13 +298,14 @@ export default function MenusPage({ onBookInquiry, activeSection = "" }) {
                   color: "var(--gk-text-body)",
                 }}
               >
-                <div className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-start sm:justify-between"
-                  style={{ borderColor: "var(--gk-border-subtle)" }}
-                >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1">
                     <h2
                       className="m-0 text-lg font-bold md:text-xl"
-                      style={{ color: "var(--gk-text-heading)" }}
+                      style={{
+                        color: "var(--gk-text-heading)",
+                        fontFamily: "var(--gk-font-body)",
+                      }}
                     >
                       {section.title}
                     </h2>
@@ -350,8 +352,7 @@ export default function MenusPage({ onBookInquiry, activeSection = "" }) {
                       return (
                         <li
                           key={item?.id || `${section.id}-item-${idx}`}
-                          className="space-y-1 border-b py-3"
-                          style={{ borderColor: "var(--gk-border-subtle)" }}
+                          className="space-y-1 py-3"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <span

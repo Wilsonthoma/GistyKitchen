@@ -11,28 +11,12 @@
   MENU_CATEGORY_OPTIONS,
   NEXT_STEP_OPTIONS,
   PRICING_SUMMARY_OPTIONS,
+  SERVICE_SLUG_OPTIONS,
   SERVING_INFO_OPTIONS,
   WHERE_OPTIONS,
   WHO_FOR_OPTIONS,
 } from "./catalogConfig";
 import MediaFieldGroup from "./MediaFieldGroup";
-
-const SERVICE_SLUG_OPTIONS = [
-  { value: "weddings-receptions", label: "Weddings & Receptions" },
-  { value: "corporate-conferences", label: "Corporate & Conferences" },
-  {
-    value: "graduations-family-gatherings",
-    label: "Graduations & Family Gatherings",
-  },
-  {
-    value: "private-parties-milestones",
-    label: "Private Parties & Milestones",
-  },
-  { slug: "tea-breaks-refreshments", value: "tea-breaks-refreshments", label: "Tea Breaks & Refreshments" },
-  { value: "buffet-live-stations", label: "Buffet & Live Stations" },
-  { value: "custom-dietary-menus", label: "Custom Dietary Menus" },
-  { value: "onsite-crew-cleanup", label: "Onsite Crew & Cleanup" },
-];
 
 function ensureOption(options, currentValue) {
   if (!currentValue) return options;
@@ -51,6 +35,7 @@ export default function CatalogItemForm({
   previewUrl,
   editingId,
   saving,
+  error,
   onFieldChange,
   onFileChange,
   onClearFile,
@@ -86,30 +71,43 @@ export default function CatalogItemForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="lg:col-span-5 rounded-2xl border p-6 space-y-4 lg:sticky lg:top-20 shadow-sm"
+      className="rounded-2xl border p-4 sm:p-6 space-y-4"
       style={{
         borderColor: "var(--gk-border)",
         backgroundColor: "var(--gk-white)",
       }}
     >
       <div
-        className="flex items-center justify-between pb-3 border-b"
-        style={{ borderColor: "var(--gk-border)" }}
+        className="sticky top-0 z-10 flex items-center justify-between gap-3 py-2"
+        style={{ backgroundColor: "var(--gk-white)" }}
       >
-        <h3 className="text-base font-extrabold">
+        <h3 id="catalog-form-title" className="text-base font-extrabold">
           {editingId ? `Edit ${currentTab.label}` : `New ${currentTab.label}`}
         </h3>
-        {editingId && (
-          <button
-            type="button"
-            onClick={onReset}
-            className="rounded-lg border px-2.5 py-1 text-xs font-bold"
-            style={{ borderColor: "var(--gk-border)" }}
-          >
-            Cancel
-          </button>
-        )}
+        <button
+          type="button"
+          autoFocus
+          onClick={onReset}
+          className="rounded-lg border px-2.5 py-1 text-xs font-bold"
+          style={{ borderColor: "var(--gk-border)" }}
+        >
+          {editingId ? "Cancel" : "Close"}
+        </button>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border px-3.5 py-3 text-sm font-semibold"
+          style={{
+            borderColor: "var(--gk-red)",
+            backgroundColor: "var(--gk-red-soft)",
+            color: "var(--gk-text-body)",
+          }}
+        >
+          {error}
+        </div>
+      )}
 
       {activeTab === "packages" && (
         <>
@@ -223,11 +221,7 @@ export default function CatalogItemForm({
               <span className="text-xs font-bold">Service Section</span>
               <select
                 value={form.service_slug || form.category || ""}
-                onChange={(e) => {
-                  const nextSlug = e.target.value;
-                  onFieldChange("service_slug", nextSlug);
-                  onFieldChange("category", nextSlug);
-                }}
+                  onChange={(e) => onFieldChange("service_slug", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
               >
@@ -709,21 +703,31 @@ export default function CatalogItemForm({
         />
       )}
 
-      <label className="block space-y-1">
-        <span className="text-xs font-bold">Display Order</span>
-        <select
-          value={String(form.sort_order ?? 0)}
-          onChange={(e) => onFieldChange("sort_order", Number(e.target.value))}
-          className="w-36 rounded-xl border px-3.5 py-2 text-sm font-semibold tabular-nums"
-          style={INPUT_STYLE}
-        >
-          {[0, 1, 2, 3, 4, 5, 10, 20, 50].map((num) => (
-            <option key={num} value={String(num)}>
-              {num}
-            </option>
-          ))}
-        </select>
-      </label>
+      <details
+        className="rounded-xl border p-3"
+        style={{ borderColor: "var(--gk-border)" }}
+      >
+        <summary className="cursor-pointer text-xs font-bold">
+          Advanced settings
+        </summary>
+        <label className="mt-3 block space-y-1">
+          <span className="text-xs font-bold">Display Order</span>
+          <select
+            value={String(form.sort_order ?? 0)}
+            onChange={(e) =>
+              onFieldChange("sort_order", Number(e.target.value))
+            }
+            className="w-full sm:w-36 rounded-xl border px-3.5 py-2 text-sm font-semibold tabular-nums"
+            style={INPUT_STYLE}
+          >
+            {[0, 1, 2, 3, 4, 5, 10, 20, 50].map((num) => (
+              <option key={num} value={String(num)}>
+                {num}
+              </option>
+            ))}
+          </select>
+        </label>
+      </details>
 
       <button
         type="submit"

@@ -1,6 +1,20 @@
 ﻿import { formatKes } from "../../../utils/formatters";
 import LoadingSpinner from "../../shared/LoadingSpinner";
-import { INPUT_STYLE, resolveItemImage } from "./catalogConfig";
+import {
+  GALLERY_CATEGORY_OPTIONS,
+  INPUT_STYLE,
+  MENU_CATEGORY_OPTIONS,
+  resolveItemImage,
+  SERVICE_SLUG_OPTIONS,
+} from "./catalogConfig";
+
+const CATEGORY_LABELS = new Map(
+  [
+    ...GALLERY_CATEGORY_OPTIONS,
+    ...MENU_CATEGORY_OPTIONS,
+    ...SERVICE_SLUG_OPTIONS,
+  ].map((option) => [option.value, option.label])
+);
 
 export default function CatalogItemList({
   activeTab,
@@ -14,19 +28,19 @@ export default function CatalogItemList({
   onEdit,
   onDelete,
 }) {
+  const query = searchQuery.trim().toLowerCase();
   const filtered = items.filter((item) => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
+    if (!query) return true;
     const text = `${item.name || ""} ${item.title || ""} ${
       item.subtitle || ""
     } ${item.service_slug || ""} ${item.slug || ""} ${item.category || ""} ${
       item.location || ""
     } ${item.author || ""}`.toLowerCase();
-    return text.includes(q);
+    return text.includes(query);
   });
 
   return (
-    <section className="lg:col-span-7 space-y-4">
+    <section className="space-y-4">
       <div
         className="rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         style={{
@@ -39,6 +53,7 @@ export default function CatalogItemList({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={`Search ${currentTab.label.toLowerCase()}...`}
+          aria-label={`Search ${currentTab.label.toLowerCase()}`}
           className="w-full rounded-xl border px-3.5 py-2 text-sm"
           style={INPUT_STYLE}
         />
@@ -46,7 +61,7 @@ export default function CatalogItemList({
           type="button"
           onClick={onRetry}
           disabled={loading}
-          className="rounded-xl border px-3.5 py-2 text-xs font-extrabold shrink-0"
+          className="rounded-xl border px-3.5 py-2 text-xs font-extrabold shrink-0 disabled:opacity-60"
           style={{
             borderColor: "var(--gk-border)",
             backgroundColor: "var(--gk-surface)",
@@ -93,12 +108,13 @@ export default function CatalogItemList({
           }}
         >
           <p className="text-sm font-bold opacity-75">
-            {searchQuery.trim() ? "No matching items." : "No items found."}
+            {query ? "No matching items." : "No items found."}
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
           {filtered.map((item) => {
+            const title = item.name || item.title || "Untitled item";
             const thumb = resolveItemImage(item);
             const summaryText =
               item.excerpt ||
@@ -107,12 +123,19 @@ export default function CatalogItemList({
               item.subtitle ||
               item.description ||
               item.caption;
-            const slugTag = item.service_slug || item.slug;
+            const categoryLabel =
+              item.category_label ||
+              (activeTab === "menus" && item.category === item.service_slug
+                ? ""
+                : CATEGORY_LABELS.get(item.category) || item.category);
+            const isInactive =
+              ["packages", "services", "categories"].includes(activeTab) &&
+              item.is_active === false;
 
             return (
               <article
                 key={item.id}
-                className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+                className="rounded-2xl border p-4 flex flex-col gap-3"
                 style={{
                   borderColor: "var(--gk-border)",
                   backgroundColor: "var(--gk-white)",
@@ -122,12 +145,13 @@ export default function CatalogItemList({
                   {thumb ? (
                     <img
                       src={thumb}
-                      alt={item.name || item.title}
+                      alt=""
                       className="w-16 h-16 rounded-xl object-cover shrink-0 border"
                       style={{ borderColor: "var(--gk-border)" }}
                     />
                   ) : (
                     <div
+                      aria-hidden="true"
                       className="w-16 h-16 rounded-xl shrink-0 border flex items-center justify-center text-[10px] font-bold uppercase opacity-50"
                       style={{
                         borderColor: "var(--gk-border)",
@@ -138,19 +162,19 @@ export default function CatalogItemList({
                     </div>
                   )}
 
-                  <div className="space-y-1 min-w-0">
+                  <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-extrabold text-base truncate">
-                        {item.name || item.title}
-                      </h4>
+                      <h3 className="font-extrabold text-sm sm:text-base break-words">
+                        {title}
+                      </h3>
                       {item.is_featured && (
                         <span className="gk-badge-red">Featured</span>
                       )}
-                      {slugTag && (
-                        <span className="gk-badge-red">{slugTag}</span>
+                      {categoryLabel && (
+                        <span className="gk-badge-black">{categoryLabel}</span>
                       )}
-                      {item.category && (
-                        <span className="gk-badge-black">{item.category}</span>
+                      {isInactive && (
+                        <span className="gk-badge-red">Inactive</span>
                       )}
                       {activeTab === "blog" && (
                         <span
@@ -176,35 +200,33 @@ export default function CatalogItemList({
 
                     {activeTab === "menus" &&
                       (item.serving_info || item.dietary_notes) && (
-                        <p className="text-xs opacity-80 pt-0.5">
+                        <p className="text-xs opacity-80">
                           {[item.serving_info, item.dietary_notes]
                             .filter(Boolean)
                             .join(" • ")}
                         </p>
                       )}
 
-                    {activeTab === "services" && (
-                      <div className="text-xs opacity-80 space-y-0.5 pt-0.5">
-                        {item.pricing_summary && (
-                          <p className="font-bold">{item.pricing_summary}</p>
-                        )}
-                        {item.where && <p>{item.where}</p>}
-                      </div>
-                    )}
+                    {activeTab === "services" &&
+                      (item.pricing_summary || item.where) && (
+                        <p className="text-xs opacity-80">
+                          {[item.pricing_summary, item.where]
+                            .filter(Boolean)
+                            .join(" • ")}
+                        </p>
+                      )}
 
                     {activeTab === "gallery" && item.location && (
-                      <p className="text-xs opacity-75 pt-0.5">{item.location}</p>
+                      <p className="text-xs opacity-75">{item.location}</p>
                     )}
 
                     {activeTab === "blog" && item.author && (
-                      <p className="text-xs opacity-75 pt-0.5">
-                        By {item.author}
-                      </p>
+                      <p className="text-xs opacity-75">By {item.author}</p>
                     )}
 
                     {item.price_kes !== undefined && item.price_kes !== null && (
                       <p
-                        className="text-sm font-extrabold tabular-nums pt-0.5"
+                        className="text-sm font-extrabold tabular-nums"
                         style={{ color: "var(--gk-red)" }}
                       >
                         {formatKes(item.price_kes)}
@@ -214,10 +236,11 @@ export default function CatalogItemList({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <div className="mt-auto flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => onEdit(item)}
+                    aria-label={`Edit ${title}`}
                     className="gk-btn gk-btn-black text-xs py-1.5 px-3.5 rounded-lg"
                   >
                     Edit
@@ -225,6 +248,7 @@ export default function CatalogItemList({
                   <button
                     type="button"
                     onClick={() => onDelete(item.id)}
+                    aria-label={`Delete ${title}`}
                     className="gk-btn gk-btn-red text-xs py-1.5 px-3.5 rounded-lg"
                   >
                     Delete

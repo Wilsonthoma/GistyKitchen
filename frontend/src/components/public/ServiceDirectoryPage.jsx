@@ -149,10 +149,7 @@ export default function ServiceDirectoryPage({
                 </div>
               </div>
 
-              <div
-                className="flex flex-wrap items-center gap-3 border-t pt-3"
-                style={{ borderColor: "var(--gk-border-subtle)" }}
-              >
+              <div className="flex flex-wrap items-center gap-3 pt-3">
                 <button
                   type="button"
                   onClick={() => onNavigate?.(service.slug)}

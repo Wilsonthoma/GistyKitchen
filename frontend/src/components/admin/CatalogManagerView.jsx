@@ -18,36 +18,69 @@ export default function CatalogManagerView() {
   const [form, setForm] = useState(EMPTY_FORMS.packages);
   const [previewUrl, setPreviewUrl] = useState("");
   const [editingId, setEditingId] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState("");
-  const [error, setError] = useState("");
+  const [listError, setListError] = useState("");
+  const [formError, setFormError] = useState("");
 
   const currentTab = TABS.find((t) => t.key === activeTab) || TABS[0];
 
-  const loadItems = useCallback(async () => {
+  const fetchItems = useCallback(async () => {
+    const data = await apiRequest(currentTab.endpoint);
+    return extractListPayload(data);
+  }, [currentTab.endpoint]);
+
+  async function refreshItems() {
     setLoading(true);
-    setError("");
+    setListError("");
     try {
-      const data = await apiRequest(currentTab.endpoint);
-      setItems(extractListPayload(data));
+      setItems(await fetchItems());
     } catch (err) {
       setItems([]);
-      setError(err?.message || "Could not load items.");
+      setListError(err?.message || "Could not load items.");
     } finally {
       setLoading(false);
     }
-  }, [currentTab.endpoint]);
+  }
 
   useEffect(() => {
-    setForm(EMPTY_FORMS[activeTab]);
+    let active = true;
+    fetchItems()
+      .then((nextItems) => {
+        if (!active) return;
+        setItems(nextItems);
+        setListError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setItems([]);
+        setListError(err?.message || "Could not load items.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [fetchItems]);
+
+  function selectTab(tabKey) {
+    if (tabKey === activeTab) return;
+    setActiveTab(tabKey);
+    setLoading(true);
+    setListError("");
+    setForm(EMPTY_FORMS[tabKey]);
     setPreviewUrl("");
     setEditingId(null);
+    setFormOpen(false);
     setFeedback("");
+    setFormError("");
     setSearchQuery("");
-    loadItems();
-  }, [activeTab, loadItems]);
+  }
 
   function handleFieldChange(field, value) {
     setForm((prev) => {
@@ -60,8 +93,6 @@ export default function CatalogManagerView() {
           next.slug = slugify(value);
         } else if (activeTab === "services" && field === "service_slug") {
           next.slug = value;
-        } else if (activeTab === "menus" && field === "service_slug") {
-          next.category = value;
         }
       }
 
@@ -82,22 +113,51 @@ export default function CatalogManagerView() {
   function startEdit(item) {
     setEditingId(item.id);
     setFeedback("");
-    setError("");
+    setListError("");
+    setFormError("");
     setPreviewUrl(resolveItemImage(item));
     setForm(itemToForm(activeTab, item));
+    setFormOpen(true);
   }
 
-  function resetForm() {
+  const resetForm = useCallback(() => {
+    setFormOpen(false);
     setEditingId(null);
     setPreviewUrl("");
     setForm(EMPTY_FORMS[activeTab]);
+    setFormError("");
+  }, [activeTab]);
+
+  function startCreate() {
+    setEditingId(null);
+    setPreviewUrl("");
+    setForm(EMPTY_FORMS[activeTab]);
+    setFormError("");
+    setFeedback("");
+    setFormOpen(true);
   }
+
+  useEffect(() => {
+    if (!formOpen) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function handleKeyDown(event) {
+      if (event.key === "Escape") resetForm();
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [formOpen, resetForm]);
 
   async function handleSave(e) {
     e.preventDefault();
     setSaving(true);
     setFeedback("");
-    setError("");
+    setFormError("");
 
     const url = editingId
       ? `${currentTab.endpoint}${editingId}/`
@@ -112,61 +172,58 @@ export default function CatalogManagerView() {
       invalidateCatalogCache();
       setFeedback(editingId ? "Updated." : "Saved.");
       resetForm();
-      await loadItems();
+      await refreshItems();
     } catch (err) {
-      setError(err?.message || "Could not save.");
+      setFormError(err?.message || "Could not save.");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(id) {
-    setError("");
+    setListError("");
     setFeedback("");
     try {
       await apiRequest(`${currentTab.endpoint}${id}/`, { method: "DELETE" });
       invalidateCatalogCache();
       if (editingId === id) resetForm();
       setFeedback("Deleted.");
-      await loadItems();
+      await refreshItems();
     } catch (err) {
-      setError(err?.message || "Could not delete.");
+      setListError(err?.message || "Could not delete.");
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Catalog sections" className="flex flex-wrap gap-2">
-          {TABS.map((tab) => {
-            const isActive = tab.key === activeTab;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setActiveTab(tab.key)}
-                className={
-                  isActive
-                    ? "gk-btn gk-btn-red text-xs py-2.5 px-4 rounded-xl"
-                    : "gk-btn gk-btn-black text-xs py-2.5 px-4 rounded-xl opacity-80 hover:opacity-100"
-                }
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </nav>
-
-        <span
-          className="rounded-full border px-3 py-1 text-xs font-extrabold tabular-nums"
-          style={{
-            borderColor: "var(--gk-border)",
-            backgroundColor: "var(--gk-surface)",
-          }}
-        >
-          {items.length}
-        </span>
-      </div>
+    <div className="space-y-5">
+      <nav
+        aria-label="Catalog sections"
+        role="tablist"
+        className="flex gap-2 overflow-x-auto rounded-2xl border p-2"
+        style={{
+          borderColor: "var(--gk-border)",
+          backgroundColor: "var(--gk-white)",
+        }}
+      >
+        {TABS.map((tab) => {
+          const isActive = tab.key === activeTab;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => selectTab(tab.key)}
+              aria-pressed={isActive}
+              className={
+                isActive
+                  ? "gk-btn gk-btn-red text-xs py-2.5 px-4 rounded-xl whitespace-nowrap shrink-0"
+                  : "gk-btn gk-btn-black text-xs py-2.5 px-4 rounded-xl opacity-80 hover:opacity-100 whitespace-nowrap shrink-0"
+              }
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </nav>
 
       {feedback && (
         <div
@@ -181,34 +238,68 @@ export default function CatalogManagerView() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <CatalogItemForm
-          activeTab={activeTab}
-          currentTab={currentTab}
-          form={form}
-          previewUrl={previewUrl}
-          editingId={editingId}
-          saving={saving}
-          onFieldChange={handleFieldChange}
-          onFileChange={handleFileChange}
-          onClearFile={handleClearFile}
-          onReset={resetForm}
-          onSubmit={handleSave}
-        />
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-extrabold tracking-tight">
+            {currentTab.label}
+          </h2>
+          <p className="text-xs opacity-70">
+            {items.length} {items.length === 1 ? "item" : "items"}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={startCreate}
+          className="gk-btn gk-btn-red rounded-xl px-4 py-2.5 text-xs font-extrabold"
+        >
+          Add item
+        </button>
+      </header>
 
-        <CatalogItemList
-          activeTab={activeTab}
-          currentTab={currentTab}
-          items={items}
-          searchQuery={searchQuery}
-          loading={loading}
-          error={error}
-          onSearchChange={setSearchQuery}
-          onRetry={loadItems}
-          onEdit={startEdit}
-          onDelete={handleDelete}
-        />
-      </div>
+      <CatalogItemList
+        activeTab={activeTab}
+        currentTab={currentTab}
+        items={items}
+        searchQuery={searchQuery}
+        loading={loading}
+        error={listError}
+        onSearchChange={setSearchQuery}
+        onRetry={refreshItems}
+        onEdit={startEdit}
+        onDelete={handleDelete}
+      />
+
+      {formOpen && (
+        <div className="fixed inset-0 z-[70] flex items-stretch justify-center sm:items-center sm:p-4">
+          <button
+            type="button"
+            aria-label="Close catalog editor"
+            onClick={resetForm}
+            className="absolute inset-0 h-full w-full cursor-default bg-black/60"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catalog-form-title"
+            className="relative z-10 max-h-[100dvh] w-full overflow-y-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-3xl"
+          >
+            <CatalogItemForm
+              activeTab={activeTab}
+              currentTab={currentTab}
+              form={form}
+              previewUrl={previewUrl}
+              editingId={editingId}
+              saving={saving}
+              error={formError}
+              onFieldChange={handleFieldChange}
+              onFileChange={handleFileChange}
+              onClearFile={handleClearFile}
+              onReset={resetForm}
+              onSubmit={handleSave}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

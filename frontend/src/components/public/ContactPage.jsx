@@ -313,8 +313,7 @@ export default function ContactPage({
             </fieldset>
 
             <fieldset
-              className="space-y-4 border-0 border-t p-0 pt-5"
-              style={{ borderColor: "var(--gk-border-subtle)" }}
+              className="space-y-4 border-0 p-0 pt-5"
             >
               <legend
                 className="mb-1 text-base font-bold"

@@ -382,8 +382,7 @@ export default function EventsAndInstallments({
 
                 {isOpen && (
                   <div
-                    className="pt-3 border-t space-y-4"
-                    style={{ borderColor: "var(--gk-border)" }}
+                    className="pt-3 space-y-4"
                   >
                     <div className="space-y-2.5">
                       {installments.length === 0 ? (

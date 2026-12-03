@@ -182,10 +182,9 @@ function SidebarContent({
     <div className="flex flex-col justify-between h-full gap-4">
       <div className="space-y-3 overflow-y-auto">
         <div
-          className={`md:hidden flex items-center pb-2.5 border-b ${
+          className={`md:hidden flex items-center pb-2.5 ${
             mobileExpanded ? "justify-between" : "justify-end"
           }`}
-          style={{ borderColor: "var(--gk-border)" }}
         >
           {mobileExpanded && (
             <img
@@ -280,8 +279,7 @@ function SidebarContent({
       </div>
 
       <div
-        className="pt-3 border-t shrink-0"
-        style={{ borderColor: "var(--gk-border)" }}
+        className="pt-3 shrink-0"
       >
         <button
           type="button"
@@ -568,11 +566,10 @@ export default function AdminDashboard({
   return (
     <div className="gk-page min-h-screen md:h-screen md:overflow-hidden flex flex-col">
       <header
-        className="sticky top-0 z-30 shrink-0 border-b px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3"
+        className="sticky top-0 z-30 shrink-0 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3"
         style={{
           backgroundColor: "var(--gk-surface)",
           color: "var(--gk-text-body)",
-          borderColor: "var(--gk-border)",
         }}
       >
         <div className="flex items-center gap-3 min-w-0">
@@ -645,8 +642,7 @@ export default function AdminDashboard({
         >
           <div className="max-w-6xl mx-auto space-y-6">
             <div
-              className="pb-3 border-b flex items-center justify-between gap-3"
-              style={{ borderColor: "var(--gk-border)" }}
+              className="pb-3 flex items-center justify-between gap-3"
             >
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
                 {currentTab.label}

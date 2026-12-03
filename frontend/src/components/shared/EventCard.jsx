@@ -263,7 +263,7 @@ export default function EventCard({
       {showActions && (
         <div
           style={actionsSurfaceStyle}
-          className="relative z-[100] flex gap-2 border-t px-4 pt-2 pb-3 transition-colors duration-300"
+          className="relative z-[100] flex gap-2 px-4 pt-2 pb-3 transition-colors duration-300"
         >
           {(href || onSelect) && (
             <a

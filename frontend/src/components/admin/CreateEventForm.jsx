@@ -121,8 +121,7 @@ export default function CreateEventForm({ onCreated }) {
   return (
     <form onSubmit={handleSubmit} className="gk-card p-6 space-y-5">
       <div
-        className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
-        style={{ borderColor: "var(--gk-border)" }}
+        className="flex flex-wrap items-center justify-between gap-2 pb-3"
       >
         <div>
           <h3 className="text-lg sm:text-xl font-extrabold">New Event Booking</h3>

@@ -89,7 +89,7 @@ export default function FaqPage({ onBookInquiry, onNavigate }) {
                   </button>
 
                   {isOpen && (
-                    <div className="mt-3 space-y-3 border-t border-black/10 pt-3 dark:border-white/10">
+                    <div className="mt-3 space-y-3">
                       <p className="text-sm leading-relaxed break-words">
                         {item.a}
                       </p>

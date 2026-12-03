@@ -26,26 +26,10 @@ export const SERVICE_SLUG_OPTIONS = [
 ];
 
 export const MENU_CATEGORY_OPTIONS = [
-  { value: "weddings-receptions", label: "Weddings & Receptions" },
-  { value: "corporate-conferences", label: "Corporate & Conferences" },
-  {
-    value: "graduations-family-gatherings",
-    label: "Graduations & Family Gatherings",
-  },
-  {
-    value: "private-parties-milestones",
-    label: "Private Parties & Milestones",
-  },
-  { value: "tea-breaks-refreshments", label: "Tea Breaks & Refreshments" },
-  { value: "buffet-live-stations", label: "Buffet & Live Stations" },
-  { value: "custom-dietary-menus", label: "Custom Dietary Menus" },
-  { value: "onsite-crew-cleanup", label: "Onsite Crew & Cleanup" },
   { value: "main", label: "Main Dish" },
-  { value: "appetizer", label: "Appetizer & Starter" },
-  { value: "sides", label: "Sides & Accompaniments" },
-  { value: "grill", label: "Grill & Nyama Choma" },
-  { value: "dessert", label: "Dessert & Pastry" },
-  { value: "beverage", label: "Drinks & Refreshments" },
+  { value: "side", label: "Side & Accompaniment" },
+  { value: "drink", label: "Drink & Beverage" },
+  { value: "dessert", label: "Dessert" },
 ];
 
 export const SERVING_INFO_OPTIONS = [
@@ -157,8 +141,8 @@ export const BLOG_AUTHOR_OPTIONS = [
 ];
 
 export const INPUT_STYLE = {
-  borderColor: "var(--gk-border)",
-  backgroundColor: "var(--gk-white)",
+  borderColor: "var(--gk-input-border)",
+  backgroundColor: "var(--gk-input-bg)",
 };
 
 export function slugify(text = "") {
@@ -197,7 +181,7 @@ export const EMPTY_FORMS = {
   menus: {
     name: "",
     service_slug: SERVICE_SLUG_OPTIONS[0].value,
-    category: SERVICE_SLUG_OPTIONS[0].value,
+    category: "main",
     description: "",
     serving_info: SERVING_INFO_OPTIONS[0],
     dietary_notes: DIETARY_OPTIONS[0],

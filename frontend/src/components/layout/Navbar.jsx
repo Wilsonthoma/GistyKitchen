@@ -230,10 +230,9 @@ export default function Navbar({ activePage, onSelectPage }) {
 
   return (
     <header
-      className="fixed top-0 left-0 right-0 z-50 border-b"
+      className="fixed top-0 left-0 right-0 z-50"
       style={{
         background: surfaceBackground,
-        borderColor: "var(--gk-border)",
       }}
     >
       <div ref={navRef} className="relative">
@@ -262,7 +261,7 @@ export default function Navbar({ activePage, onSelectPage }) {
                   setOpenPanel((prev) => (prev === "menu" ? null : "menu"))
                 }
                 aria-expanded={openPanel === "menu"}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors"
                 style={{
                   backgroundColor:
                     openPanel === "menu" ? "var(--gk-surface)" : "transparent",
@@ -283,42 +282,10 @@ export default function Navbar({ activePage, onSelectPage }) {
                 </span>
               </button>
 
-              <button
-                type="button"
-                onMouseEnter={() => openMenu("language")}
-                onMouseLeave={scheduleClose}
-                onClick={() =>
-                  setOpenPanel((prev) =>
-                    prev === "language" ? null : "language"
-                  )
-                }
-                aria-expanded={openPanel === "language"}
-                className="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors"
-                style={{
-                  backgroundColor:
-                    openPanel === "language"
-                      ? "var(--gk-surface)"
-                      : "transparent",
-                  color:
-                    openPanel === "language"
-                      ? "var(--gk-red)"
-                      : "var(--gk-text-body)",
-                  border: "none",
-                }}
-              >
-                <span>{activeLanguageLabel}</span>
-                <span
-                  className={`text-xs transition-transform duration-200 ${
-                    openPanel === "language" ? "rotate-180" : ""
-                  }`}
-                >
-                  ▾
-                </span>
-              </button>
             </div>
 
             {/* CENTER ZONE */}
-            <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center gap-1">
+            <div className="hidden xl:flex absolute left-1/2 -translate-x-1/2 items-center gap-1">
               <button
                 type="button"
                 onMouseEnter={() => openMenu("services")}
@@ -393,6 +360,37 @@ export default function Navbar({ activePage, onSelectPage }) {
 
             {/* RIGHT ZONE */}
             <div className="flex items-center justify-end gap-1.5 md:gap-2 min-w-0 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenPanel((prev) =>
+                    prev === "language" ? null : "language"
+                  )
+                }
+                aria-expanded={openPanel === "language"}
+                className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors"
+                style={{
+                  backgroundColor:
+                    openPanel === "language"
+                      ? "var(--gk-surface)"
+                      : "transparent",
+                  color:
+                    openPanel === "language"
+                      ? "var(--gk-red)"
+                      : "var(--gk-text-body)",
+                  border: "none",
+                }}
+              >
+                <span>{activeLanguageLabel}</span>
+                <span
+                  className={`text-xs transition-transform duration-200 ${
+                    openPanel === "language" ? "rotate-180" : ""
+                  }`}
+                >
+                  ▾
+                </span>
+              </button>
+
               <ThemeToggle />
 
               <button
@@ -402,7 +400,7 @@ export default function Navbar({ activePage, onSelectPage }) {
                   setMobileOpen((prev) => !prev);
                 }}
                 aria-label={mobileOpen ? tp("closeMenuLabel") : tp("openMenuLabel")}
-                className="md:hidden w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold cursor-pointer"
+                className="xl:hidden w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold cursor-pointer"
                 style={{
                   backgroundColor: "var(--gk-surface)",
                   color: "var(--gk-text-body)",
@@ -420,10 +418,9 @@ export default function Navbar({ activePage, onSelectPage }) {
           <div
             onMouseEnter={cancelClose}
             onMouseLeave={scheduleClose}
-            className="hidden md:block border-t"
+            className="hidden md:block"
             style={{
               background: surfaceBackground,
-              borderColor: "var(--gk-border)",
             }}
           >
             {renderMegaPanel()}
@@ -433,10 +430,9 @@ export default function Navbar({ activePage, onSelectPage }) {
         {/* MOBILE DRAWER */}
         {mobileOpen && (
           <div
-            className="md:hidden border-t max-h-[80vh] overflow-y-auto px-6 py-5 space-y-4"
+            className="xl:hidden max-h-[80vh] overflow-y-auto px-6 py-5 space-y-4"
             style={{
               background: surfaceBackground,
-              borderColor: "var(--gk-border)",
             }}
           >
             <div>
@@ -492,7 +488,7 @@ export default function Navbar({ activePage, onSelectPage }) {
               ))}
             </ul>
 
-            <div className="pt-2 border-t" style={{ borderColor: "var(--gk-border)" }}>
+            <div className="pt-2">
               <div className="grid grid-cols-2 gap-2">
                 {languages.map((lang) => (
                   <button

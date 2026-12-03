@@ -201,8 +201,7 @@ export default function InquiriesView({
           style={{ borderColor: "var(--gk-red)" }}
         >
           <div
-            className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b"
-            style={{ borderColor: "var(--gk-border)" }}
+            className="flex flex-wrap items-start justify-between gap-3 pb-3"
           >
             <div>
               <h3 className="text-lg font-extrabold">

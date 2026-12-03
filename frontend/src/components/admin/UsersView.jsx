@@ -200,8 +200,6 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                 return (
                   <tr
                     key={u.id}
-                    className="border-t"
-                    style={{ borderColor: "var(--gk-border)" }}
                   >
                     <td className="py-3 px-4 font-bold">{u.username}</td>
                     <td className="py-3 px-4 text-xs opacity-80">

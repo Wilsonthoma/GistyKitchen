@@ -76,8 +76,7 @@ export default function SettingsView({
     <form onSubmit={handleSave} className="space-y-6">
       <section className="gk-card p-6 space-y-5">
         <div
-          className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
-          style={{ borderColor: "var(--gk-border)" }}
+          className="flex flex-wrap items-center justify-between gap-2 pb-3"
         >
           <h2 className="text-lg sm:text-xl font-extrabold">
             {tp("Settings")}
