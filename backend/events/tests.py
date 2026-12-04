@@ -35,6 +35,19 @@ class PublicCatalogAndInquiryTests(TestCase):
         self.assertEqual(response.data["package_topic"], "Weddings & Receptions")
         self.assertTrue(response.data["custom_menu_requested"])
 
+    def test_public_inquiry_rejects_invalid_phone_as_validation_error(self):
+        response = self.client.post(
+            reverse("inquiry-list"),
+            {
+                "full_name": "Jane Wanjiku",
+                "phone": "not a phone number",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("phone", response.data)
+
     def test_public_inquiry_data_is_persisted_and_available_to_admin(self):
         from django.contrib.auth import get_user_model
 
@@ -108,7 +121,6 @@ class PublicCatalogAndInquiryTests(TestCase):
             {
                 "title": "Custom Events",
                 "slug": "custom-events",
-                "summary": "Catering for custom events.",
             },
             format="json",
         )
@@ -141,6 +153,7 @@ class PublicCatalogAndInquiryTests(TestCase):
         )
 
         self.assertEqual(service_response.status_code, 201, service_response.data)
+        self.assertEqual(service_response.data["summary"], "")
         self.assertEqual(menu_response.status_code, 201, menu_response.data)
         self.assertEqual(package_response.status_code, 201, package_response.data)
         self.assertEqual(gallery_response.status_code, 201, gallery_response.data)

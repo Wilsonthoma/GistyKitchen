@@ -4,6 +4,7 @@
   INPUT_STYLE,
   MEDIA_TABS,
   PRICING_SUMMARY_OPTIONS,
+  SERVICE_INCLUDED_OPTIONS,
   SERVING_INFO_OPTIONS,
   SERVICE_SLUG_OPTIONS,
   WHO_FOR_OPTIONS,
@@ -105,6 +106,75 @@ function SelectField({
   );
 }
 
+function IncludedField({ values, options, onChange }) {
+  const selectedValues = Array.isArray(values)
+    ? values
+    : values
+    ? [values]
+    : [];
+
+  const toggleOption = (option) => {
+    onChange(
+      selectedValues.includes(option)
+        ? selectedValues.filter((value) => value !== option)
+        : [...selectedValues, option]
+    );
+  };
+
+  return (
+    <fieldset className="space-y-1">
+      <legend className="text-xs font-bold">What's Included</legend>
+      <details className="group">
+        <summary
+          className="flex list-none cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-sm font-semibold"
+          style={INPUT_STYLE}
+        >
+          <span className="min-w-0 break-words">
+            {selectedValues.length
+              ? `${selectedValues.length} selected`
+              : "Choose included services"}
+          </span>
+          <span
+            aria-hidden="true"
+            className="shrink-0 transition-transform group-open:rotate-180"
+          >
+            ▾
+          </span>
+        </summary>
+        <div
+          role="group"
+          aria-label="Included services"
+          className="mt-2 grid grid-cols-1 gap-1 rounded-xl border p-2 sm:grid-cols-2"
+          style={{
+            borderColor: "var(--gk-border)",
+            backgroundColor: "var(--gk-white)",
+          }}
+        >
+          {options.map((option) => (
+            <label
+              key={option}
+              className="flex min-w-0 cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-xs font-medium"
+            >
+              <input
+                type="checkbox"
+                checked={selectedValues.includes(option)}
+                onChange={() => toggleOption(option)}
+                className="mt-0.5 shrink-0"
+              />
+              <span className="min-w-0 break-words">{option}</span>
+            </label>
+          ))}
+        </div>
+      </details>
+      {selectedValues.length > 0 && (
+        <p className="break-words text-xs opacity-70">
+          {selectedValues.join(", ")}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 function FlagsGroup({ flags }) {
   return (
     <div
@@ -168,6 +238,17 @@ export default function CatalogItemForm({
       activeTab === "services" ? form.slug : form.service_slug
     )
   );
+  const includedValues = Array.isArray(form.included)
+    ? form.included
+    : form.included
+    ? [form.included]
+    : [];
+  const includedOptions = [
+    ...SERVICE_INCLUDED_OPTIONS,
+    ...includedValues.filter(
+      (value) => !SERVICE_INCLUDED_OPTIONS.includes(value)
+    ),
+  ];
 
   const activeFlag = {
     key: "is_active",
@@ -380,14 +461,6 @@ export default function CatalogItemForm({
             />
           </div>
           <TextField
-            label="Summary"
-            type="textarea"
-            rows={2}
-            required
-            value={form.summary}
-            onChange={setField("summary")}
-          />
-          <TextField
             label="Overview"
             type="textarea"
             rows={3}
@@ -399,28 +472,10 @@ export default function CatalogItemForm({
             value={form.where}
             onChange={setField("where")}
           />
-          <TextField
-            label="What's Included"
-            type="textarea"
-            value={form.included}
+          <IncludedField
+            values={includedValues}
+            options={includedOptions}
             onChange={setField("included")}
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <TextField
-              label="Next Step"
-              value={form.next_step}
-              onChange={setField("next_step")}
-            />
-            <TextField
-              label="Primary Call to Action"
-              value={form.cta_primary}
-              onChange={setField("cta_primary")}
-            />
-          </div>
-          <TextField
-            label="Secondary Call to Action"
-            value={form.cta_secondary}
-            onChange={setField("cta_secondary")}
           />
           <FlagsGroup flags={[activeFlag]} />
         </>
@@ -528,17 +583,19 @@ export default function CatalogItemForm({
         </div>
       </details>
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="gk-btn gk-btn-red w-full py-3 text-xs font-extrabold rounded-xl cursor-pointer disabled:opacity-60"
-      >
-        {saving
-          ? "Saving..."
-          : editingId
-          ? `Update ${itemLabel}`
-          : `Save ${itemLabel}`}
-      </button>
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={saving}
+          className="gk-btn gk-btn-red rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-60"
+        >
+          {saving
+            ? "Saving..."
+            : editingId
+            ? `Update ${itemLabel}`
+            : `Save ${itemLabel}`}
+        </button>
+      </div>
     </form>
   );
 }

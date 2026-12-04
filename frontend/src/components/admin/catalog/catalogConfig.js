@@ -85,6 +85,19 @@ export const PRICING_SUMMARY_OPTIONS = [
   "Tiered service options available",
 ];
 
+export const SERVICE_INCLUDED_OPTIONS = [
+  "Menu planning and consultation",
+  "Food preparation",
+  "Delivery and setup",
+  "Buffet and serving station setup",
+  "Plated meal service",
+  "Live cooking station",
+  "Professional serving staff",
+  "Table setup and presentation",
+  "Dietary accommodations",
+  "Post-event cleanup",
+];
+
 export const GALLERY_LOCATION_OPTIONS = [
   "Nakuru",
   "Njoro",
@@ -160,7 +173,7 @@ export const EMPTY_FORMS = {
     overview: "",
     who_for: WHO_FOR_OPTIONS[0],
     where: "",
-    included: "",
+    included: [],
     pricing_summary: PRICING_SUMMARY_OPTIONS[0],
     next_step: "",
     cta_primary: "",
@@ -242,7 +255,7 @@ export function itemToForm(tabKey, item) {
       overview: item.overview || "",
       who_for: item.who_for || WHO_FOR_OPTIONS[0],
       where: item.where || "",
-      included: item.included || "",
+      included: item.included ? [item.included] : [],
       pricing_summary: item.pricing_summary || PRICING_SUMMARY_OPTIONS[0],
       next_step: item.next_step || "",
       cta_primary: item.cta_primary || "",
@@ -314,7 +327,9 @@ function serializeFields(tabKey, form) {
       overview: form.overview || "",
       who_for: form.who_for || WHO_FOR_OPTIONS[0],
       where: form.where || "",
-      included: form.included || "",
+      included: Array.isArray(form.included)
+        ? form.included.join(", ")
+        : form.included || "",
       pricing_summary: form.pricing_summary || PRICING_SUMMARY_OPTIONS[0],
       next_step: form.next_step || "",
       cta_primary: form.cta_primary || "",

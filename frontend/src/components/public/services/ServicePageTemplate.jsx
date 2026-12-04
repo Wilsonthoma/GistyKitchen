@@ -31,7 +31,6 @@ export default function ServicePageTemplate({
   const imageUrl =
     publishedService?.resolved_image_url ||
     (typeof publishedService?.image === "string" ? publishedService.image : "");
-  const badge = serviceMeta.badge || tp("navServices");
   const subtitle =
     publishedService?.summary ||
     serviceMeta.subtitle ||
@@ -52,23 +51,14 @@ export default function ServicePageTemplate({
   return (
     <section className="py-8 md:py-12 space-y-8">
       <div
-        className="rounded-2xl p-6 md:p-10 space-y-5"
+        className="mx-auto w-full max-w-4xl rounded-2xl p-6 md:p-10 space-y-5"
         style={{
           backgroundColor: "var(--gk-surface)",
           border: "1px solid var(--gk-border-subtle)",
         }}
       >
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <span
-            className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full"
-            style={{
-              backgroundColor: "var(--gk-red-soft)",
-              color: "var(--gk-red)",
-            }}
-          >
-            {badge}
-          </span>
-          {onNavigate && (
+        {onNavigate && (
+          <div className="flex justify-end">
             <button
               type="button"
               onClick={() => onNavigate("services")}
@@ -77,8 +67,8 @@ export default function ServicePageTemplate({
             >
               {tp("backToServicesLabel")}
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         <h1
           className="text-2xl font-extrabold md:text-3xl"
@@ -209,23 +199,19 @@ export default function ServicePageTemplate({
             {tp("viewServiceMenusCta")}
           </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              onBookInquiry &&
-              onBookInquiry(`${title} — ${tp("customMenuConsultationLabel")}`, {
-                customMenu: true,
-              })
-            }
+          <a
+            href="tel:+254700000000"
+            aria-label={`${tp("callUsLabel")} +254 700 000 000`}
             className="px-5 py-3 rounded-xl text-sm font-bold cursor-pointer"
             style={{
               backgroundColor: "transparent",
               color: "var(--gk-red)",
               border: "1px solid var(--gk-red)",
+              textDecoration: "none",
             }}
           >
-            {publishedService?.cta_secondary || tp("customMenuConsultationCta")}
-          </button>
+            {tp("callUsLabel")}
+          </a>
         </div>
       </div>
 

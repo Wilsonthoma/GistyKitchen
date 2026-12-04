@@ -114,22 +114,13 @@ export default function ServiceDirectoryPage({
   return (
     <section className="space-y-6 py-6 sm:py-8 md:py-10">
       <header
-        className="flex flex-col gap-5 rounded-2xl border p-5 sm:p-6 md:flex-row md:items-center md:justify-between md:p-8"
+        className="mx-auto w-full max-w-4xl flex flex-col gap-5 rounded-2xl border p-5 sm:p-6 md:flex-row md:items-center md:justify-between md:p-8"
         style={{
           backgroundColor: "var(--gk-white)",
           borderColor: "var(--gk-border-subtle)",
         }}
       >
         <div className="max-w-3xl space-y-2">
-          <span
-            className="inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider"
-            style={{
-              backgroundColor: "var(--gk-red-soft)",
-              color: "var(--gk-red)",
-            }}
-          >
-            {tp("navServices", "Services")}
-          </span>
           <h1
             className="text-xl font-bold tracking-tight"
             style={{
@@ -176,7 +167,7 @@ export default function ServiceDirectoryPage({
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {GENERAL_SERVICE_GROUPS.map((group) => {
           const text = copy[group.key];
           return (

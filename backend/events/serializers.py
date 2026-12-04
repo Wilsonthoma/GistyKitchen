@@ -469,9 +469,15 @@ class EventSerializer(serializers.ModelSerializer):
 
 
 class InquirySerializer(serializers.ModelSerializer):
-    full_name = serializers.CharField(write_only=True, required=False)
-    package_interest = serializers.CharField(write_only=True, required=False)
-    package_name = serializers.CharField(write_only=True, required=False)
+    full_name = serializers.CharField(
+        write_only=True, required=False, max_length=200
+    )
+    package_interest = serializers.CharField(
+        write_only=True, required=False, max_length=150
+    )
+    package_name = serializers.CharField(
+        write_only=True, required=False, max_length=150
+    )
     guest_count = serializers.IntegerField(write_only=True, required=False, min_value=0)
     converted_event_name = serializers.CharField(
         source="converted_event.event_name", read_only=True
@@ -510,7 +516,10 @@ class InquirySerializer(serializers.ModelSerializer):
         ]
 
     def validate_phone(self, value):
-        return normalize_kenyan_phone(value)
+        try:
+            return normalize_kenyan_phone(value)
+        except ValueError as error:
+            raise serializers.ValidationError(str(error)) from error
 
     def validate(self, attrs):
         guest_count = attrs.pop("guest_count", None)

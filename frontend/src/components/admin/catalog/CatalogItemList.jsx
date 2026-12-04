@@ -117,7 +117,7 @@ export default function CatalogItemList({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((item) => {
             const title = item.name || item.title || "Untitled item";
             const thumb = resolveItemImage(item);
@@ -156,24 +156,24 @@ export default function CatalogItemList({
             return (
               <article
                 key={item.id}
-                className="rounded-2xl border p-4 flex flex-col gap-3"
+                className="flex min-w-0 flex-col gap-2.5 rounded-2xl border p-3 sm:p-3.5"
                 style={{
                   borderColor: "var(--gk-border)",
                   backgroundColor: "var(--gk-white)",
                 }}
               >
-                <div className="flex items-start gap-3.5 min-w-0">
+                <div className="flex min-w-0 items-start gap-3">
                   {thumb ? (
                     <img
                       src={thumb}
                       alt={title}
-                      className="w-16 h-16 rounded-xl object-cover shrink-0 border"
+                      className="h-14 w-14 shrink-0 rounded-xl border object-cover"
                       style={{ borderColor: "var(--gk-border)" }}
                     />
                   ) : (
                     <div
                       aria-hidden="true"
-                      className="w-16 h-16 rounded-xl shrink-0 border flex items-center justify-center text-[10px] font-bold uppercase opacity-50"
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border text-[10px] font-bold uppercase opacity-50"
                       style={{
                         borderColor: "var(--gk-border)",
                         backgroundColor: "var(--gk-surface)",
@@ -183,7 +183,7 @@ export default function CatalogItemList({
                     </div>
                   )}
 
-                  <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-extrabold text-sm sm:text-base break-words">
                         {title}
@@ -212,13 +212,13 @@ export default function CatalogItemList({
                     </div>
 
                     {summaryText && (
-                      <p className="text-xs opacity-75 line-clamp-2">
+                      <p className="line-clamp-2 break-words text-xs opacity-75">
                         {summaryText}
                       </p>
                     )}
 
                     {metaText && (
-                      <p className="text-xs opacity-80">{metaText}</p>
+                      <p className="break-words text-xs opacity-80">{metaText}</p>
                     )}
 
                     {hasPrice && (
@@ -233,7 +233,7 @@ export default function CatalogItemList({
                   </div>
                 </div>
 
-                <div className="mt-auto flex items-center justify-end gap-2">
+                <div className="mt-auto flex flex-wrap items-center justify-end gap-2">
                   {activeTab === "packages" && (
                     <button
                       type="button"

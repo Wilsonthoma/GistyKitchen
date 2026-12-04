@@ -68,6 +68,12 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
+button {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
+
 input,
 select,
 textarea {
@@ -166,18 +172,20 @@ h1.gk-home-section-title {
 .gk-btn {
   box-sizing: border-box;
   display: inline-flex;
+  width: fit-content;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
   max-width: 100%;
   min-width: 0;
-  min-height: 2.5rem;
+  min-height: 2.375rem;
   border-radius: var(--gk-radius-md);
   font-family: var(--gk-font-body);
-  font-size: clamp(0.8125rem, 0.77rem + 0.18vw, 0.9375rem);
+  font-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.875rem);
   font-weight: 700;
   line-height: 1.25;
-  padding: clamp(0.5rem, 1.2vw, 0.6875rem) clamp(0.875rem, 2.2vw, 1.35rem);
+  padding: 0.45rem 0.8rem;
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -188,7 +196,7 @@ h1.gk-home-section-title {
 @media (max-width: 639px) {
   .gk-btn {
     min-height: 2.75rem;
-    padding: 0.5625rem 0.9375rem;
+    padding: 0.5rem 0.75rem;
   }
 }
 

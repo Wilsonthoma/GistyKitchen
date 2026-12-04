@@ -29,7 +29,7 @@ class EventCategory(models.Model):
 class ServiceOffering(models.Model):
     title = models.CharField(max_length=150)
     slug = models.SlugField(max_length=160, blank=True, default="")
-    summary = models.TextField()
+    summary = models.TextField(blank=True, default="")
     image = models.ImageField(upload_to="catalog/services/", blank=True, null=True)
     icon_key = models.CharField(max_length=60, blank=True, default="")
     overview = models.TextField(blank=True, default="")

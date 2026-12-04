@@ -106,12 +106,12 @@ export default function EventCard({
     <article
       onClick={onSelect ? handleCardClick : undefined}
       style={cardSurfaceStyle}
-      className={`group relative flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border text-left transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-[#f59e0b] hover:shadow-[0_0_0_2px_#f59e0b,0_12px_20px_-8px_rgba(0,0,0,0.18)] ${
+      className={`group relative flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border text-left transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#f59e0b] hover:shadow-[0_0_0_2px_#f59e0b,0_12px_20px_-8px_rgba(0,0,0,0.18)] ${
         onSelect || href ? "cursor-pointer" : ""
       } ${className}`}
     >
       <div
-        className="relative z-[1] h-[220px] w-full shrink-0 overflow-hidden sm:h-[240px] md:h-[260px]"
+        className="relative z-[1] h-36 w-full shrink-0 overflow-hidden sm:h-40 md:h-44"
         style={{
           backgroundColor: isDark ? "#2B2B2B" : "#f1f5f9",
         }}
@@ -190,13 +190,13 @@ export default function EventCard({
 
       <div
         style={bodySurfaceStyle}
-        className="relative z-10 flex min-w-0 flex-grow flex-col gap-1.5 px-4 pt-3 pb-3.5 transition-colors duration-300"
+        className="relative z-10 flex min-w-0 flex-grow flex-col gap-1.5 px-3.5 pt-2.5 pb-3 transition-colors duration-300 sm:px-4"
       >
         <h3
           style={{
             color: isDark ? "#f8fafc" : "#1e293b",
           }}
-          className="text-base leading-snug font-bold whitespace-normal break-words transition-colors duration-200 group-hover:text-[#f59e0b]"
+          className="text-sm leading-snug font-bold whitespace-normal break-words transition-colors duration-200 group-hover:text-[#f59e0b] sm:text-base"
         >
           {href ? (
             <a
@@ -269,7 +269,7 @@ export default function EventCard({
       {showActions && (
         <div
           style={actionsSurfaceStyle}
-          className="relative z-[100] flex gap-2 px-4 pt-2 pb-3 transition-colors duration-300"
+          className="relative z-[100] flex gap-2 px-3.5 pt-2 pb-3 transition-colors duration-300 sm:px-4"
         >
           {(href || onSelect) && (
             <a

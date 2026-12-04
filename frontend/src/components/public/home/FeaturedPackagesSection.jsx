@@ -31,18 +31,9 @@ export default function FeaturedPackagesSection({ onNavigate }) {
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="flex flex-col items-center gap-4 text-center">
-          <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
-            {tp("homePackagesHeading")}
-          </h1>
-          <button
-            type="button"
-            onClick={() => onNavigate("pricing")}
-            className="gk-btn gk-btn-surface w-full sm:w-auto"
-          >
-            {tp("homeSeeAllPackages")}
-          </button>
-        </div>
+        <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words text-center">
+          {tp("homePackagesHeading")}
+        </h1>
 
         {loading ? (
           <LoadingSpinner label="Loading featured packages..." />

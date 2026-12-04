@@ -154,15 +154,11 @@ function NavbarContent({ activePage, onSelectPage }) {
             key={item.page}
             type="button"
             onClick={() => navigateTo(item.page)}
-            className="min-h-11 cursor-pointer rounded-xl border px-3.5 py-2.5 text-left text-sm font-semibold no-underline transition-colors hover:no-underline"
+            className="min-h-11 w-fit max-w-full cursor-pointer px-3.5 py-2.5 text-left text-sm font-semibold no-underline transition-colors hover:no-underline"
             style={{
-              backgroundColor: isActive
-                ? "var(--gk-red-soft)"
-                : "var(--gk-surface)",
+              backgroundColor: "transparent",
               color: isActive ? "var(--gk-red)" : "var(--gk-text-body)",
-              borderColor: isActive
-                ? "var(--gk-red)"
-                : "var(--gk-border-subtle)",
+              border: "none",
               textDecoration: "none",
             }}
           >
@@ -177,10 +173,10 @@ function NavbarContent({ activePage, onSelectPage }) {
     if (openPanel === "menu") {
       return (
         <div key="panel-menu" id="navbar-explore-panel">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 md:py-6">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4">
             {renderLinkGrid(
               exploreLinks,
-              "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3"
+              "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 items-start gap-x-2 gap-y-1"
             )}
           </div>
         </div>
@@ -190,10 +186,10 @@ function NavbarContent({ activePage, onSelectPage }) {
     if (openPanel === "services") {
       return (
         <div key="panel-services" id="navbar-services-panel">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 md:py-6">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4">
             {renderLinkGrid(
               allServiceLinks,
-              "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3"
+              "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-start gap-x-2 gap-y-1"
             )}
           </div>
         </div>
@@ -312,20 +308,14 @@ function NavbarContent({ activePage, onSelectPage }) {
                     ▾
                   </span>
                 </button>
-              </div>
 
-              {/* TABLET & DESKTOP CENTER ZONE */}
-              <nav
-                aria-label={tp("navServices")}
-                className="hidden md:flex xl:absolute xl:left-1/2 xl:-translate-x-1/2 items-center gap-1"
-              >
                 <button
                   type="button"
                   onMouseEnter={() => openMenu("services")}
                   onClick={() => openMenu("services")}
                   aria-expanded={openPanel === "services"}
                   aria-controls="navbar-services-panel"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold cursor-pointer no-underline transition-colors whitespace-nowrap hover:no-underline"
+                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold cursor-pointer no-underline transition-colors whitespace-nowrap hover:no-underline"
                   style={{
                     backgroundColor:
                       openPanel === "services" || isDedicatedServiceActive
@@ -348,7 +338,13 @@ function NavbarContent({ activePage, onSelectPage }) {
                     ▾
                   </span>
                 </button>
+              </div>
 
+              {/* TABLET & DESKTOP NAVIGATION */}
+              <nav
+                aria-label={tp("primaryNavigationLabel")}
+                className="hidden md:flex xl:absolute xl:left-1/2 xl:-translate-x-1/2 items-center gap-1"
+              >
                 <button
                   type="button"
                   onMouseEnter={closeMenuImmediately}

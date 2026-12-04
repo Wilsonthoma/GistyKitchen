@@ -7,7 +7,6 @@ import { resolveItemImage } from "../admin/catalog/catalogConfig";
 
 const COPY = {
   en: {
-    eyebrow: "OUR MENUS",
     title: "Signature Menus",
     description:
       "Explore our menu selections, or ask us to tailor a menu for your event.",
@@ -20,7 +19,6 @@ const COPY = {
     bookMenu: "Ask About This Menu",
   },
   sw: {
-    eyebrow: "MENYU ZETU",
     title: "Menyu Maalum",
     description:
       "Tazama chaguo zetu za menyu au tuombe tukuandalie menyu ya tukio lako.",
@@ -56,7 +54,6 @@ export default function MenusPage({ onBookInquiry }) {
   return (
     <section className="space-y-8 py-8">
       <header className="space-y-3">
-        <p className="text-xs font-extrabold tracking-widest uppercase opacity-75">{t.eyebrow}</p>
         <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t.title}</h1>
         <p className="max-w-2xl text-sm opacity-85 md:text-base">{t.description}</p>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

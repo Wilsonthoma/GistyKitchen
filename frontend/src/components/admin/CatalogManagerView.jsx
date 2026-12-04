@@ -285,10 +285,7 @@ export default function CatalogManagerView() {
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-xs font-extrabold uppercase tracking-wider opacity-60">
-              Catalog
-            </p>
-            <h2 className="mt-1 text-xl font-extrabold">{currentTab.label}</h2>
+            <h2 className="mt-0 text-xl font-extrabold">{currentTab.label}</h2>
             <p className="mt-1 text-sm opacity-70">
               Manage the {currentTab.label.toLowerCase()} shown on public pages.
             </p>
@@ -496,13 +493,15 @@ export default function CatalogManagerView() {
               />
             </label>
 
-            <button
-              type="submit"
-              disabled={pricingSaving}
-              className="gk-btn gk-btn-red w-full rounded-xl py-3 text-xs font-extrabold disabled:opacity-60"
-            >
-              {pricingSaving ? "Saving..." : "Save Pricing"}
-            </button>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={pricingSaving}
+                className="gk-btn gk-btn-red rounded-xl text-xs font-extrabold disabled:opacity-60"
+              >
+                {pricingSaving ? "Saving..." : "Save Pricing"}
+              </button>
+            </div>
           </form>
         </div>
       )}

@@ -16,9 +16,6 @@ export default function PricingPage({
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 space-y-8">
       <header className="space-y-2 max-w-2xl">
-        <span className="gk-badge-red">
-          {isSw ? "Vifurushi na Bei" : "Packages & Pricing"}
-        </span>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
           {isSw ? "Vifurushi vya Hafla" : "Event Packages & Rates"}
         </h1>

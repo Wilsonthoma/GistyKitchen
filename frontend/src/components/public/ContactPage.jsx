@@ -1,6 +1,18 @@
 import { useState } from "react";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { cateringApi } from "../../api/client";
+import { useCatalog } from "../../hooks/useCatalog";
+
+const OTHER_INTEREST = "__other__";
+
+function isValidKenyanPhone(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  return (
+    /^254[17]\d{8}$/.test(digits) ||
+    /^0[17]\d{8}$/.test(digits) ||
+    /^[17]\d{8}$/.test(digits)
+  );
+}
 
 function createInitialForm(preselectedPackage, customMenuConsultation) {
   return {
@@ -11,6 +23,7 @@ function createInitialForm(preselectedPackage, customMenuConsultation) {
     guest_count: "",
     budget_kes: "",
     package_name: preselectedPackage,
+    other_interest: "",
     is_custom_menu: Boolean(customMenuConsultation),
     custom_menu_notes: "",
     message: "",
@@ -22,6 +35,13 @@ export default function ContactPage({
   customMenuConsultation = false,
 }) {
   const { tp } = usePublicLanguage();
+  const {
+    services,
+    packages,
+    menus,
+    loading: catalogLoading,
+    error: catalogError,
+  } = useCatalog();
   const [formData, setFormData] = useState(() =>
     createInitialForm(preselectedPackage, customMenuConsultation)
   );
@@ -34,6 +54,28 @@ export default function ContactPage({
     border: "1px solid var(--gk-input-border)",
     color: "var(--gk-text-body)",
   };
+  const requiredMarker = (
+    <>
+      <span aria-hidden="true">*</span>
+      <span className="sr-only">{tp("requiredFieldLabel")}</span>
+    </>
+  );
+  const optionalMarker = (
+    <span className="ml-1 text-xs font-normal opacity-70">
+      ({tp("optionalLabel")})
+    </span>
+  );
+  const serviceOptions = services
+    .map((service) => service.title)
+    .filter(Boolean);
+  const packageOptions = packages.map((item) => item.name).filter(Boolean);
+  const menuOptions = menus.map((item) => item.name).filter(Boolean);
+  const knownOptions = [...serviceOptions, ...packageOptions, ...menuOptions];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+    2,
+    "0"
+  )}-${String(now.getDate()).padStart(2, "0")}`;
 
   const handleChange = (field) => (event) => {
     const value =
@@ -45,13 +87,35 @@ export default function ContactPage({
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setSubmitting(true);
     setErrorMsg("");
 
+    const name = formData.name.trim();
+    if (name.length < 2) {
+      setErrorMsg(tp("contactInvalidName"));
+      return;
+    }
+    if (!isValidKenyanPhone(formData.phone)) {
+      setErrorMsg(tp("contactInvalidPhone"));
+      return;
+    }
+    if (
+      formData.package_name === OTHER_INTEREST &&
+      !formData.other_interest.trim()
+    ) {
+      setErrorMsg(tp("contactOtherInterestRequired"));
+      return;
+    }
+
+    setSubmitting(true);
+    const selectedInterest =
+      formData.package_name === OTHER_INTEREST
+        ? formData.other_interest.trim()
+        : formData.package_name.trim();
     const message = [
       formData.budget_kes &&
         `${tp("budgetKesLabel")}: ${tp("common.currency", "KES")} ${formData.budget_kes}`,
-      formData.custom_menu_notes &&
+      formData.is_custom_menu &&
+        formData.custom_menu_notes &&
         `${tp("customMenuNotesLabel")}: ${formData.custom_menu_notes}`,
       formData.message,
     ]
@@ -60,14 +124,15 @@ export default function ContactPage({
 
     try {
       await cateringApi.submitInquiry({
-        full_name: formData.name,
-        phone: formData.phone,
-        email: formData.email,
+        full_name: name,
+        phone: formData.phone.trim(),
+        email: formData.email.trim() || undefined,
         event_date: formData.event_date || undefined,
         estimated_guests: formData.guest_count
           ? Number(formData.guest_count)
           : null,
-        package_interest: formData.package_name,
+        package_interest:
+          selectedInterest || tp("contactInterestNotSpecified"),
         custom_menu_requested: formData.is_custom_menu,
         message,
       });
@@ -92,15 +157,6 @@ export default function ContactPage({
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10">
         <header className="space-y-5 lg:sticky lg:top-24">
           <div className="space-y-3">
-            <span
-              className="inline-flex rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider"
-              style={{
-                backgroundColor: "var(--gk-red-soft)",
-                color: "var(--gk-red)",
-              }}
-            >
-              {tp("navContact", "Contact")}
-            </span>
             <h1
               className="text-2xl font-extrabold md:text-3xl"
               style={{ color: "var(--gk-text-heading)" }}
@@ -172,20 +228,6 @@ export default function ContactPage({
                   >
                     +254 700 000 000
                   </a>
-                </li>
-                <li className="flex flex-col gap-0.5">
-                  <span
-                    className="text-xs font-semibold uppercase tracking-wide"
-                    style={{ color: "var(--gk-text-muted)" }}
-                  >
-                    {tp("contactRegionLabel")}
-                  </span>
-                  <span
-                    className="text-sm font-semibold"
-                    style={{ color: "var(--gk-text-heading)" }}
-                  >
-                    {tp("common.region")}
-                  </span>
                 </li>
               </ul>
             </address>
@@ -265,12 +307,14 @@ export default function ContactPage({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="block space-y-1.5 text-sm font-semibold">
                   <span style={{ color: "var(--gk-text-heading)" }}>
-                    {tp("fullNameLabel")} <span aria-hidden="true">*</span>
+                    {tp("fullNameLabel")} {requiredMarker}
                   </span>
                   <input
                     type="text"
                     name="name"
                     autoComplete="name"
+                    minLength={2}
+                    maxLength={200}
                     required
                     value={formData.name}
                     onChange={handleChange("name")}
@@ -281,12 +325,15 @@ export default function ContactPage({
 
                 <label className="block space-y-1.5 text-sm font-semibold">
                   <span style={{ color: "var(--gk-text-heading)" }}>
-                    {tp("phoneNumberLabel")} <span aria-hidden="true">*</span>
+                    {tp("phoneNumberLabel")} {requiredMarker}
                   </span>
                   <input
                     type="tel"
                     name="phone"
                     autoComplete="tel"
+                    inputMode="tel"
+                    maxLength={20}
+                    placeholder="0712 345 678"
                     required
                     value={formData.phone}
                     onChange={handleChange("phone")}
@@ -297,12 +344,13 @@ export default function ContactPage({
 
                 <label className="block space-y-1.5 text-sm font-semibold sm:col-span-2">
                   <span style={{ color: "var(--gk-text-heading)" }}>
-                    {tp("emailAddressLabel")}
+                    {tp("emailAddressLabel")} {optionalMarker}
                   </span>
                   <input
                     type="email"
                     name="email"
                     autoComplete="email"
+                    maxLength={254}
                     value={formData.email}
                     onChange={handleChange("email")}
                     className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
@@ -324,11 +372,12 @@ export default function ContactPage({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="block space-y-1.5 text-sm font-semibold">
                   <span style={{ color: "var(--gk-text-heading)" }}>
-                    {tp("eventDateLabel")}
+                    {tp("eventDateLabel")} {optionalMarker}
                   </span>
                   <input
                     type="date"
                     name="event_date"
+                    min={today}
                     value={formData.event_date}
                     onChange={handleChange("event_date")}
                     className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
@@ -338,12 +387,13 @@ export default function ContactPage({
 
                 <label className="block space-y-1.5 text-sm font-semibold">
                   <span style={{ color: "var(--gk-text-heading)" }}>
-                    {tp("guestCountLabel")}
+                    {tp("guestCountLabel")} {optionalMarker}
                   </span>
                   <input
                     type="number"
                     name="guest_count"
                     min="1"
+                    step="1"
                     inputMode="numeric"
                     value={formData.guest_count}
                     onChange={handleChange("guest_count")}
@@ -354,13 +404,13 @@ export default function ContactPage({
 
                 <label className="block space-y-1.5 text-sm font-semibold">
                   <span style={{ color: "var(--gk-text-heading)" }}>
-                    {tp("budgetKesLabel")}
+                    {tp("budgetKesLabel")} {optionalMarker}
                   </span>
                   <input
                     type="number"
                     name="budget_kes"
                     min="0"
-                    step="500"
+                    step="1"
                     inputMode="decimal"
                     value={formData.budget_kes}
                     onChange={handleChange("budget_kes")}
@@ -371,43 +421,111 @@ export default function ContactPage({
 
                 <label className="block space-y-1.5 text-sm font-semibold">
                   <span style={{ color: "var(--gk-text-heading)" }}>
-                    {tp("serviceOrMenuLabel")}
+                    {tp("serviceOrMenuLabel")} {optionalMarker}
                   </span>
-                  <input
-                    type="text"
+                  <select
                     name="package_name"
                     value={formData.package_name}
                     onChange={handleChange("package_name")}
                     className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
                     style={controlStyle}
-                  />
+                  >
+                    <option value="">
+                      {catalogLoading
+                        ? tp("contactChoicesLoading")
+                        : tp("contactSelectPlaceholder")}
+                    </option>
+                    {formData.package_name &&
+                      formData.package_name !== OTHER_INTEREST &&
+                      !knownOptions.includes(formData.package_name) && (
+                        <option value={formData.package_name}>
+                          {formData.package_name}
+                        </option>
+                      )}
+                    {serviceOptions.length > 0 && (
+                      <optgroup label={tp("contactServicesGroup")}>
+                        {serviceOptions.map((option, index) => (
+                          <option key={`service-${index}-${option}`} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {packageOptions.length > 0 && (
+                      <optgroup label={tp("contactPackagesGroup")}>
+                        {packageOptions.map((option, index) => (
+                          <option key={`package-${index}-${option}`} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    {menuOptions.length > 0 && (
+                      <optgroup label={tp("contactMenusGroup")}>
+                        {menuOptions.map((option, index) => (
+                          <option key={`menu-${index}-${option}`} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <option value={OTHER_INTEREST}>
+                      {tp("contactOtherOption")}
+                    </option>
+                  </select>
                 </label>
               </div>
             </fieldset>
 
-            {!customMenuConsultation && (
-              <label
-                className="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm font-semibold transition-colors duration-200"
-                style={{
-                  backgroundColor: "var(--gk-input-bg)",
-                  borderColor: "var(--gk-input-border)",
-                  color: "var(--gk-text-heading)",
-                }}
+            {catalogError && (
+              <p
+                role="status"
+                className="text-xs"
+                style={{ color: "var(--gk-text-muted)" }}
               >
+                {tp("contactOptionsUnavailable")}
+              </p>
+            )}
+
+            {formData.package_name === OTHER_INTEREST && (
+              <label className="block space-y-1.5 text-sm font-semibold">
+                <span style={{ color: "var(--gk-text-heading)" }}>
+                  {tp("contactOtherInterestLabel")} {requiredMarker}
+                </span>
                 <input
-                  type="checkbox"
-                  checked={formData.is_custom_menu}
-                  onChange={handleChange("is_custom_menu")}
-                  className="mt-0.5 accent-[var(--gk-red)]"
+                  type="text"
+                  name="other_interest"
+                  maxLength={150}
+                  required
+                  value={formData.other_interest}
+                  onChange={handleChange("other_interest")}
+                  className="w-full rounded-xl px-3.5 py-3 text-sm transition-colors duration-200"
+                  style={controlStyle}
                 />
-                <span>{tp("customMenuConsultationCheckbox")}</span>
               </label>
             )}
+
+            <label
+              className="flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-sm font-semibold transition-colors duration-200"
+              style={{
+                backgroundColor: "var(--gk-input-bg)",
+                borderColor: "var(--gk-input-border)",
+                color: "var(--gk-text-heading)",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={formData.is_custom_menu}
+                onChange={handleChange("is_custom_menu")}
+                className="mt-0.5 accent-[var(--gk-red)]"
+              />
+              <span>{tp("customMenuConsultationCheckbox")}</span>
+            </label>
 
             {formData.is_custom_menu && (
               <label className="block space-y-1.5 text-sm font-semibold">
                 <span style={{ color: "var(--gk-text-heading)" }}>
-                  {tp("customMenuNotesLabel")}
+                  {tp("customMenuNotesLabel")} {optionalMarker}
                 </span>
                 <textarea
                   name="custom_menu_notes"
@@ -422,7 +540,7 @@ export default function ContactPage({
 
             <label className="block space-y-1.5 text-sm font-semibold">
               <span style={{ color: "var(--gk-text-heading)" }}>
-                {tp("additionalNotesLabel")}
+                {tp("additionalNotesLabel")} {optionalMarker}
               </span>
               <textarea
                 name="message"
