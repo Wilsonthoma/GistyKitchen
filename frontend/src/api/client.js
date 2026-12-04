@@ -1,11 +1,13 @@
 ﻿const DEFAULT_API_BASE =
-  typeof window !== "undefined" && window.location.hostname === "localhost"
-    ? "http://localhost:8000/api"
-    : "http://127.0.0.1:8000/api";
+  typeof window !== "undefined" &&
+  ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? `http://${window.location.hostname}:8000/api`
+    : "";
 
 const API_BASE =
   import.meta.env.VITE_API_BASE ||
   import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
   DEFAULT_API_BASE;
 
 function getCookie(name) {
@@ -113,6 +115,7 @@ export const cateringApi = {
   },
   listPackages: () => apiRequest("/packages/"),
   listServices: () => apiRequest("/services/"),
+  listBlogPosts: () => apiRequest("/blog-posts/"),
   listGallery: (params = {}) => {
     const query = new URLSearchParams();
     if (params.service_slug) query.set("service_slug", params.service_slug);

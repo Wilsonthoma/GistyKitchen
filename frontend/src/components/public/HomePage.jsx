@@ -1,6 +1,5 @@
 import HeroSection from "./home/HeroSection";
 import FeaturedPackagesSection from "./home/FeaturedPackagesSection";
-import EventHighlightsSection from "./home/EventHighlightsSection";
 import HowItWorksSection from "./home/HowItWorksSection";
 import TestimonialsFaqTeaserSection from "./home/TestimonialsFaqTeaserSection";
 import PartnersSection from "./home/PartnersSection";
@@ -14,10 +13,9 @@ export default function HomePage({ onNavigate }) {
     >
       <HeroSection onNavigate={onNavigate} />
       <FeaturedPackagesSection onNavigate={onNavigate} />
-      <EventHighlightsSection />
       <HowItWorksSection />
+      <PartnersSection onNavigate={onNavigate} />
       <TestimonialsFaqTeaserSection onNavigate={onNavigate} />
-      <PartnersSection />
       <CtaBannerSection onNavigate={onNavigate} />
     </main>
   );

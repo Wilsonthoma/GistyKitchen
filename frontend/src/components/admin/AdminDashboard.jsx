@@ -402,7 +402,11 @@ function DashboardOverview({
                   Number(ev.balance_due ?? quoted - paid)
                 );
                 const serviceKey = ev.service_slug || ev.event_type || "";
-                const serviceLabel = SERVICE_LABELS[serviceKey] || serviceKey;
+                const serviceLabel =
+                  SERVICE_LABELS[serviceKey] ||
+                  String(serviceKey || "")
+                    .replace(/[-_]/g, " ")
+                    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
                 return (
                   <div

@@ -3,6 +3,7 @@
   { key: "menus", label: "Menu Items", endpoint: "/api/menu-items/" },
   { key: "services", label: "Services", endpoint: "/api/services/" },
   { key: "gallery", label: "Gallery", endpoint: "/api/gallery-items/" },
+  { key: "blog", label: "Blog Posts", endpoint: "/api/blog-posts/" },
 ];
 
 export const MEDIA_TABS = new Set([
@@ -10,6 +11,7 @@ export const MEDIA_TABS = new Set([
   "menus",
   "services",
   "gallery",
+  "blog",
 ]);
 
 export const SERVICE_SLUG_OPTIONS = [
@@ -100,7 +102,6 @@ export const INPUT_STYLE = {
 };
 
 const DEFAULT_SLUG = SERVICE_SLUG_OPTIONS[0].value;
-const DEFAULT_SERVICE_TYPE = SERVICE_TYPE_OPTIONS[0].value;
 
 export function extractListPayload(data) {
   if (Array.isArray(data)) return data;
@@ -114,9 +115,13 @@ export function resolveItemImage(item) {
   if (!item || typeof item !== "object") return "";
   return (
     item.resolved_image_url ||
-    item.image ||
+    item.image_url ||
+    (typeof item.image === "string" ? item.image : item.image?.url) ||
     item.image_file ||
+    item.thumbnail_url ||
+    item.thumbnail ||
     item.photo ||
+    item.cover_image ||
     ""
   );
 }
@@ -150,10 +155,16 @@ export const EMPTY_FORMS = {
   },
   services: {
     title: "",
-    service_type: DEFAULT_SERVICE_TYPE,
+    slug: DEFAULT_SLUG,
     summary: "",
+    overview: "",
     who_for: WHO_FOR_OPTIONS[0],
+    where: "",
+    included: "",
     pricing_summary: PRICING_SUMMARY_OPTIONS[0],
+    next_step: "",
+    cta_primary: "",
+    cta_secondary: "",
     imageFile: null,
     existingImage: "",
     is_active: true,
@@ -171,6 +182,15 @@ export const EMPTY_FORMS = {
     is_active: true,
     sort_order: 0,
   },
+  blog: {
+    title: "",
+    summary: "",
+    content: "",
+    imageFile: null,
+    existingImage: "",
+    is_active: true,
+    sort_order: 0,
+  },
 };
 
 export function itemToForm(tabKey, item) {
@@ -181,6 +201,7 @@ export function itemToForm(tabKey, item) {
     ...base,
     imageFile: null,
     existingImage: resolveItemImage(item),
+    removeImage: false,
     is_active: item.is_active !== false,
     sort_order: item.sort_order ?? 0,
   };
@@ -216,10 +237,25 @@ export function itemToForm(tabKey, item) {
     return {
       ...shared,
       title: item.title || "",
-      service_type: item.service_type || DEFAULT_SERVICE_TYPE,
+      slug: item.slug || DEFAULT_SLUG,
       summary: item.summary || "",
+      overview: item.overview || "",
       who_for: item.who_for || WHO_FOR_OPTIONS[0],
+      where: item.where || "",
+      included: item.included || "",
       pricing_summary: item.pricing_summary || PRICING_SUMMARY_OPTIONS[0],
+      next_step: item.next_step || "",
+      cta_primary: item.cta_primary || "",
+      cta_secondary: item.cta_secondary || "",
+    };
+  }
+
+  if (tabKey === "blog") {
+    return {
+      ...shared,
+      title: item.title || "",
+      summary: item.summary || "",
+      content: item.content || "",
     };
   }
 
@@ -236,14 +272,21 @@ export function itemToForm(tabKey, item) {
 
 function serializeFields(tabKey, form) {
   if (tabKey === "packages") {
+    const features = String(form.featuresText || "")
+      .split("\n")
+      .map((feature) => feature.trim())
+      .filter(Boolean);
     return {
       name: form.name,
       subtitle: form.subtitle || "",
       service_slug: form.service_slug || DEFAULT_SLUG,
       price_kes: form.price_kes ?? "",
       per_guest: Boolean(form.per_guest),
-      min_guests: form.min_guests ?? "",
-      features: form.featuresText || "",
+      min_guests:
+        form.min_guests === "" || form.min_guests == null
+          ? null
+          : Number(form.min_guests),
+      features,
       is_featured: Boolean(form.is_featured),
       is_active: form.is_active !== false,
       sort_order: form.sort_order ?? 0,
@@ -266,10 +309,26 @@ function serializeFields(tabKey, form) {
   if (tabKey === "services") {
     return {
       title: form.title,
-      service_type: form.service_type || DEFAULT_SERVICE_TYPE,
+      slug: form.slug || DEFAULT_SLUG,
       summary: form.summary || "",
+      overview: form.overview || "",
       who_for: form.who_for || WHO_FOR_OPTIONS[0],
+      where: form.where || "",
+      included: form.included || "",
       pricing_summary: form.pricing_summary || PRICING_SUMMARY_OPTIONS[0],
+      next_step: form.next_step || "",
+      cta_primary: form.cta_primary || "",
+      cta_secondary: form.cta_secondary || "",
+      is_active: form.is_active !== false,
+      sort_order: form.sort_order ?? 0,
+    };
+  }
+
+  if (tabKey === "blog") {
+    return {
+      title: form.title,
+      summary: form.summary,
+      content: form.content,
       is_active: form.is_active !== false,
       sort_order: form.sort_order ?? 0,
     };
@@ -290,14 +349,21 @@ function serializeFields(tabKey, form) {
 export function buildCatalogPayload(tabKey, form) {
   const payload = serializeFields(tabKey, form);
 
-  if (form.imageFile instanceof File) {
+  if (typeof File !== "undefined" && form.imageFile instanceof File) {
     const fd = new FormData();
     Object.entries(payload).forEach(([key, value]) => {
       if (value === null || value === undefined) return;
-      fd.append(key, String(value));
+      fd.append(
+        key,
+        typeof value === "object" ? JSON.stringify(value) : String(value)
+      );
     });
     fd.append("image", form.imageFile, form.imageFile.name);
     return fd;
+  }
+
+  if (form.removeImage) {
+    return { ...payload, image: null };
   }
 
   return payload;

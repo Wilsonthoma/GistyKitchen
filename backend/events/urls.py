@@ -1,6 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from .views import (
+    BlogPostViewSet,
     CateringPackageViewSet,
     CustomerViewSet,
     EventCategoryViewSet,
@@ -24,6 +25,7 @@ router.register(r"services", ServiceOfferingViewSet, basename="service-offering"
 router.register(r"menu-items", MenuItemViewSet, basename="menu-item")
 router.register(r"packages", CateringPackageViewSet, basename="catering-package")
 router.register(r"gallery-items", GalleryItemViewSet, basename="gallery-item")
+router.register(r"blog-posts", BlogPostViewSet, basename="blog-post")
 
 urlpatterns = [
     path("", include(router.urls)),

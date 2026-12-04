@@ -1,13 +1,10 @@
 import { usePublicLanguage } from "../../../context/PublicLanguageContext";
-import EventCard from "../../shared/EventCard";
-import image7 from "../../../assets/image7.jpg";
-import image8 from "../../../assets/image8.jpg";
 
-const PARTNER_IMAGES = [image7, image8];
-
-export default function PartnersSection() {
+export default function PartnersSection({ onNavigate }) {
   const { tp } = usePublicLanguage();
-  const partners = Array.isArray(tp("homePartners")) ? tp("homePartners") : [];
+  const partnerTypes = Array.isArray(tp("homePartnerTypes"))
+    ? tp("homePartnerTypes")
+    : [];
 
   return (
     <section
@@ -15,26 +12,38 @@ export default function PartnersSection() {
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="min-w-0 max-w-full text-center">
+        <div className="mx-auto flex min-w-0 max-w-3xl flex-col items-center gap-3 text-center">
           <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
             {tp("homePartnersHeading")}
           </h1>
-          <p className="mt-2 text-sm break-words">
+          <p className="text-sm leading-relaxed break-words">
             {tp("homePartnersSubtitle")}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-4">
-          {partners.map((partner, idx) => (
-            <EventCard
-              key={partner.name}
-              id={`partner-${idx + 1}`}
-              variant="partner"
-              title={partner.name}
-              caption={partner.note || partner.role || ""}
-              imageUrl={PARTNER_IMAGES[idx % PARTNER_IMAGES.length]}
-            />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {partnerTypes.map((partner) => (
+            <article
+              key={partner.title}
+              className="gk-card flex min-w-0 flex-col gap-2 p-5 sm:p-6"
+            >
+              <h2 className="text-base font-bold break-words sm:text-lg">
+                {partner.title}
+              </h2>
+              <p className="text-sm leading-relaxed opacity-80 break-words">
+                {partner.description}
+              </p>
+            </article>
           ))}
+        </div>
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={() => onNavigate?.("contact")}
+            className="gk-btn gk-btn-red w-full sm:w-auto"
+          >
+            {tp("homePartnersCta")}
+          </button>
         </div>
       </div>
     </section>

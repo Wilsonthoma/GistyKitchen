@@ -15,7 +15,20 @@ const SERVICE_SLUG_LABELS = {
 function formatCategoryLabel(raw) {
   const key = String(raw || "").trim();
   if (!key) return "Uncategorized";
-  return SERVICE_SLUG_LABELS[key] || key;
+  if (/^\d{4}-\d{2}$/.test(key)) {
+    const [year, month] = key.split("-").map(Number);
+    const date = new Date(year, month - 1, 1);
+    if (!Number.isNaN(date.getTime())) {
+      return date.toLocaleDateString("en-GB", {
+        month: "short",
+        year: "2-digit",
+      });
+    }
+  }
+  return (
+    SERVICE_SLUG_LABELS[key] ||
+    key.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+  );
 }
 
 function toFiniteNumber(value, fallback = 0) {
@@ -177,7 +190,15 @@ function RevenueAreaChart({ data }) {
         </div>
       )}
 
-      <div className="w-full overflow-x-auto">
+      {data.length === 0 ? (
+        <div
+          className="rounded-xl border border-dashed p-6 text-center text-xs opacity-75"
+          style={{ borderColor: "var(--gk-border)" }}
+        >
+          No revenue activity available yet.
+        </div>
+      ) : (
+        <div className="w-full overflow-x-auto">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="w-full h-auto min-w-[440px]"
@@ -277,7 +298,8 @@ function RevenueAreaChart({ data }) {
             );
           })}
         </svg>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -352,19 +374,40 @@ function EventMixBarChart({ data }) {
 }
 
 export default function AnalyticsView({ analytics }) {
-  const payload = analytics && typeof analytics === "object" ? analytics : {};
+  const payload = useMemo(
+    () => (analytics && typeof analytics === "object" ? analytics : {}),
+    [analytics]
+  );
+  const kpis =
+    payload.kpis && typeof payload.kpis === "object" ? payload.kpis : payload;
 
   const trendData = useMemo(
-    () =>
-      normalizeSeries(
+    () => {
+      const rawTrend =
+        payload.monthly_series ||
         payload.revenue_trend ||
-          payload.monthly_revenue ||
-          payload.trend ||
-          [],
+        payload.monthly_revenue ||
+        payload.trend ||
+        [];
+      return normalizeSeries(
+        rawTrend.map((entry) => ({
+          ...entry,
+          quoted:
+            entry?.quoted ??
+            entry?.quoted_amount ??
+            entry?.value ??
+            entry?.amount ??
+            0,
+          collected:
+            entry?.collected ??
+            entry?.collected_amount ??
+            0,
+        })),
         "month",
         "quoted",
         "collected"
-      ),
+      );
+    },
     [payload]
   );
 
@@ -383,17 +426,17 @@ export default function AnalyticsView({ analytics }) {
   );
 
   const totalQuoted = toFiniteNumber(
-    payload.total_quoted ?? payload.total_quote ?? payload.gross_value,
+    kpis.total_quoted ?? kpis.total_quote ?? kpis.gross_value,
     0
   );
   const totalCollected = toFiniteNumber(
-    payload.total_collected ?? payload.amount_paid ?? payload.collected,
+    kpis.total_collected ?? kpis.amount_paid ?? kpis.collected,
     0
   );
   const totalOutstanding = Math.max(
     0,
     toFiniteNumber(
-      payload.total_outstanding ?? payload.balance_due,
+      kpis.total_outstanding ?? kpis.total_pending ?? kpis.balance_due,
       totalQuoted - totalCollected
     )
   );

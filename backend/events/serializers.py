@@ -5,6 +5,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from .models import (
     CateringPackage,
+    BlogPost,
     Customer,
     Event,
     EventCategory,
@@ -25,13 +26,31 @@ class EventCategorySerializer(serializers.ModelSerializer):
 
 
 class ServiceOfferingSerializer(serializers.ModelSerializer):
+    slug = serializers.SlugField(required=True, allow_blank=False)
+    resolved_image_url = serializers.SerializerMethodField()
+
     class Meta:
         model = ServiceOffering
         fields = [
-            "id", "title", "slug", "summary", "icon_key", "overview", "who_for",
-            "where", "included", "pricing_summary", "next_step", "cta_primary",
-            "cta_secondary", "is_active", "sort_order",
+            "id", "title", "slug", "summary", "image", "resolved_image_url",
+            "icon_key", "overview", "who_for", "where", "included",
+            "pricing_summary", "next_step", "cta_primary", "cta_secondary",
+            "is_active", "sort_order",
         ]
+
+    def get_resolved_image_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.image and hasattr(obj.image, "url"):
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        return ""
+
+    def validate_slug(self, value):
+        matching_services = ServiceOffering.objects.filter(slug=value)
+        if self.instance:
+            matching_services = matching_services.exclude(pk=self.instance.pk)
+        if matching_services.exists():
+            raise serializers.ValidationError("A service with this slug already exists.")
+        return value
 
 
 class MenuItemSerializer(serializers.ModelSerializer):
@@ -64,6 +83,8 @@ class MenuItemSerializer(serializers.ModelSerializer):
 
 
 class CateringPackageSerializer(serializers.ModelSerializer):
+    resolved_image_url = serializers.SerializerMethodField()
+
     class Meta:
         model = CateringPackage
         fields = [
@@ -71,6 +92,8 @@ class CateringPackageSerializer(serializers.ModelSerializer):
             "name",
             "subtitle",
             "service_slug",
+            "image",
+            "resolved_image_url",
             "price_kes",
             "per_guest",
             "min_guests",
@@ -79,6 +102,12 @@ class CateringPackageSerializer(serializers.ModelSerializer):
             "is_active",
             "sort_order",
         ]
+
+    def get_resolved_image_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.image and hasattr(obj.image, "url"):
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        return ""
 
 
 class GalleryItemSerializer(serializers.ModelSerializer):
@@ -117,6 +146,33 @@ class GalleryItemSerializer(serializers.ModelSerializer):
 
     def get_resolved_video_url(self, obj) -> str:
         return self._build_media_url(obj.video)
+
+
+class BlogPostSerializer(serializers.ModelSerializer):
+    resolved_image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = BlogPost
+        fields = [
+            "id",
+            "title",
+            "slug",
+            "summary",
+            "content",
+            "image",
+            "resolved_image_url",
+            "is_active",
+            "sort_order",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["slug", "created_at", "updated_at"]
+
+    def get_resolved_image_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.image and hasattr(obj.image, "url"):
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        return ""
 
 
 class CustomerSerializer(serializers.ModelSerializer):

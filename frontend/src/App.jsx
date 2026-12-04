@@ -66,7 +66,10 @@ const PUBLIC_PAGES = new Set([
   "contact",
 ]);
 
-function normalizePathRoute(pathname = window.location.pathname) {
+function normalizePathRoute(
+  pathname = window.location.pathname,
+  search = window.location.search
+) {
   const cleaned = String(pathname || "/")
     .replace(/^\/+|\/+$/g, "")
     .toLowerCase();
@@ -80,7 +83,11 @@ function normalizePathRoute(pathname = window.location.pathname) {
   }
 
   if (PUBLIC_PAGES.has(cleaned)) {
-    return { mode: "public", page: cleaned };
+    const serviceSlug =
+      cleaned === "service-detail" || cleaned === "menus"
+        ? new URLSearchParams(search || "").get("service") || ""
+        : "";
+    return { mode: "public", page: cleaned, serviceSlug };
   }
 
   return { mode: "public", page: "home" };
@@ -94,14 +101,21 @@ function buildRoutePath(nextMode, nextPage = "home") {
   return cleanPage === "home" ? "/" : "/" + cleanPage;
 }
 
-function writePathRoute(nextMode, nextPage = "home", { replace = false } = {}) {
+function writePathRoute(
+  nextMode,
+  nextPage = "home",
+  { replace = false, serviceSlug = "" } = {}
+) {
   if (typeof window === "undefined" || !window.history) return;
-  const targetPath = buildRoutePath(nextMode, nextPage);
-  const currentPath =
-    (window.location.pathname || "/").replace(/\/+$/, "") || "/";
-  const normalizedTarget = targetPath.replace(/\/+$/, "") || "/";
+  const routePath = buildRoutePath(nextMode, nextPage);
+  const query =
+    (nextPage === "service-detail" || nextPage === "menus") && serviceSlug
+      ? `?service=${encodeURIComponent(serviceSlug)}`
+      : "";
+  const targetPath = `${routePath}${query}`;
+  const currentPath = `${window.location.pathname}${window.location.search}`;
 
-  if (currentPath !== normalizedTarget) {
+  if (currentPath !== targetPath) {
     if (replace) {
       window.history.replaceState(
         { mode: nextMode, page: nextPage },
@@ -135,7 +149,8 @@ function isAdminAccount(currentUser) {
 function GistyKitchenApp() {
   const [initialRoute] = useState(() =>
     normalizePathRoute(
-      typeof window !== "undefined" ? window.location.pathname : "/"
+      typeof window !== "undefined" ? window.location.pathname : "/",
+      typeof window !== "undefined" ? window.location.search : ""
     )
   );
 
@@ -145,13 +160,13 @@ function GistyKitchenApp() {
   const [mode, setMode] = useState(initialRoute.mode);
   const [publicPage, setPublicPage] = useState(initialRoute.page);
   const [selectedServiceSlug, setSelectedServiceSlug] = useState(
-    SERVICE_SLUGS.has(initialRoute.page)
-      ? initialRoute.page
-      : "weddings-receptions"
+    initialRoute.serviceSlug ||
+      (SERVICE_SLUGS.has(initialRoute.page)
+        ? initialRoute.page
+        : "weddings-receptions")
   );
   const [selectedPackage, setSelectedPackage] = useState("");
   const [consultationMode, setConsultationMode] = useState(false);
-  const [activeMenuSection, setActiveMenuSection] = useState("");
   const [summary, setSummary] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [events, setEvents] = useState([]);
@@ -211,7 +226,9 @@ function GistyKitchenApp() {
   }, []);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.location.hash) {
+    if (typeof window === "undefined" || !window.location.hash) return;
+
+    queueMicrotask(() => {
       const hashStripped = window.location.hash
         .replace(/^#\/?/, "")
         .split("?")[0]
@@ -228,7 +245,7 @@ function GistyKitchenApp() {
         }
         writePathRoute("public", hashStripped, { replace: true });
       }
-    }
+    });
   }, []);
 
   useEffect(() => {
@@ -268,7 +285,10 @@ function GistyKitchenApp() {
 
   useEffect(() => {
     const syncFromPath = () => {
-      const route = normalizePathRoute(window.location.pathname);
+      const route = normalizePathRoute(
+        window.location.pathname,
+        window.location.search
+      );
       if (route.mode === "portal") {
         setMode("portal");
         if (!authenticated) {
@@ -285,6 +305,8 @@ function GistyKitchenApp() {
         setPublicPage(route.page);
         if (SERVICE_SLUGS.has(route.page)) {
           setSelectedServiceSlug(route.page);
+        } else if (route.page === "service-detail") {
+          setSelectedServiceSlug(route.serviceSlug || "weddings-receptions");
         }
       }
     };
@@ -341,9 +363,6 @@ function GistyKitchenApp() {
     if (SERVICE_SLUGS.has(targetPage)) {
       setSelectedServiceSlug(targetPage);
     }
-    if (targetPage !== "menus") {
-      setActiveMenuSection("");
-    }
     if (targetPage !== "contact") {
       setConsultationMode(false);
     }
@@ -351,12 +370,31 @@ function GistyKitchenApp() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
+  const handleOpenServicePage = useCallback(
+    (serviceSlug) => {
+      const slug = String(serviceSlug || "").trim().toLowerCase();
+      if (!slug) return;
+      if (SERVICE_SLUGS.has(slug)) {
+        handleSelectPublicPage(slug);
+        return;
+      }
+
+      setSelectedServiceSlug(slug);
+      setMode("public");
+      setShowLogin(false);
+      setPublicPage("service-detail");
+      setConsultationMode(false);
+      writePathRoute("public", "service-detail", { serviceSlug: slug });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [handleSelectPublicPage]
+  );
+
   const handleOpenMenuSection = useCallback((sectionSlug) => {
-    setActiveMenuSection(sectionSlug || "");
     setMode("public");
     setShowLogin(false);
     setPublicPage("menus");
-    writePathRoute("public", "menus");
+    writePathRoute("public", "menus", { serviceSlug: sectionSlug || "" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
@@ -423,6 +461,7 @@ function GistyKitchenApp() {
     onBookInquiry: handleBookPackage,
     onNavigate: handleSelectPublicPage,
     onOpenMenuSection: handleOpenMenuSection,
+    onOpenServicePage: handleOpenServicePage,
   };
 
   return (
@@ -479,7 +518,6 @@ function GistyKitchenApp() {
           {publicPage === "menus" && (
             <MenusPage
               onBookInquiry={handleBookPackage}
-              activeSection={activeMenuSection}
             />
           )}
           {publicPage === "gallery" && <GalleryPage />}
@@ -489,7 +527,12 @@ function GistyKitchenApp() {
           {publicPage === "faq" && (
             <FaqPage onNavigate={handleSelectPublicPage} />
           )}
-          {publicPage === "blog" && <BlogPage />}
+          {publicPage === "blog" && (
+            <BlogPage
+              onBookInquiry={handleBookPackage}
+              onNavigate={handleSelectPublicPage}
+            />
+          )}
           {publicPage === "testimonials" && (
             <TestimonialsPage onNavigate={handleSelectPublicPage} />
           )}

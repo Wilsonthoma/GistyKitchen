@@ -367,7 +367,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                     textDecoration: "none",
                   }}
                 >
-                  {tp("navPricing")}
+                  {tp("navPackages")}
                 </button>
 
                 <button
@@ -664,7 +664,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                         : "1px solid var(--gk-border-subtle)",
                   }}
                 >
-                  {tp("navPricing")}
+                  {tp("navPackages")}
                 </button>
                 <button
                   type="button"

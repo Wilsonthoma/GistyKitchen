@@ -1,63 +1,39 @@
-﻿import { useEffect, useState } from "react";
-import { fetchCatalogItems } from "../components/admin/catalog/catalogApi";
+import { useMemo, useState } from "react";
 import {
-  extractListPayload,
   resolveItemImage,
   SERVICE_SLUG_OPTIONS,
-} from "../components/admin/catalog/catalogConfig";
-import LoadingSpinner from "../components/shared/LoadingSpinner";
-import { usePublicLanguage } from "../context/PublicLanguageContext";
-
-const SERVICE_LABELS = new Map(
-  SERVICE_SLUG_OPTIONS.map((opt) => [opt.value, opt.label])
-);
+} from "../admin/catalog/catalogConfig";
+import { usePublicLanguage } from "../../context/PublicLanguageContext";
+import { useCatalog } from "../../hooks/useCatalog";
+import EventCard from "../shared/EventCard";
 
 export default function GalleryPage() {
   const { publicLang } = usePublicLanguage();
   const isSw = publicLang === "sw";
+  const { gallery, services, loading, error } = useCatalog();
 
-  const [items, setItems] = useState([]);
   const [selectedService, setSelectedService] = useState("all");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [selectedItem, setSelectedItem] = useState(null);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError("");
-
-    fetchCatalogItems("gallery")
-      .then((data) => {
-        if (!active) return;
-        const activeItems = extractListPayload(data).filter(
-          (item) =>
-            item.is_active !== false &&
-            Boolean(resolveItemImage(item) || item.resolved_video_url)
-        );
-        setItems(activeItems);
-      })
-      .catch(() => {
-        if (!active) return;
-        setError(
-          isSw
-            ? "Imeshindwa kupakia picha za matukio kwa sasa."
-            : "Unable to load gallery items right now."
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isSw]);
+  const serviceOptions = useMemo(() => {
+    const optionsBySlug = new Map(
+      SERVICE_SLUG_OPTIONS.map((option) => [option.value, option])
+    );
+    services.forEach((service) => {
+      if (service.slug) {
+        optionsBySlug.set(service.slug, {
+          value: service.slug,
+          label: service.title || service.slug,
+        });
+      }
+    });
+    return Array.from(optionsBySlug.values());
+  }, [services]);
 
   const visibleItems =
     selectedService === "all"
-      ? items
-      : items.filter((item) => item.service_slug === selectedService);
+      ? gallery
+      : gallery.filter((item) => item.service_slug === selectedService);
 
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 space-y-8">
@@ -77,32 +53,26 @@ export default function GalleryPage() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setSelectedService("all")}
-          className={`gk-btn text-xs py-2 px-3.5 ${
-            selectedService === "all" ? "gk-btn-red" : "gk-btn-black"
-          }`}
-        >
-          {isSw ? "Picha Zote" : "All Photos"}
-        </button>
-        {SERVICE_SLUG_OPTIONS.map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => setSelectedService(opt.value)}
-            className={`gk-btn text-xs py-2 px-3.5 ${
-              selectedService === opt.value ? "gk-btn-red" : "gk-btn-black"
-            }`}
-          >
-            {opt.label}
-          </button>
+      <select
+        value={selectedService}
+        onChange={(event) => setSelectedService(event.target.value)}
+        aria-label={isSw ? "Chuja picha kwa huduma" : "Filter gallery by service"}
+        className="w-full max-w-xs rounded-xl border px-3.5 py-2.5 text-sm outline-none"
+        style={{
+          borderColor: "var(--gk-border)",
+          backgroundColor: "var(--gk-white)",
+        }}
+      >
+        <option value="all">{isSw ? "Picha Zote" : "All Photos"}</option>
+        {serviceOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
         ))}
-      </div>
+      </select>
 
       {loading ? (
-        <LoadingSpinner />
+        <p role="status">{isSw ? "Inapakia..." : "Loading gallery..."}</p>
       ) : error ? (
         <div
           role="alert"
@@ -129,70 +99,27 @@ export default function GalleryPage() {
             const imageUrl = resolveItemImage(photo);
             const hasVideo = Boolean(photo.resolved_video_url);
             const hasImage = Boolean(imageUrl);
-            const serviceLabel =
-              SERVICE_LABELS.get(photo.service_slug) || photo.service_slug;
+            const caption = [
+              photo.caption,
+              photo.location,
+              photo.event_date,
+              hasVideo ? "Video" : "",
+            ]
+              .filter(Boolean)
+              .join(" • ");
 
             return (
-              <article
+              <EventCard
                 key={photo.id}
-                onClick={() => setSelectedItem(photo)}
-                className="gk-card overflow-hidden cursor-pointer group flex flex-col"
-              >
-                <div
-                  className="relative aspect-[4/3] w-full overflow-hidden"
-                  style={{ backgroundColor: "var(--gk-surface)" }}
-                >
-                  {hasVideo ? (
-                    <video
-                      src={photo.resolved_video_url}
-                      poster={hasImage ? imageUrl : undefined}
-                      muted
-                      loop
-                      playsInline
-                      preload="metadata"
-                      onMouseEnter={(e) =>
-                        e.currentTarget.play().catch(() => {})
-                      }
-                      onMouseLeave={(e) => {
-                        e.currentTarget.pause();
-                        e.currentTarget.currentTime = 0;
-                      }}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <img
-                      src={imageUrl}
-                      alt={photo.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  )}
-
-                  {hasVideo && (
-                    <span className="gk-badge-black absolute top-3 right-3">
-                      {isSw ? "Video" : "Video"}
-                    </span>
-                  )}
-                </div>
-
-                <div className="p-4 space-y-1 flex-1">
-                  <h2 className="font-extrabold text-base leading-snug">
-                    {photo.title}
-                  </h2>
-                  {photo.caption && (
-                    <p className="text-xs opacity-75 line-clamp-2">
-                      {photo.caption}
-                    </p>
-                  )}
-                  {(serviceLabel || photo.location || photo.event_date) && (
-                    <p className="text-[11px] font-semibold opacity-70 pt-1">
-                      {[serviceLabel, photo.location, photo.event_date]
-                        .filter(Boolean)
-                        .join(" • ")}
-                    </p>
-                  )}
-                </div>
-              </article>
+                id={photo.id}
+                title={photo.title}
+                caption={caption}
+                imageUrl={hasImage ? imageUrl : ""}
+                videoUrl={photo.resolved_video_url}
+                videoAutoPlay={false}
+                variant="gallery"
+                onSelect={() => setSelectedItem(photo)}
+              />
             );
           })}
         </div>
@@ -237,12 +164,16 @@ export default function GalleryPage() {
                   playsInline
                   className="w-full max-h-[70vh] object-contain mx-auto"
                 />
-              ) : (
+              ) : resolveItemImage(selectedItem) ? (
                 <img
                   src={resolveItemImage(selectedItem)}
                   alt={selectedItem.title}
                   className="w-full max-h-[70vh] object-contain mx-auto"
                 />
+              ) : (
+                <p className="p-8 text-center text-sm text-white">
+                  {isSw ? "Hakuna picha inayopatikana." : "No image available."}
+                </p>
               )}
             </div>
           </div>

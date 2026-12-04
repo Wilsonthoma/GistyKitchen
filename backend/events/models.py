@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.text import slugify
 
 
 class Customer(models.Model):
@@ -29,6 +30,7 @@ class ServiceOffering(models.Model):
     title = models.CharField(max_length=150)
     slug = models.SlugField(max_length=160, blank=True, default="")
     summary = models.TextField()
+    image = models.ImageField(upload_to="catalog/services/", blank=True, null=True)
     icon_key = models.CharField(max_length=60, blank=True, default="")
     overview = models.TextField(blank=True, default="")
     who_for = models.CharField(max_length=200, blank=True, default="")
@@ -89,6 +91,7 @@ class CateringPackage(models.Model):
     name = models.CharField(max_length=150)
     subtitle = models.CharField(max_length=200, blank=True, default="")
     service_slug = models.CharField(max_length=80, blank=True, default="")
+    image = models.ImageField(upload_to="catalog/packages/", blank=True, null=True)
     price_kes = models.DecimalField(max_digits=12, decimal_places=2)
     per_guest = models.BooleanField(default=False)
     min_guests = models.PositiveIntegerField(null=True, blank=True)
@@ -120,6 +123,35 @@ class GalleryItem(models.Model):
 
     class Meta:
         ordering = ["sort_order", "-created_at", "id"]
+
+    def __str__(self):
+        return self.title
+
+
+class BlogPost(models.Model):
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=220, unique=True, blank=True)
+    summary = models.TextField()
+    content = models.TextField()
+    image = models.ImageField(upload_to="blog/images/", blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "-created_at", "id"]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.title)[:200] or "blog-post"
+            self.slug = base_slug
+            suffix = 2
+            while type(self).objects.filter(slug=self.slug).exclude(pk=self.pk).exists():
+                suffix_text = f"-{suffix}"
+                self.slug = f"{base_slug[:220 - len(suffix_text)]}{suffix_text}"
+                suffix += 1
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.title

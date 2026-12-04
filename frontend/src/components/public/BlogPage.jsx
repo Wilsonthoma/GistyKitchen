@@ -1,66 +1,89 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { cateringApi } from "../../api/client";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
-import EventCard from "../shared/EventCard";
-import video1 from "../../assets/video1.mp4";
-import image1 from "../../assets/image1.jpg";
-import image2 from "../../assets/image2.jpg";
-import image3 from "../../assets/image3.jpg";
-import image4 from "../../assets/image4.jpg";
 
-const BLOG_MEDIA = [
-  { id: "b1", videoUrl: video1, imageUrl: image1 },
-  { id: "b2", imageUrl: image2 },
-  { id: "b3", imageUrl: image3 },
-  { id: "b4", imageUrl: image4 },
-];
-
-const EXTRA_BLOG_POSTS = {
-  en: [
-    {
-      title: "Timing Tea Breaks & Buffet Lines for Smooth Events",
-      summary:
-        "Practical pacing for guest arrival, warm dish replenishment, and service flow without bottlenecks.",
-    },
-    {
-      title: "Pairing Kenyan Classics with Balanced Accompaniments",
-      summary:
-        "How staples like pilau, chapati, grilled meats, and fresh greens come together for varied guest tastes.",
-    },
-  ],
-  sw: [
-    {
-      title: "Kupanga Muda wa Chai na Bafe Bila Msongamano",
-      summary:
-        "Mpangilio mzuri wa kuwasili kwa wageni, kuongeza chakula cha moto, na huduma ya haraka bila foleni ndefu.",
-    },
-    {
-      title: "Kuunganisha Vyakula vya Kenya na Viambatanisho Bora",
-      summary:
-        "Jinsi pilau, chapati, nyama choma, na mboga vibichi zinavyokidhi ladha tofauti za wageni.",
-    },
-  ],
+const COPY = {
+  en: {
+    title: "Planning Tips & Catering Stories",
+    loading: "Loading articles...",
+    loadError: "Unable to load articles.",
+    retry: "Try again",
+    empty: "No articles have been published yet. Please check back soon.",
+    read: "Read article",
+    requestQuote: "Request a Quote",
+    published: "Published",
+  },
+  sw: {
+    title: "Vidokezo vya Upangaji na Hadithi za Upishi",
+    loading: "Inapakia makala...",
+    loadError: "Imeshindikana kupakia makala.",
+    retry: "Jaribu tena",
+    empty: "Bado hakuna makala zilizochapishwa. Tafadhali tembelea tena baadaye.",
+    read: "Soma makala",
+    requestQuote: "Omba Makadirio",
+    published: "Imechapishwa",
+  },
 };
+
+function extractPosts(response) {
+  if (Array.isArray(response)) return response;
+  for (const key of ["results", "items", "data"]) {
+    if (Array.isArray(response?.[key])) return response[key];
+  }
+  throw new Error("The blog API returned an invalid article list.");
+}
+
+function formatPublishedDate(value, locale) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString(locale, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
 
 export default function BlogPage({ onBookInquiry, onNavigate }) {
   const { publicLang, tp } = usePublicLanguage();
-  const [selectedPostIndex, setSelectedPostIndex] = useState(0);
+  const lang = publicLang === "sw" ? "sw" : "en";
+  const copy = COPY[lang];
+  const [posts, setPosts] = useState([]);
+  const [selectedPostId, setSelectedPostId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const heading = tp("blogTitle");
-  const basePosts = Array.isArray(tp("blogPosts")) ? tp("blogPosts") : [];
-  const extraPosts = EXTRA_BLOG_POSTS[publicLang] || EXTRA_BLOG_POSTS.en;
-  const posts = [...basePosts, ...extraPosts];
-
-  const activePost = posts[selectedPostIndex] || posts[0];
-
-  function handleInquiryFromPost(topicTitle) {
-    if (typeof onBookInquiry === "function") {
-      onBookInquiry(topicTitle);
-      return;
+  const loadPosts = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await cateringApi.listBlogPosts();
+      setPosts(extractPosts(response));
+    } catch (loadError) {
+      setError(loadError?.message || copy.loadError);
+      setPosts([]);
+    } finally {
+      setLoading(false);
     }
-    if (typeof onNavigate === "function") {
+  }, [copy.loadError]);
+
+  useEffect(() => {
+    queueMicrotask(loadPosts);
+  }, [loadPosts]);
+
+  const activePost =
+    posts.find((post) => post.id === selectedPostId) || posts[0] || null;
+
+  function handleInquiryFromPost(title) {
+    if (typeof onBookInquiry === "function") {
+      onBookInquiry(title);
+    } else if (typeof onNavigate === "function") {
       onNavigate("contact");
     }
   }
+
+  const hasInquiryHandler =
+    typeof onBookInquiry === "function" || typeof onNavigate === "function";
 
   return (
     <main
@@ -70,85 +93,124 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
       <div className="mx-auto max-w-7xl space-y-8">
         <header className="min-w-0 max-w-full space-y-2">
           <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
-            {heading && heading !== "blogTitle"
-              ? heading
-              : "Planning Tips & Catering Stories"}
+            {tp("blogTitle") !== "blogTitle" ? tp("blogTitle") : copy.title}
           </h1>
         </header>
 
-        <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {posts.map((post, idx) => {
-            const media = BLOG_MEDIA[idx % BLOG_MEDIA.length];
-            const isSelected = idx === selectedPostIndex;
+        {loading ? (
+          <p role="status" className="gk-surface-card p-6 text-sm">
+            {copy.loading}
+          </p>
+        ) : error ? (
+          <div
+            role="alert"
+            className="gk-surface-card space-y-3 p-6 text-sm"
+          >
+            <p>{error || copy.loadError}</p>
+            <button
+              type="button"
+              onClick={loadPosts}
+              className="gk-btn gk-btn-red"
+            >
+              {copy.retry}
+            </button>
+          </div>
+        ) : posts.length === 0 ? (
+          <p className="gk-surface-card p-6 text-sm">{copy.empty}</p>
+        ) : (
+          <>
+            <section
+              aria-label={tp("blogTitle") !== "blogTitle" ? tp("blogTitle") : copy.title}
+              className="grid grid-cols-1 gap-5 md:grid-cols-2"
+            >
+              {posts.map((post) => {
+                const isSelected = post.id === activePost?.id;
+                const imageUrl = post.resolved_image_url || post.image;
+                const publishedDate = formatPublishedDate(
+                  post.created_at,
+                  lang === "sw" ? "sw-KE" : "en-KE"
+                );
 
-            return (
-              <article
-                key={`${media.id}-${idx}`}
-                className="flex h-full min-w-0 max-w-full flex-col justify-between gap-4"
-              >
-                <div className="space-y-3">
-                  <EventCard
-                    id={media.id}
-                    variant="event"
-                    title={post.title}
-                    caption={post.summary}
-                    imageUrl={media.imageUrl}
-                    videoUrl={media.videoUrl}
-                  />
-
-                  <div className="gk-surface-card min-w-0 max-w-full space-y-2 p-5">
-                    <h2 className="text-lg font-bold leading-snug break-words">
-                      {post.title}
-                    </h2>
-                    <p className="text-sm leading-relaxed break-words">
-                      {post.summary}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPostIndex(idx)}
-                    className={`gk-btn ${isSelected ? "gk-btn-red" : ""}`}
+                return (
+                  <article
+                    key={post.id}
+                    className="gk-card flex min-w-0 flex-col overflow-hidden"
                   >
-                    {publicLang === "sw" ? "Soma Zaidi" : "Read Note"}
-                  </button>
+                    {imageUrl && (
+                      <img
+                        src={imageUrl}
+                        alt={post.title}
+                        loading="lazy"
+                        className="aspect-video w-full object-cover"
+                      />
+                    )}
+                    <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+                      <div className="min-w-0 space-y-2">
+                        <h2 className="text-lg font-bold leading-snug break-words">
+                          {post.title}
+                        </h2>
+                        {publishedDate && (
+                          <time
+                            dateTime={post.created_at}
+                            className="text-xs opacity-70"
+                          >
+                            {copy.published} {publishedDate}
+                          </time>
+                        )}
+                        <p className="text-sm leading-relaxed break-words">
+                          {post.summary}
+                        </p>
+                      </div>
+                      <div className="mt-auto flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => setSelectedPostId(post.id)}
+                          className={`gk-btn ${isSelected ? "gk-btn-red" : ""}`}
+                        >
+                          {copy.read}
+                        </button>
+                        {hasInquiryHandler && (
+                          <button
+                            type="button"
+                            onClick={() => handleInquiryFromPost(post.title)}
+                            className="gk-btn gk-btn-surface"
+                          >
+                            {tp("homeRequestQuote") || copy.requestQuote}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+
+            {activePost && (
+              <article className="gk-surface-card min-w-0 max-w-full space-y-4 p-6 sm:p-8">
+                <header className="space-y-2">
+                  <h2 className="text-xl font-bold break-words sm:text-2xl">
+                    {activePost.title}
+                  </h2>
+                  <p className="text-sm leading-relaxed break-words">
+                    {activePost.summary}
+                  </p>
+                </header>
+                <div className="whitespace-pre-line text-sm leading-7 break-words">
+                  {activePost.content}
+                </div>
+                {hasInquiryHandler && (
                   <button
                     type="button"
-                    onClick={() => handleInquiryFromPost(post.title)}
+                    onClick={() => handleInquiryFromPost(activePost.title)}
                     className="gk-btn gk-btn-red"
                   >
-                    {tp("homeRequestQuote") !== "homeRequestQuote"
-                      ? tp("homeRequestQuote")
-                      : "Request Quote"}
+                    {tp("homeBookCta") || copy.requestQuote}
                   </button>
-                </div>
+                )}
               </article>
-            );
-          })}
-        </section>
-
-        {activePost && (
-          <section className="gk-surface-card min-w-0 max-w-full space-y-3 p-6">
-            <h2 className="text-xl font-bold break-words">
-              {activePost.title}
-            </h2>
-            <p className="text-sm leading-relaxed break-words">
-              {activePost.summary}
-            </p>
-            <div>
-              <button
-                type="button"
-                onClick={() => handleInquiryFromPost(activePost.title)}
-                className="gk-btn gk-btn-red"
-              >
-                {tp("homeBookCta") !== "homeBookCta"
-                  ? tp("homeBookCta")
-                  : "Book Your Event"}
-              </button>
-            </div>
-          </section>
+            )}
+          </>
         )}
       </div>
     </main>

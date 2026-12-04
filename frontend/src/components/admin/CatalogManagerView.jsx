@@ -1,8 +1,9 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createCatalogItem,
   deleteCatalogItem,
   fetchCatalogItems,
+  updatePackagePricing,
   updateCatalogItem,
 } from "./catalog/catalogApi";
 import {
@@ -32,11 +33,15 @@ function getErrorMessage(err, fallback = "Something went wrong.") {
     }
     if (typeof data === "object") {
       for (const [field, messages] of Object.entries(data)) {
+        const fieldLabel =
+          field === "service_slug" || field === "slug"
+            ? "Service"
+            : field.replace(/_/g, " ");
         if (Array.isArray(messages) && messages.length) {
-          return `${field}: ${messages[0]}`;
+          return `${fieldLabel}: ${messages[0]}`;
         }
         if (typeof messages === "string" && messages.trim()) {
-          return `${field}: ${messages.trim()}`;
+          return `${fieldLabel}: ${messages.trim()}`;
         }
       }
     }
@@ -61,12 +66,27 @@ export default function CatalogManagerView() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [toast, setToast] = useState("");
-  const formPanelRef = useRef(null);
-
+  const [formOpen, setFormOpen] = useState(false);
+  const [pricingItem, setPricingItem] = useState(null);
+  const [pricingForm, setPricingForm] = useState({
+    price_kes: "",
+    per_guest: false,
+    min_guests: "",
+  });
+  const [pricingSaving, setPricingSaving] = useState(false);
+  const [pricingError, setPricingError] = useState("");
   const currentTab = useMemo(
     () => TABS.find((tab) => tab.key === activeTab) || TABS[0],
     [activeTab]
   );
+  const addItemLabel =
+    activeTab === "blog"
+      ? "Blog Post"
+      : activeTab === "gallery"
+      ? "Photo"
+      : activeTab === "menus"
+      ? "Menu Item"
+      : currentTab.label.replace(/s$/, "");
 
   const resetFormState = useCallback(
     (tabKey = activeTab) => {
@@ -96,22 +116,52 @@ export default function CatalogManagerView() {
   );
 
   useEffect(() => {
-    loadItems(activeTab);
-    resetFormState(activeTab);
-    setSearchQuery("");
+    queueMicrotask(() => {
+      loadItems(activeTab);
+      resetFormState(activeTab);
+      setSearchQuery("");
+      setFormOpen(false);
+    });
   }, [activeTab, loadItems, resetFormState]);
+
+  useEffect(() => {
+    if (!formOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && !saving) {
+        setFormOpen(false);
+        resetFormState(activeTab);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeTab, formOpen, resetFormState, saving]);
+
+  useEffect(() => {
+    if (!pricingItem) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape" && !pricingSaving) {
+        setPricingItem(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [pricingItem, pricingSaving]);
 
   const handleFieldChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleFileChange = (file, objectUrl) => {
-    setForm((prev) => ({ ...prev, imageFile: file }));
+    setForm((prev) => ({ ...prev, imageFile: file, removeImage: false }));
     setPreviewUrl(objectUrl || "");
   };
 
   const handleClearFile = () => {
-    setForm((prev) => ({ ...prev, imageFile: null, existingImage: "" }));
+    setForm((prev) => ({
+      ...prev,
+      imageFile: null,
+      removeImage: Boolean(prev.existingImage),
+    }));
     setPreviewUrl("");
   };
 
@@ -120,7 +170,62 @@ export default function CatalogManagerView() {
     setForm(itemToForm(activeTab, item));
     setPreviewUrl("");
     setFormError("");
-    formPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setFormOpen(true);
+  };
+
+  const handleCreate = () => {
+    resetFormState(activeTab);
+    setFormOpen(true);
+  };
+
+  const handleCloseForm = () => {
+    if (saving) return;
+    setFormOpen(false);
+    resetFormState(activeTab);
+  };
+
+  const handleOpenPricing = (item) => {
+    setPricingItem(item);
+    setPricingForm({
+      price_kes: item.price_kes ?? "",
+      per_guest: Boolean(item.per_guest),
+      min_guests: item.min_guests ?? "",
+    });
+    setPricingError("");
+  };
+
+  const handleSavePricing = async (e) => {
+    e.preventDefault();
+    if (!pricingItem) return;
+
+    setPricingSaving(true);
+    setPricingError("");
+    try {
+      await updatePackagePricing(pricingItem.id, {
+        price_kes: pricingForm.price_kes,
+        per_guest: pricingForm.per_guest,
+        min_guests:
+          pricingForm.min_guests === ""
+            ? null
+            : Number(pricingForm.min_guests),
+      });
+      if (editingId === pricingItem.id) {
+        setForm((currentForm) => ({
+          ...currentForm,
+          price_kes: pricingForm.price_kes,
+          per_guest: pricingForm.per_guest,
+          min_guests: pricingForm.min_guests,
+        }));
+      }
+      await loadItems("packages");
+      setPricingItem(null);
+      setToast("Package pricing updated.");
+      setTimeout(() => setToast(""), 2500);
+    } catch (err) {
+      setPricingError(getErrorMessage(err, "Unable to update package pricing."));
+    } finally {
+      setPricingSaving(false);
+    }
   };
 
   const handleDelete = async (id) => {
@@ -130,6 +235,7 @@ export default function CatalogManagerView() {
       setItems((prev) => prev.filter((item) => item.id !== id));
       if (editingId === id) {
         resetFormState(activeTab);
+        setFormOpen(false);
       }
       setToast("Item removed.");
       setTimeout(() => setToast(""), 2500);
@@ -142,23 +248,25 @@ export default function CatalogManagerView() {
     e.preventDefault();
     setSaving(true);
     setFormError("");
+    const itemLabel = activeTab === "blog" ? "Blog post" : currentTab.label;
 
     try {
       if (editingId) {
         await updateCatalogItem(activeTab, editingId, form);
-        setToast(`${currentTab.label} updated.`);
+        setToast(`${itemLabel} updated.`);
       } else {
         await createCatalogItem(activeTab, form);
-        setToast(`${currentTab.label} created.`);
+        setToast(`${itemLabel} created.`);
       }
       await loadItems(activeTab);
       resetFormState(activeTab);
+      setFormOpen(false);
       setTimeout(() => setToast(""), 2500);
     } catch (err) {
       setFormError(
         getErrorMessage(
           err,
-          `Unable to save ${currentTab.label.toLowerCase()}.`
+          `Unable to save ${itemLabel.toLowerCase()}.`
         )
       );
     } finally {
@@ -168,14 +276,45 @@ export default function CatalogManagerView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+      <section
+        className="space-y-5 rounded-2xl border p-4 sm:p-6"
+        style={{
+          borderColor: "var(--gk-border)",
+          backgroundColor: "var(--gk-white)",
+        }}
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold uppercase tracking-wider opacity-60">
+              Catalog
+            </p>
+            <h2 className="mt-1 text-xl font-extrabold">{currentTab.label}</h2>
+            <p className="mt-1 text-sm opacity-70">
+              Manage the {currentTab.label.toLowerCase()} shown on public pages.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleCreate}
+            className="gk-btn gk-btn-red shrink-0 rounded-xl px-5 py-3 text-xs font-extrabold"
+          >
+            Add {addItemLabel}
+          </button>
+        </div>
+
+        <div
+          aria-label="Catalog sections"
+          role="group"
+          className="flex flex-wrap gap-2 border-b pb-4"
+          style={{ borderColor: "var(--gk-border)" }}
+        >
           {TABS.map((tab) => (
             <button
               key={tab.key}
               type="button"
+              aria-pressed={activeTab === tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`gk-btn text-xs py-2 px-4 cursor-pointer ${
+              className={`gk-btn cursor-pointer px-4 py-2 text-xs ${
                 activeTab === tab.key ? "gk-btn-red" : "gk-btn-black"
               }`}
             >
@@ -190,47 +329,183 @@ export default function CatalogManagerView() {
             className="rounded-xl border px-3.5 py-2 text-xs font-extrabold"
             style={{
               borderColor: "var(--gk-border)",
-              backgroundColor: "var(--gk-white)",
+              backgroundColor: "var(--gk-surface)",
             }}
           >
             {toast}
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div ref={formPanelRef} className="lg:col-span-5">
-          <CatalogItemForm
-            activeTab={activeTab}
-            currentTab={currentTab}
-            form={form}
-            previewUrl={previewUrl}
-            editingId={editingId}
-            saving={saving}
-            error={formError}
-            onFieldChange={handleFieldChange}
-            onFileChange={handleFileChange}
-            onClearFile={handleClearFile}
-            onReset={() => resetFormState(activeTab)}
-            onSubmit={handleSubmit}
-          />
-        </div>
+      <CatalogItemList
+        activeTab={activeTab}
+        currentTab={currentTab}
+        items={items}
+        searchQuery={searchQuery}
+        loading={loading}
+        error={error}
+        onSearchChange={setSearchQuery}
+        onRetry={() => loadItems(activeTab)}
+        onEdit={handleEdit}
+        onEditPricing={handleOpenPricing}
+        onDelete={handleDelete}
+      />
 
-        <div className="lg:col-span-7">
-          <CatalogItemList
-            activeTab={activeTab}
-            currentTab={currentTab}
-            items={items}
-            searchQuery={searchQuery}
-            loading={loading}
-            error={error}
-            onSearchChange={setSearchQuery}
-            onRetry={() => loadItems(activeTab)}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
+      {formOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) handleCloseForm();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catalog-form-title"
+            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl shadow-xl"
+            style={{
+              backgroundColor: "var(--gk-white)",
+              color: "var(--gk-text-body)",
+            }}
+          >
+            <CatalogItemForm
+              activeTab={activeTab}
+              currentTab={currentTab}
+              form={form}
+              previewUrl={previewUrl}
+              editingId={editingId}
+              saving={saving}
+              error={formError}
+              onFieldChange={handleFieldChange}
+              onFileChange={handleFileChange}
+              onClearFile={handleClearFile}
+              onReset={handleCloseForm}
+              onSubmit={handleSubmit}
+            />
+          </div>
         </div>
-      </div>
+      )}
+
+      {pricingItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !pricingSaving) {
+              setPricingItem(null);
+            }
+          }}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="package-pricing-title"
+            onSubmit={handleSavePricing}
+            className="w-full max-w-md space-y-5 rounded-2xl border p-5 shadow-xl sm:p-6"
+            style={{
+              backgroundColor: "var(--gk-white)",
+              borderColor: "var(--gk-border)",
+              color: "var(--gk-text-body)",
+            }}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 id="package-pricing-title" className="text-lg font-extrabold">
+                  Edit Package Pricing
+                </h2>
+                <p className="mt-1 text-sm opacity-75">{pricingItem.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPricingItem(null)}
+                disabled={pricingSaving}
+                aria-label="Close pricing dialog"
+                className="rounded-lg border px-2.5 py-1 text-xs font-bold disabled:opacity-60"
+                style={{ borderColor: "var(--gk-border)" }}
+              >
+                Close
+              </button>
+            </div>
+
+            {pricingError && (
+              <div
+                role="alert"
+                className="rounded-xl border px-3.5 py-3 text-sm font-semibold"
+                style={{
+                  borderColor: "var(--gk-red)",
+                  backgroundColor: "var(--gk-red-soft)",
+                }}
+              >
+                {pricingError}
+              </div>
+            )}
+
+            <label className="block space-y-1">
+              <span className="text-xs font-bold">Price (KES)</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                value={pricingForm.price_kes}
+                onChange={(event) =>
+                  setPricingForm((form) => ({
+                    ...form,
+                    price_kes: event.target.value,
+                  }))
+                }
+                className="w-full rounded-xl border px-3.5 py-2 text-sm tabular-nums"
+                style={{
+                  borderColor: "var(--gk-input-border)",
+                  backgroundColor: "var(--gk-input-bg)",
+                }}
+              />
+            </label>
+
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={pricingForm.per_guest}
+                onChange={(event) =>
+                  setPricingForm((form) => ({
+                    ...form,
+                    per_guest: event.target.checked,
+                  }))
+                }
+              />
+              Price per guest
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-bold">Minimum Guests</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={pricingForm.min_guests}
+                onChange={(event) =>
+                  setPricingForm((form) => ({
+                    ...form,
+                    min_guests: event.target.value,
+                  }))
+                }
+                className="w-full rounded-xl border px-3.5 py-2 text-sm tabular-nums"
+                style={{
+                  borderColor: "var(--gk-input-border)",
+                  backgroundColor: "var(--gk-input-bg)",
+                }}
+              />
+            </label>
+
+            <button
+              type="submit"
+              disabled={pricingSaving}
+              className="gk-btn gk-btn-red w-full rounded-xl py-3 text-xs font-extrabold disabled:opacity-60"
+            >
+              {pricingSaving ? "Saving..." : "Save Pricing"}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

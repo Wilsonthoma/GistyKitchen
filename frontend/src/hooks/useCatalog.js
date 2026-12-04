@@ -50,7 +50,7 @@ export function useCatalog() {
   }, []);
 
   useEffect(() => {
-    fetchCatalog();
+    queueMicrotask(() => fetchCatalog());
   }, [fetchCatalog]);
 
   useEffect(() => {

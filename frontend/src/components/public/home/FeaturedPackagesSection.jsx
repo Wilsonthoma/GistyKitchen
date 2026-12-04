@@ -3,6 +3,7 @@ import { usePublicLanguage } from "../../../context/PublicLanguageContext";
 import { useCatalog } from "../../../hooks/useCatalog";
 import LoadingSpinner from "../../shared/LoadingSpinner";
 import EventCard from "../../shared/EventCard";
+import { resolveItemImage } from "../../admin/catalog/catalogConfig";
 import image1 from "../../../assets/image1.jpg";
 import image2 from "../../../assets/image2.jpg";
 import image3 from "../../../assets/image3.jpg";
@@ -73,9 +74,10 @@ export default function FeaturedPackagesSection({ onNavigate }) {
                   id={pkg.id ?? media.id}
                   title={pkg.name}
                   category={summaryText}
-                  imageUrl={media.image}
+                  imageUrl={resolveItemImage(pkg) || media.image}
                   county="Nakuru & Rift Valley"
                   price={Number(pkg.price_kes) || 0}
+                  priceSuffix={pkg.per_guest ? "/ guest" : ""}
                   isFeatured={Boolean(pkg.is_featured || idx === 0)}
                   detailsLabel={tp("homeSeeAllPackages")}
                   bookLabel={tp("homeRequestQuote")}

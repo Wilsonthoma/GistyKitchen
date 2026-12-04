@@ -1,10 +1,16 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 
 const API_BASE =
-  (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) ||
-  (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_API_URL) ||
-  "";
+  (
+    (typeof import.meta !== "undefined" &&
+      (import.meta.env?.VITE_API_URL ||
+        import.meta.env?.VITE_API_BASE ||
+        import.meta.env?.VITE_API_BASE_URL)) ||
+    ""
+  )
+    .replace(/\/api\/?$/i, "")
+    .replace(/\/+$/, "");
 
 function resolveMediaUrl(src) {
   if (!src) return null;
@@ -25,10 +31,12 @@ export default function EventCard({
   variant = "default",
   imageUrl,
   videoUrl,
+  videoAutoPlay = true,
   venue,
   county,
   date,
   price,
+  priceSuffix = "",
   originalPrice,
   isFeatured = false,
   isSaved = false,
@@ -48,12 +56,9 @@ export default function EventCard({
 
   const resolvedImageUrl = resolveMediaUrl(imageUrl);
   const resolvedVideoUrl = resolveMediaUrl(videoUrl);
-  const [imgFailed, setImgFailed] = useState(false);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [resolvedImageUrl]);
-
+  const [failedImage, setFailedImage] = useState("");
+  const imgFailed =
+    Boolean(resolvedImageUrl) && failedImage === resolvedImageUrl;
   const showImage = Boolean(resolvedImageUrl) && !imgFailed;
   const displayCaption = caption ?? category ?? "";
 
@@ -115,7 +120,7 @@ export default function EventCard({
           <video
             src={resolvedVideoUrl}
             poster={showImage ? resolvedImageUrl : undefined}
-            autoPlay
+            autoPlay={videoAutoPlay}
             muted
             loop
             playsInline
@@ -129,7 +134,7 @@ export default function EventCard({
             loading="lazy"
             decoding="async"
             draggable={false}
-            onError={() => setImgFailed(true)}
+            onError={() => setFailedImage(resolvedImageUrl)}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         ) : (
@@ -245,6 +250,7 @@ export default function EventCard({
               className="text-base font-extrabold"
             >
               KES {Number(price).toLocaleString()}
+              {priceSuffix ? ` ${priceSuffix}` : ""}
             </span>
             {originalPrice && Number(originalPrice) > Number(price) && (
               <span

@@ -5,18 +5,16 @@ import {
   MENU_CATEGORY_OPTIONS,
   resolveItemImage,
   SERVICE_SLUG_OPTIONS,
-  SERVICE_TYPE_OPTIONS,
 } from "./catalogConfig";
 
-const SLUG_LABELS = new Map(
+const CATEGORY_LABELS = new Map(
   [
     ...SERVICE_SLUG_OPTIONS,
-    ...SERVICE_TYPE_OPTIONS,
     ...MENU_CATEGORY_OPTIONS,
   ].map((opt) => [opt.value, opt.label])
 );
 
-const STATUS_TABS = new Set(["packages", "services", "gallery"]);
+const STATUS_TABS = new Set(["packages", "services", "gallery", "blog"]);
 
 export default function CatalogItemList({
   activeTab,
@@ -28,6 +26,7 @@ export default function CatalogItemList({
   onSearchChange,
   onRetry,
   onEdit,
+  onEditPricing,
   onDelete,
 }) {
   const query = searchQuery.trim().toLowerCase();
@@ -37,8 +36,9 @@ export default function CatalogItemList({
           item.name,
           item.title,
           item.subtitle,
+          item.summary,
+          item.content,
           item.service_slug,
-          item.service_type,
           item.slug,
           item.location,
         ]
@@ -128,9 +128,12 @@ export default function CatalogItemList({
               item.subtitle ||
               item.description ||
               item.caption;
-            const slugKey =
-              item.service_type || item.service_slug || item.slug || "";
-            const badgeLabel = SLUG_LABELS.get(slugKey) || slugKey;
+            const categoryKey = String(item.service_slug || item.slug || "");
+            const badgeLabel =
+              CATEGORY_LABELS.get(categoryKey) ||
+              categoryKey
+                .replace(/-/g, " ")
+                .replace(/\b\w/g, (letter) => letter.toUpperCase());
             const isInactive =
               STATUS_TABS.has(activeTab) && item.is_active === false;
             const isUnavailable =
@@ -188,10 +191,19 @@ export default function CatalogItemList({
                       {item.is_featured && (
                         <span className="gk-badge-red">Featured</span>
                       )}
+                      {activeTab === "blog" && (
+                        <span
+                          className={
+                            isInactive ? "gk-badge-red" : "gk-badge-black"
+                          }
+                        >
+                          {isInactive ? "Draft" : "Published"}
+                        </span>
+                      )}
                       {badgeLabel && (
                         <span className="gk-badge-black">{badgeLabel}</span>
                       )}
-                      {isInactive && (
+                      {isInactive && activeTab !== "blog" && (
                         <span className="gk-badge-red">Inactive</span>
                       )}
                       {isUnavailable && (
@@ -222,6 +234,16 @@ export default function CatalogItemList({
                 </div>
 
                 <div className="mt-auto flex items-center justify-end gap-2">
+                  {activeTab === "packages" && (
+                    <button
+                      type="button"
+                      onClick={() => onEditPricing(item)}
+                      aria-label={`Edit pricing for ${title}`}
+                      className="gk-btn gk-btn-surface text-xs py-1.5 px-3.5 rounded-lg cursor-pointer"
+                    >
+                      Edit Pricing
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onEdit(item)}

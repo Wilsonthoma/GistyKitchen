@@ -26,10 +26,12 @@ const PUBLIC_CONTENT = {
     navHome: "Home",
     navMenuLabel: "Explore",
     navMenus: "Menus",
+    navPackages: "Packages",
     navPricing: "Pricing",
     navGallery: "Gallery",
     navAbout: "About",
     navBlog: "Blog",
+    blogTitle: "Planning Tips & Catering Stories",
     navTestimonials: "Testimonials",
     navFaq: "FAQ",
     navContact: "Contact",
@@ -103,13 +105,48 @@ const PUBLIC_CONTENT = {
     homeSeeAllPackages: "View all packages",
     homeEventsHeading: "Services for Every Occasion",
     howItWorksTitle: "How It Works",
+    howItWorksSteps: [
+      {
+        title: "Tell us about your event",
+        desc: "Share your date, location, guest count, budget, and menu preferences.",
+        alt: "Planning event details",
+      },
+      {
+        title: "Plan the menu and quote",
+        desc: "We discuss your menu needs, confirm the details, and prepare a clear quote.",
+        alt: "Preparing a menu and catering quote",
+      },
+      {
+        title: "Confirm and enjoy your event",
+        desc: "Agree on the deposit and payment schedule, then let our team handle the catering.",
+        alt: "Catering service at an event",
+      },
+    ],
     homeTestimonialsHeading: "What Our Clients Say",
     homeBlogCta: "Read our stories",
     homeFaqHeading: "Frequently Asked Questions",
     homeFaqCta: "Explore FAQs",
-    homePartnersHeading: "Trusted by Our Clients",
+    homePartnersHeading: "Partner With Us",
     homePartnersSubtitle:
-      "We are proud to support memorable events across our service regions.",
+      "We welcome collaborations with event venues, planners, and organizations.",
+    homePartnerTypes: [
+      {
+        title: "Event venues",
+        description:
+          "Coordinate venue and catering details for a smoother event experience.",
+      },
+      {
+        title: "Event planners",
+        description:
+          "Work with our team on menus, service timing, and guest needs.",
+      },
+      {
+        title: "Businesses and organizations",
+        description:
+          "Plan catering for meetings, team gatherings, and community events.",
+      },
+    ],
+    homePartnersCta: "Discuss a partnership",
     homeCtaHeading: "Ready to plan your event?",
     homeCtaButton: "Request a Quote",
     homeBookCta: "Book your event",
@@ -297,10 +334,12 @@ const PUBLIC_CONTENT = {
     navHome: "Nyumbani",
     navMenuLabel: "Chunguza",
     navMenus: "Menyu",
+    navPackages: "Vifurushi",
     navPricing: "Bei",
     navGallery: "Picha",
     navAbout: "Kuhusu",
     navBlog: "Blogu",
+    blogTitle: "Vidokezo vya Upangaji na Hadithi za Upishi",
     navTestimonials: "Shuhuda",
     navFaq: "Maswali",
     navContact: "Wasiliana",
@@ -374,13 +413,48 @@ const PUBLIC_CONTENT = {
     homeSeeAllPackages: "Tazama vifurushi vyote",
     homeEventsHeading: "Huduma kwa Kila Hafla",
     howItWorksTitle: "Jinsi Inavyofanya Kazi",
+    howItWorksSteps: [
+      {
+        title: "Tuambie kuhusu hafla yako",
+        desc: "Tushirikishe tarehe, eneo, idadi ya wageni, bajeti, na mapendeleo ya menyu.",
+        alt: "Kupanga maelezo ya hafla",
+      },
+      {
+        title: "Panga menyu na makadirio",
+        desc: "Tunajadili mahitaji ya menyu, kuthibitisha maelezo, na kuandaa makadirio yaliyo wazi.",
+        alt: "Kuandaa menyu na makadirio ya upishi",
+      },
+      {
+        title: "Thibitisha na ufurahie hafla yako",
+        desc: "Kubalianeni kuhusu amana na ratiba ya malipo, kisha timu yetu itashughulikia upishi.",
+        alt: "Huduma ya upishi kwenye hafla",
+      },
+    ],
     homeTestimonialsHeading: "Wateja Wetu Wanasema Nini",
     homeBlogCta: "Soma hadithi zetu",
     homeFaqHeading: "Maswali Yanayoulizwa Mara kwa Mara",
     homeFaqCta: "Tazama maswali",
-    homePartnersHeading: "Tunaoaminika na Wateja Wetu",
+    homePartnersHeading: "Shirikiana Nasi",
     homePartnersSubtitle:
-      "Tunajivunia kusaidia hafla zisizosahaulika katika maeneo tunayohudumia.",
+      "Tunakaribisha ushirikiano na kumbi za hafla, wapangaji, na mashirika.",
+    homePartnerTypes: [
+      {
+        title: "Kumbi za hafla",
+        description:
+          "Ratibu ukumbi na upishi ili kuhakikisha maandalizi ya hafla yanaenda vizuri.",
+      },
+      {
+        title: "Wapangaji wa hafla",
+        description:
+          "Shirikiana na timu yetu kupanga menyu, muda wa huduma, na mahitaji ya wageni.",
+      },
+      {
+        title: "Biashara na mashirika",
+        description:
+          "Panga upishi kwa mikutano, mikusanyiko ya timu, na hafla za jamii.",
+      },
+    ],
+    homePartnersCta: "Jadili ushirikiano",
     homeCtaHeading: "Uko tayari kupanga tukio lako?",
     homeCtaButton: "Omba Makadirio",
     homeBookCta: "Weka nafasi ya tukio",

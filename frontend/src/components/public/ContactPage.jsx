@@ -59,7 +59,7 @@ export default function ContactPage({
       .join("\n");
 
     try {
-      await cateringApi.createInquiry({
+      await cateringApi.submitInquiry({
         full_name: formData.name,
         phone: formData.phone,
         email: formData.email,

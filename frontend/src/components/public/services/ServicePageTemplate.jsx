@@ -1,5 +1,7 @@
 import { usePublicLanguage } from "../../../context/PublicLanguageContext";
 import { useCatalog } from "../../../hooks/useCatalog";
+import { resolveItemImage } from "../../admin/catalog/catalogConfig";
+import EventCard from "../../shared/EventCard";
 
 function matchesServiceSlug(item, slug) {
   const normalized = String(slug || "").toLowerCase();
@@ -14,33 +16,34 @@ export default function ServicePageTemplate({
   onOpenMenuSection,
   onNavigate,
 }) {
-  const { tp, getServiceCopy, publicLang } = usePublicLanguage();
+  const { tp, getServiceCopy } = usePublicLanguage();
   const { menus: catalogMenus, services: catalogServices, loading } =
     useCatalog();
   const serviceMeta = getServiceCopy(slug);
   const publishedService = catalogServices.find(
     (service) => service.slug === slug
   );
-  const usePublishedCopy = publicLang !== "sw";
 
   const title =
-    (usePublishedCopy && publishedService?.title) ||
+    publishedService?.title ||
     serviceMeta.name ||
     slug.replace(/-/g, " ");
+  const imageUrl =
+    publishedService?.resolved_image_url ||
+    (typeof publishedService?.image === "string" ? publishedService.image : "");
   const badge = serviceMeta.badge || tp("navServices");
   const subtitle =
-    (usePublishedCopy && publishedService?.summary) ||
+    publishedService?.summary ||
     serviceMeta.subtitle ||
     tp("servicesSubtitle") ||
     "";
   const whoItIsFor =
-    (usePublishedCopy && publishedService?.who_for) ||
+    publishedService?.who_for ||
     serviceMeta.fit ||
     tp("serviceDefaultFit") ||
     "";
   const howItIsOffered =
-    (usePublishedCopy &&
-      (publishedService?.overview || publishedService?.included)) ||
+    publishedService?.overview ||
     serviceMeta.offer ||
     tp("serviceDefaultOffer") ||
     "";
@@ -84,6 +87,15 @@ export default function ServicePageTemplate({
           {title}
         </h1>
 
+        {imageUrl && (
+          <img
+            src={imageUrl}
+            alt={title}
+            className="w-full max-h-96 rounded-xl object-cover"
+            loading="lazy"
+          />
+        )}
+
         {subtitle && (
           <p
             className="text-base leading-relaxed max-w-3xl"
@@ -123,7 +135,54 @@ export default function ServicePageTemplate({
               {howItIsOffered}
             </p>
           </div>
+          {publishedService?.where && (
+            <div
+              className="rounded-xl p-4 space-y-1.5"
+              style={{ border: "1px solid var(--gk-border-subtle)" }}
+            >
+              <h2
+                className="text-sm font-bold uppercase tracking-wider"
+                style={{ color: "var(--gk-red)" }}
+              >
+                {tp("serviceAreaLabel", "Service Area")}
+              </h2>
+              <p className="text-sm" style={{ color: "var(--gk-text-body)" }}>
+                {publishedService.where}
+              </p>
+            </div>
+          )}
+          {publishedService?.pricing_summary && (
+            <div
+              className="rounded-xl p-4 space-y-1.5"
+              style={{ border: "1px solid var(--gk-border-subtle)" }}
+            >
+              <h2
+                className="text-sm font-bold uppercase tracking-wider"
+                style={{ color: "var(--gk-red)" }}
+              >
+                {tp("pricingLabel", "Pricing")}
+              </h2>
+              <p className="text-sm" style={{ color: "var(--gk-text-body)" }}>
+                {publishedService.pricing_summary}
+              </p>
+            </div>
+          )}
         </div>
+
+        {publishedService?.included && (
+          <p
+            className="text-sm leading-relaxed max-w-3xl"
+            style={{ color: "var(--gk-text-body)" }}
+          >
+            {publishedService.included}
+          </p>
+        )}
+
+        {publishedService?.next_step && (
+          <p className="text-sm font-semibold" style={{ color: "var(--gk-red)" }}>
+            {publishedService.next_step}
+          </p>
+        )}
 
         <div className="flex flex-wrap gap-3 pt-2">
           <button
@@ -134,7 +193,7 @@ export default function ServicePageTemplate({
             className="px-5 py-3 rounded-xl text-sm font-bold cursor-pointer border-0"
             style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
           >
-            {tp("bookServiceCta")}
+            {publishedService?.cta_primary || tp("bookServiceCta")}
           </button>
 
           <button
@@ -165,7 +224,7 @@ export default function ServicePageTemplate({
               border: "1px solid var(--gk-red)",
             }}
           >
-            {tp("customMenuConsultationCta")}
+            {publishedService?.cta_secondary || tp("customMenuConsultationCta")}
           </button>
         </div>
       </div>
@@ -183,38 +242,23 @@ export default function ServicePageTemplate({
             {tp("loadingLabel")}
           </p>
         ) : menus.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {menus.map((item, idx) => (
-              <div
+              <EventCard
                 key={item.id || `${slug}-${idx}`}
-                className="rounded-xl p-5 space-y-2"
-                style={{
-                  backgroundColor: "var(--gk-surface)",
-                  border: "1px solid var(--gk-border-subtle)",
-                }}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <h3
-                    className="text-base font-bold"
-                    style={{ color: "var(--gk-text-heading)" }}
-                  >
-                    {item.name}
-                  </h3>
-                  {Number(item.price_kes) > 0 && (
-                    <span
-                      className="text-xs font-bold shrink-0"
-                      style={{ color: "var(--gk-red)" }}
-                    >
-                      KES {Number(item.price_kes).toLocaleString()}
-                    </span>
-                  )}
-                </div>
-                {item.description && (
-                  <p className="text-sm" style={{ color: "var(--gk-text-body)" }}>
-                    {item.description}
-                  </p>
-                )}
-              </div>
+                id={item.id || `${slug}-${idx}`}
+                title={item.name}
+                caption={item.description}
+                county={[item.serving_info, item.dietary_notes]
+                  .filter(Boolean)
+                  .join(" • ")}
+                imageUrl={resolveItemImage(item)}
+                price={item.price_kes ?? null}
+                detailsLabel={tp("viewServiceMenusCta")}
+                bookLabel={tp("bookServiceCta")}
+                onSelect={() => onOpenMenuSection?.(slug)}
+                onBook={() => onBookInquiry?.(item.name)}
+              />
             ))}
           </div>
         ) : (

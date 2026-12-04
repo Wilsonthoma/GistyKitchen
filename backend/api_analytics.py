@@ -134,6 +134,20 @@ class AdminAnalyticsView(APIView):
                     ]
                 break
 
+        category_breakdown = [
+            {
+                "category": row["service_slug"] or "uncategorized",
+                "count": row["count"],
+                "quoted": str(row["quoted"] or Decimal("0.00")),
+            }
+            for row in events_qs.values("service_slug")
+            .annotate(
+                count=Count("id"),
+                quoted=Sum("total_quote"),
+            )
+            .order_by("-count")
+        ]
+
         collection_rate = (
             round(float((total_collected / total_quoted) * Decimal("100")), 1)
             if total_quoted > 0
@@ -166,6 +180,7 @@ class AdminAnalyticsView(APIView):
                     "average_event_value": f"{average_event_value:.2f}",
                 },
                 "monthly_series": monthly_series,
+                "by_category": category_breakdown,
                 "method_breakdown": method_breakdown,
             }
         )

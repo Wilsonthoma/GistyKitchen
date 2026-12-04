@@ -1,52 +1,17 @@
-export { default } from "./ServiceDirectoryPage";
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { fetchCatalogItems } from "../components/admin/catalog/catalogApi";
-import {
-  extractListPayload,
-  resolveItemImage,
-} from "../components/admin/catalog/catalogConfig";
-import LoadingSpinner from "../components/shared/LoadingSpinner";
-import { usePublicLanguage } from "../context/PublicLanguageContext";
-import { formatKes } from "../utils/formatters";
+import { resolveItemImage } from "../admin/catalog/catalogConfig";
+import LoadingSpinner from "../shared/LoadingSpinner";
+import { usePublicLanguage } from "../../context/PublicLanguageContext";
+import { useCatalog } from "../../hooks/useCatalog";
+import EventCard from "../shared/EventCard";
 
-export default function PricingPage() {
+export default function PricingPage({
+  onBookInquiry,
+  onOpenServicePage,
+  onNavigate,
+}) {
   const { publicLang } = usePublicLanguage();
   const isSw = publicLang === "sw";
-
-  const [packages, setPackages] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError("");
-
-    fetchCatalogItems("packages")
-      .then((data) => {
-        if (!active) return;
-        const activePackages = extractListPayload(data).filter(
-          (item) => item.is_active !== false
-        );
-        setPackages(activePackages);
-      })
-      .catch(() => {
-        if (!active) return;
-        setError(
-          isSw
-            ? "Imeshindwa kupakia vifurushi kwa sasa."
-            : "Unable to load packages right now."
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isSw]);
+  const { packages, loading, error } = useCatalog();
 
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 space-y-8">
@@ -88,88 +53,44 @@ export default function PricingPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {packages.map((pkg) => {
             const imageUrl = resolveItemImage(pkg);
-            const highlights = Array.isArray(pkg.features) ? pkg.features : [];
+            const highlights = Array.isArray(pkg.features)
+              ? pkg.features.slice(0, 3).join(" • ")
+              : "";
+            const caption = [pkg.subtitle, highlights]
+              .filter(Boolean)
+              .join(" • ");
+            const minimumGuests =
+              pkg.min_guests && (isSw
+                ? `Wageni kuanzia ${pkg.min_guests}`
+                : `Minimum ${pkg.min_guests} guests`);
 
             return (
-              <article
+              <EventCard
                 key={pkg.id}
-                className="gk-card overflow-hidden group flex flex-col"
-              >
-                <div
-                  className="relative aspect-[4/3] w-full overflow-hidden"
-                  style={{ backgroundColor: "var(--gk-surface)" }}
-                >
-                  {imageUrl ? (
-                    <img
-                      src={imageUrl}
-                      alt={pkg.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="h-full w-full flex items-center justify-center text-xs font-bold uppercase opacity-50">
-                      {isSw ? "Hakuna Picha" : "No Image"}
-                    </div>
-                  )}
-
-                  {pkg.is_featured && (
-                    <span className="gk-badge-red absolute top-3 right-3">
-                      {isSw ? "Maalum" : "Featured"}
-                    </span>
-                  )}
-                </div>
-
-                <div className="p-4 space-y-2 flex-1 flex flex-col">
-                  <h2 className="font-extrabold text-base leading-snug">
-                    {pkg.name}
-                  </h2>
-
-                  {pkg.subtitle && (
-                    <p className="text-xs opacity-75 line-clamp-2">
-                      {pkg.subtitle}
-                    </p>
-                  )}
-
-                  {pkg.price_kes !== undefined && pkg.price_kes !== null && (
-                    <p
-                      className="text-base font-extrabold tabular-nums"
-                      style={{ color: "var(--gk-red)" }}
-                    >
-                      {formatKes(pkg.price_kes)}
-                      {pkg.per_guest
-                        ? isSw
-                          ? " / mgeni"
-                          : " / guest"
-                        : ""}
-                    </p>
-                  )}
-
-                  {pkg.min_guests && (
-                    <p className="text-xs font-semibold opacity-75">
-                      {isSw
-                        ? `Wageni kuanzia ${pkg.min_guests}`
-                        : `Minimum ${pkg.min_guests} guests`}
-                    </p>
-                  )}
-
-                  {highlights.length > 0 && (
-                    <ul className="space-y-1 text-xs opacity-80 list-disc pl-4">
-                      {highlights.map((feat, idx) => (
-                        <li key={idx}>{feat}</li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <div className="mt-auto pt-3">
-                    <Link
-                      to={`/contact?package=${encodeURIComponent(pkg.name)}`}
-                      className="gk-btn gk-btn-red w-full text-center text-xs py-2 px-3 block"
-                    >
-                      {isSw ? "Weka Nafasi" : "Book Package"}
-                    </Link>
-                  </div>
-                </div>
-              </article>
+                id={pkg.id}
+                title={pkg.name}
+                caption={caption}
+                imageUrl={imageUrl}
+                county={minimumGuests}
+                price={pkg.price_kes ?? null}
+                priceSuffix={
+                  pkg.per_guest
+                    ? isSw
+                      ? "/ mgeni"
+                      : "/ guest"
+                    : ""
+                }
+                isFeatured={Boolean(pkg.is_featured)}
+                detailsLabel={isSw ? "Tazama Huduma" : "View Service"}
+                bookLabel={isSw ? "Weka Nafasi" : "Book Package"}
+                featuredLabel={isSw ? "Maalum" : "Featured"}
+                onSelect={() =>
+                  pkg.service_slug
+                    ? onOpenServicePage?.(pkg.service_slug)
+                    : onNavigate?.("services")
+                }
+                onBook={() => onBookInquiry?.(pkg.name)}
+              />
             );
           })}
         </div>

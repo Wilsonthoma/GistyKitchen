@@ -3,10 +3,12 @@ const DEFAULT_API_BASE =
   ["localhost", "127.0.0.1"].includes(window.location.hostname)
     ? `http://${window.location.hostname}:8000`
     : "";
-const API_BASE = (import.meta.env.VITE_API_URL || DEFAULT_API_BASE).replace(
-  /\/+$/,
-  ""
-);
+const API_BASE = (
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_API_BASE ||
+  import.meta.env.VITE_API_BASE_URL ||
+  DEFAULT_API_BASE
+).replace(/\/+$/, "");
 
 function getCsrfToken() {
   if (typeof document === "undefined") return "";
@@ -14,6 +16,20 @@ function getCsrfToken() {
     .split("; ")
     .find((row) => row.startsWith("csrftoken="));
   return match ? decodeURIComponent(match.split("=")[1]) : "";
+}
+
+export async function ensureCsrfCookie() {
+  const csrfUrl = API_BASE.endsWith("/api")
+    ? `${API_BASE}/auth/csrf/`
+    : `${API_BASE}/api/auth/csrf/`;
+  const response = await fetch(csrfUrl, {
+    credentials: "include",
+  });
+  if (!response.ok) {
+    throw new Error("Could not initialize CSRF token.");
+  }
+  const data = await response.json();
+  return data.csrftoken || getCsrfToken();
 }
 
 function resolveApiUrl(path) {

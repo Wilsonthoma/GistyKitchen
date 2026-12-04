@@ -7,6 +7,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from auditing.services import record_audit
 from .models import (
+    BlogPost,
     CateringPackage,
     Customer,
     Event,
@@ -17,8 +18,13 @@ from .models import (
     MenuItem,
     ServiceOffering,
 )
-from .permissions import IsAdminOrStaffReadOnly, is_admin_user
+from .permissions import (
+    IsAdminOrStaffReadOnly,
+    is_admin_user,
+    is_staff_or_admin_user,
+)
 from .serializers import (
+    BlogPostSerializer,
     CateringPackageSerializer,
     CustomerSerializer,
     EventCategorySerializer,
@@ -32,6 +38,8 @@ from .serializers import (
 
 
 class _PublicReadAdminWriteViewSet(viewsets.ModelViewSet):
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
             return [permissions.AllowAny()]
@@ -107,7 +115,6 @@ class CateringPackageViewSet(_PublicReadAdminWriteViewSet):
 class GalleryItemViewSet(_PublicReadAdminWriteViewSet):
     queryset = GalleryItem.objects.order_by("sort_order", "-created_at", "id")
     serializer_class = GalleryItemSerializer
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -120,6 +127,19 @@ class GalleryItemViewSet(_PublicReadAdminWriteViewSet):
         service_slug = (self.request.query_params.get("service_slug") or "").strip()
         if service_slug:
             qs = qs.filter(service_slug=service_slug)
+        return qs
+
+
+class BlogPostViewSet(_PublicReadAdminWriteViewSet):
+    queryset = BlogPost.objects.order_by("sort_order", "-created_at", "id")
+    serializer_class = BlogPostSerializer
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.action in ("list", "retrieve") and not is_staff_or_admin_user(
+            self.request.user
+        ):
+            return qs.filter(is_active=True)
         return qs
 
 

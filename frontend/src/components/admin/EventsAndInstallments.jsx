@@ -19,6 +19,23 @@ const SERVICE_EVENT_OPTIONS = [
   { value: "onsite-crew-cleanup", label: "Onsite Crew & Cleanup" },
 ];
 
+const SERVICE_EVENT_LABELS = new Map(
+  SERVICE_EVENT_OPTIONS.map((option) => [option.value, option.label])
+);
+
+const MENU_CATEGORY_LABELS = {
+  main: "Main Dish",
+  side: "Side & Accompaniment",
+  drink: "Drink & Beverage",
+  dessert: "Dessert",
+};
+
+function formatUnknownLabel(value) {
+  return String(value || "")
+    .replace(/[-_]/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 const ASSET_PRESETS = [
   "Standard Buffet Set (Chafing Dishes, Serving Spoons & Trays)",
   "Full Event Setup (Chafing Dishes, Tents, Tables & Utensils)",
@@ -91,8 +108,12 @@ export default function EventsAndInstallments({
   }, []);
 
   const menuChoices = catalogMenus.map((item) => {
-    const slugTag = item.service_slug || item.category || "";
-    return slugTag ? `${item.name} (${slugTag})` : item.name;
+    const categoryKey = item.service_slug || item.category || "";
+    const categoryLabel =
+      SERVICE_EVENT_LABELS.get(categoryKey) ||
+      MENU_CATEGORY_LABELS[categoryKey] ||
+      formatUnknownLabel(categoryKey);
+    return categoryLabel ? `${item.name} (${categoryLabel})` : item.name;
   });
 
   function getAllocationDraft(ev) {
@@ -294,7 +315,7 @@ export default function EventsAndInstallments({
             const serviceLabel =
               SERVICE_EVENT_OPTIONS.find((opt) => opt.value === rawServiceKey)
                 ?.label ||
-              rawServiceKey ||
+              formatUnknownLabel(rawServiceKey) ||
               "event";
             const agreementReady = hasConfirmedAgreement(ev);
             const initialPaymentReady = hasInitialPayment(

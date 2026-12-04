@@ -1,14 +1,18 @@
+import corporateImage from "../../assets/conferences and coporate.jpg";
+import eventsImage from "../../assets/gullaryGardenReception2.jpg";
+import foodImage from "../../assets/buffet.jpg";
+import supportImage from "../../assets/site.jpg";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
-import { STANDARD_SERVICE_SLUGS } from "../../config/publicServices";
+import { GENERAL_SERVICE_GROUPS } from "../../config/publicServices";
 import { useCatalog } from "../../hooks/useCatalog";
-import {
-  resolveItemImage,
-  SERVICE_TYPE_OPTIONS,
-} from "../components/admin/catalog/catalogConfig";
+import EventCard from "../shared/EventCard";
 
-const SERVICE_TYPE_LABELS = new Map(
-  SERVICE_TYPE_OPTIONS.map((opt) => [opt.value, opt.label])
-);
+const GROUP_IMAGES = {
+  events: eventsImage,
+  business: corporateImage,
+  food: foodImage,
+  support: supportImage,
+};
 
 function getServiceSlug(record) {
   return String(record?.service_slug || record?.category || record?.slug || "")
@@ -16,10 +20,57 @@ function getServiceSlug(record) {
     .toLowerCase();
 }
 
+const GROUP_COPY = {
+  en: {
+    events: {
+      title: "Event Catering",
+      summary:
+        "Catering for weddings, graduations, family gatherings, and private celebrations.",
+    },
+    business: {
+      title: "Corporate Hospitality",
+      summary:
+        "Conference catering, team meals, and refreshments for working sessions.",
+    },
+    food: {
+      title: "Menus & Live Stations",
+      summary:
+        "Buffets, interactive food stations, and menus tailored to dietary needs.",
+    },
+    support: {
+      title: "Onsite Event Support",
+      summary:
+        "Professional event crew, service support, and cleanup after your event.",
+    },
+  },
+  sw: {
+    events: {
+      title: "Upishi wa Hafla",
+      summary:
+        "Upishi wa harusi, mahafali, mikusanyiko ya familia, na sherehe binafsi.",
+    },
+    business: {
+      title: "Huduma za Kampuni",
+      summary:
+        "Upishi wa mikutano, milo ya timu, na viburudisho kwa mikutano ya kazi.",
+    },
+    food: {
+      title: "Menyu na Vituo vya Upishi",
+      summary:
+        "Buffet, vituo vya upishi, na menyu zinazozingatia mahitaji ya lishe.",
+    },
+    support: {
+      title: "Usaidizi wa Hafla",
+      summary:
+        "Wahudumu wa kitaalamu, usaidizi wa huduma, na usafi baada ya hafla.",
+    },
+  },
+};
+
 export default function ServiceDirectoryPage({
   onBookInquiry,
   onNavigate,
-  onOpenMenuSection,
+  onOpenServicePage,
 }) {
   const { tp, getServiceCopy, publicLang } = usePublicLanguage();
   const {
@@ -29,36 +80,9 @@ export default function ServiceDirectoryPage({
     error,
   } = useCatalog();
 
-  const services = STANDARD_SERVICE_SLUGS.map((slug) => {
-    const localized = getServiceCopy(slug);
-    const published = catalogServices.find((service) => service.slug === slug);
-    const usePublishedCopy = publicLang !== "sw";
-    const serviceTypeLabel =
-      SERVICE_TYPE_LABELS.get(published?.service_type) ||
-      published?.service_type ||
-      "";
-
-    return {
-      slug,
-      ...localized,
-      name:
-        usePublishedCopy && published?.title ? published.title : localized.name,
-      summary:
-        usePublishedCopy && published?.summary
-          ? published.summary
-          : localized.summary,
-      fit:
-        usePublishedCopy && published?.who_for
-          ? published.who_for
-          : localized.fit,
-      offer:
-        usePublishedCopy && published?.pricing_summary
-          ? published.pricing_summary
-          : localized.offer,
-      serviceTypeLabel: usePublishedCopy ? serviceTypeLabel : "",
-      imageUrl: published ? resolveItemImage(published) : "",
-    };
-  });
+  const publishedBySlug = new Map(
+    catalogServices.map((service) => [service.slug, service])
+  );
 
   const menuCounts = new Map();
 
@@ -84,6 +108,8 @@ export default function ServiceDirectoryPage({
       message: tp("catalogComingSoonLabel", "Menus coming soon"),
     };
   }
+
+  const copy = GROUP_COPY[publicLang] || GROUP_COPY.en;
 
   return (
     <section className="space-y-6 py-6 sm:py-8 md:py-10">
@@ -150,137 +176,50 @@ export default function ServiceDirectoryPage({
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-        {services.map((service) => {
-          const menuCount = menuCounts.get(service.slug) || 0;
-
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {GENERAL_SERVICE_GROUPS.map((group) => {
+          const text = copy[group.key];
           return (
-            <article
-              key={service.slug}
-              className="flex h-full flex-col gap-5 rounded-2xl border p-4 sm:p-5"
-              style={{
-                backgroundColor: "var(--gk-white)",
-                borderColor: "var(--gk-border-subtle)",
-              }}
-            >
-              <div className="space-y-4">
-                {service.imageUrl && (
-                  <div
-                    className="relative aspect-[4/3] w-full overflow-hidden rounded-xl"
-                    style={{ backgroundColor: "var(--gk-surface)" }}
-                  >
-                    <img
-                      src={service.imageUrl}
-                      alt={service.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                )}
-
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <h2
-                      className="text-lg font-bold leading-snug sm:text-xl"
-                      style={{
-                        color: "var(--gk-text-heading)",
-                        fontFamily: "var(--gk-font-body)",
-                        fontWeight: 700,
-                      }}
+            <div key={group.key} className="flex flex-col gap-3">
+              <EventCard
+                title={text.title}
+                caption={text.summary}
+                imageUrl={GROUP_IMAGES[group.key]}
+                variant="partner"
+              />
+              <div className="flex flex-wrap gap-2">
+                {group.serviceSlugs.map((slug) => {
+                  const service = publishedBySlug.get(slug);
+                  const localized = getServiceCopy(slug);
+                  const menuCount = menuCounts.get(slug) || 0;
+                  return (
+                    <button
+                      key={slug}
+                      type="button"
+                      onClick={() =>
+                        onOpenServicePage
+                          ? onOpenServicePage(slug)
+                          : onNavigate?.(slug)
+                      }
+                      className="gk-btn gk-btn-surface text-xs"
                     >
-                      {service.name}
-                    </h2>
-                    {service.serviceTypeLabel && (
-                      <p
-                        className="text-xs font-semibold"
-                        style={{ color: "var(--gk-text-muted)" }}
-                      >
-                        {service.serviceTypeLabel}
-                      </p>
-                    )}
-                  </div>
-                  {menuCount > 0 && (
-                    <span
-                      className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
-                      style={{
-                        backgroundColor: "var(--gk-red-soft)",
-                        color: "var(--gk-red)",
-                      }}
-                    >
-                      {menuCount}{" "}
-                      {tp(
-                        menuCount === 1 ? "menuAvailableLabel" : "menusCountLabel"
+                      {service?.title || localized.name}
+                      {menuCount > 0 && (
+                        <span className="ml-1 opacity-70">
+                          ({menuCount}{" "}
+                          {tp(
+                            menuCount === 1
+                              ? "menuAvailableLabel"
+                              : "menusCountLabel"
+                          )}
+                          )
+                        </span>
                       )}
-                    </span>
-                  )}
-                </div>
-
-                <dl className="space-y-3 text-sm leading-relaxed">
-                  {service.summary && (
-                    <div className="space-y-1">
-                      <dt
-                        className="text-xs font-bold uppercase tracking-wide"
-                        style={{ color: "var(--gk-text-muted)" }}
-                      >
-                        {tp("summaryLabel", "Summary")}
-                      </dt>
-                      <dd style={{ color: "var(--gk-text-body)" }}>
-                        {service.summary}
-                      </dd>
-                    </div>
-                  )}
-                  {service.fit && (
-                    <div className="space-y-1">
-                      <dt
-                        className="text-xs font-bold uppercase tracking-wide"
-                        style={{ color: "var(--gk-text-muted)" }}
-                      >
-                        {tp("whoItIsForLabel")}
-                      </dt>
-                      <dd style={{ color: "var(--gk-text-body)" }}>
-                        {service.fit}
-                      </dd>
-                    </div>
-                  )}
-                  {service.offer && (
-                    <div className="space-y-1">
-                      <dt
-                        className="text-xs font-bold uppercase tracking-wide"
-                        style={{ color: "var(--gk-text-muted)" }}
-                      >
-                        {tp("howWeOfferItLabel")}
-                      </dt>
-                      <dd style={{ color: "var(--gk-text-body)" }}>
-                        {service.offer}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
+                    </button>
+                  );
+                })}
               </div>
-
-              <div className="mt-auto flex flex-wrap gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => onNavigate?.(service.slug)}
-                  className="min-w-[7rem] flex-1 cursor-pointer rounded-xl border-0 px-3 py-2.5 text-xs font-bold no-underline transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
-                >
-                  {tp("openServicePageCta")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenMenuSection?.(service.slug)}
-                  className="min-w-[7rem] flex-1 cursor-pointer rounded-xl px-3 py-2.5 text-xs font-bold no-underline transition-colors"
-                  style={{
-                    backgroundColor: "transparent",
-                    color: "var(--gk-text-heading)",
-                    border: "1px solid var(--gk-border-subtle)",
-                  }}
-                >
-                  {tp("viewServiceMenusCta")}
-                </button>
-              </div>
-            </article>
+            </div>
           );
         })}
       </div>

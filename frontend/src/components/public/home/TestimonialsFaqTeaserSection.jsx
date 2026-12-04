@@ -8,9 +8,13 @@ const COPY = {
     author: "Event Host, Nakuru County",
     blogCta: "Catering Tips",
     faqHeading: "Booking & Payment FAQ",
+    faqQuestion: "How do I secure my event date?",
     faqText:
       "Lock your date with an agreed deposit, settle the balance before the event, and pay in KES via M-Pesa.",
     faqCta: "View FAQs",
+    sectionHeading: "Client Reviews & FAQs",
+    sectionSubtitle:
+      "Hear from event hosts and find helpful answers as you plan your event.",
   },
   sw: {
     feedbackHeading: "Wanachosema Wenyeji",
@@ -19,9 +23,13 @@ const COPY = {
     author: "Mwenyeji wa Hafla, Nakuru",
     blogCta: "Vidokezo vya Upishi",
     faqHeading: "Maswali ya Uhifadhi na Malipo",
+    faqQuestion: "Ninawezaje kuhifadhi tarehe ya hafla yangu?",
     faqText:
       "Hifadhi tarehe kwa malipo ya awali, maliza salio kabla ya tukio, na ulipe kwa KES kupitia M-Pesa.",
     faqCta: "Angalia Maswali",
+    sectionHeading: "Maoni ya Wateja na Maswali",
+    sectionSubtitle:
+      "Soma maoni ya wenyeji wa hafla na upate majibu muhimu unapopanga hafla yako.",
   },
 };
 
@@ -35,48 +43,64 @@ export default function TestimonialsFaqTeaserSection({ onNavigate }) {
       className="w-full min-w-0 max-w-full px-4 py-8 sm:px-8 sm:py-10"
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
-        <div className="gk-card flex min-w-0 flex-col justify-between gap-4 p-2 text-center">
-          <div className="min-w-0 space-y-3">
-            <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
-              {tp("homeTestimonialsHeading") || copy.feedbackHeading}
-            </h1>
-            <p className="text-sm leading-relaxed break-words">
-              &ldquo;{copy.quote}&rdquo;
-            </p>
-            <p className="text-xs font-bold break-words">
-              &mdash; {copy.author}
-            </p>
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => onNavigate("blog")}
-              className="gk-btn gk-btn-surface w-full sm:w-auto"
-            >
-              {tp("homeBlogCta") || copy.blogCta}
-            </button>
-          </div>
-        </div>
+      <div className="mx-auto max-w-7xl space-y-6">
+        <header className="mx-auto flex max-w-4xl flex-col items-center gap-3 text-center">
+          <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
+            {copy.sectionHeading}
+          </h1>
+          <p className="text-sm leading-relaxed break-words">
+            {copy.sectionSubtitle}
+          </p>
+        </header>
 
-        <div className="gk-card flex min-w-0 flex-col justify-between gap-4 p-2 text-center">
-          <div className="min-w-0 space-y-3">
-            <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
-              {tp("homeFaqHeading") || copy.faqHeading}
-            </h1>
-            <p className="text-sm leading-relaxed break-words">
-              {copy.faqText}
-            </p>
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => onNavigate("faq")}
-              className="gk-btn gk-btn-surface w-full sm:w-auto"
-            >
-              {tp("homeFaqCta") || copy.faqCta}
-            </button>
-          </div>
+        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-6">
+          <article className="gk-card flex min-w-0 flex-col justify-between gap-5 p-6 text-left sm:p-8">
+            <div className="min-w-0 space-y-4">
+              <h2 className="text-lg font-bold break-words sm:text-xl">
+                {tp("homeTestimonialsHeading") || copy.feedbackHeading}
+              </h2>
+              <blockquote className="text-sm leading-relaxed break-words sm:text-base">
+                &ldquo;{copy.quote}&rdquo;
+              </blockquote>
+              <p className="text-xs font-bold break-words sm:text-sm">
+                &mdash; {copy.author}
+              </p>
+            </div>
+            <div>
+              <button
+                type="button"
+                onClick={() => onNavigate("blog")}
+                className="gk-btn gk-btn-surface w-full sm:w-auto"
+              >
+                {tp("homeBlogCta") || copy.blogCta}
+              </button>
+            </div>
+          </article>
+
+          <article className="gk-card flex min-w-0 flex-col justify-between gap-5 p-6 text-left sm:p-8">
+            <div className="min-w-0 space-y-4">
+              <h2 className="text-lg font-bold break-words sm:text-xl">
+                {tp("homeFaqHeading") || copy.faqHeading}
+              </h2>
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold break-words sm:text-base">
+                  {copy.faqQuestion}
+                </h3>
+                <p className="text-sm leading-relaxed break-words">
+                  {copy.faqText}
+                </p>
+              </div>
+            </div>
+            <div>
+              <button
+                type="button"
+                onClick={() => onNavigate("faq")}
+                className="gk-btn gk-btn-surface w-full sm:w-auto"
+              >
+                {tp("homeFaqCta") || copy.faqCta}
+              </button>
+            </div>
+          </article>
         </div>
       </div>
     </section>

@@ -4,9 +4,8 @@
   INPUT_STYLE,
   MEDIA_TABS,
   PRICING_SUMMARY_OPTIONS,
-  SERVICE_SLUG_OPTIONS,
-  SERVICE_TYPE_OPTIONS,
   SERVING_INFO_OPTIONS,
+  SERVICE_SLUG_OPTIONS,
   WHO_FOR_OPTIONS,
 } from "./catalogConfig";
 import MediaFieldGroup from "./MediaFieldGroup";
@@ -18,7 +17,15 @@ function ensureOption(options, currentValue) {
   );
   return exists
     ? options
-    : [{ value: currentValue, label: currentValue }, ...options];
+    : [
+        {
+          value: currentValue,
+          label: currentValue
+            .replace(/[-_]/g, " ")
+            .replace(/\b\w/g, (letter) => letter.toUpperCase()),
+        },
+        ...options,
+      ];
 }
 
 function toSelectOptions(list) {
@@ -140,12 +147,6 @@ export default function CatalogItemForm({
 }) {
   const setField = (key) => (val) => onFieldChange(key, val);
 
-  const serviceSlugOptions = toSelectOptions(
-    ensureOption(SERVICE_SLUG_OPTIONS, form.service_slug)
-  );
-  const serviceTypeOptions = toSelectOptions(
-    ensureOption(SERVICE_TYPE_OPTIONS, form.service_type)
-  );
   const servingOptions = toSelectOptions(
     ensureOption(SERVING_INFO_OPTIONS, form.serving_info)
   );
@@ -160,6 +161,12 @@ export default function CatalogItemForm({
   );
   const galleryLocations = toSelectOptions(
     ensureOption(GALLERY_LOCATION_OPTIONS, form.location)
+  );
+  const serviceOptions = toSelectOptions(
+    ensureOption(
+      SERVICE_SLUG_OPTIONS,
+      activeTab === "services" ? form.slug : form.service_slug
+    )
   );
 
   const activeFlag = {
@@ -176,7 +183,9 @@ export default function CatalogItemForm({
     onChange: setField("is_featured"),
   };
 
-  const effectivePreview = previewUrl || form.existingImage || "";
+  const effectivePreview =
+    previewUrl || (form.removeImage ? "" : form.existingImage) || "";
+  const itemLabel = activeTab === "blog" ? "Blog Post" : currentTab.label;
 
   return (
     <form
@@ -192,12 +201,13 @@ export default function CatalogItemForm({
         style={{ backgroundColor: "var(--gk-white)" }}
       >
         <h3 id="catalog-form-title" className="text-base font-extrabold">
-          {editingId ? `Edit ${currentTab.label}` : `New ${currentTab.label}`}
+          {editingId ? `Edit ${itemLabel}` : `New ${itemLabel}`}
         </h3>
         <button
           type="button"
           onClick={onReset}
-          className="rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer"
+          disabled={saving}
+          className="rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer disabled:opacity-60"
           style={{ borderColor: "var(--gk-border)" }}
         >
           {editingId ? "Cancel" : "Close"}
@@ -230,6 +240,13 @@ export default function CatalogItemForm({
             label="Subtitle"
             value={form.subtitle}
             onChange={setField("subtitle")}
+          />
+          <SelectField
+            label="Related service"
+            required
+            value={form.service_slug}
+            onChange={setField("service_slug")}
+            options={serviceOptions}
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <TextField
@@ -281,10 +298,11 @@ export default function CatalogItemForm({
               onChange={setField("name")}
             />
             <SelectField
-              label="Service"
+              label="Related service"
+              required
               value={form.service_slug}
               onChange={setField("service_slug")}
-              options={serviceSlugOptions}
+              options={serviceOptions}
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -340,10 +358,11 @@ export default function CatalogItemForm({
               onChange={setField("title")}
             />
             <SelectField
-              label="Service Type"
-              value={form.service_type}
-              onChange={setField("service_type")}
-              options={serviceTypeOptions}
+              label="Service category"
+              required
+              value={form.slug}
+              onChange={setField("slug")}
+              options={serviceOptions}
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -368,6 +387,69 @@ export default function CatalogItemForm({
             value={form.summary}
             onChange={setField("summary")}
           />
+          <TextField
+            label="Overview"
+            type="textarea"
+            rows={3}
+            value={form.overview}
+            onChange={setField("overview")}
+          />
+          <TextField
+            label="Service Area"
+            value={form.where}
+            onChange={setField("where")}
+          />
+          <TextField
+            label="What's Included"
+            type="textarea"
+            value={form.included}
+            onChange={setField("included")}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <TextField
+              label="Next Step"
+              value={form.next_step}
+              onChange={setField("next_step")}
+            />
+            <TextField
+              label="Primary Call to Action"
+              value={form.cta_primary}
+              onChange={setField("cta_primary")}
+            />
+          </div>
+          <TextField
+            label="Secondary Call to Action"
+            value={form.cta_secondary}
+            onChange={setField("cta_secondary")}
+          />
+          <FlagsGroup flags={[activeFlag]} />
+        </>
+      )}
+
+      {activeTab === "blog" && (
+        <>
+          <TextField
+            label="Post Title"
+            required
+            value={form.title}
+            onChange={setField("title")}
+          />
+          <TextField
+            label="Short Summary"
+            type="textarea"
+            rows={3}
+            required
+            value={form.summary}
+            onChange={setField("summary")}
+          />
+          <TextField
+            label="Article Content"
+            type="textarea"
+            rows={12}
+            required
+            value={form.content}
+            onChange={setField("content")}
+          />
           <FlagsGroup flags={[activeFlag]} />
         </>
       )}
@@ -382,10 +464,11 @@ export default function CatalogItemForm({
               onChange={setField("title")}
             />
             <SelectField
-              label="Service"
+              label="Related service"
+              required
               value={form.service_slug}
               onChange={setField("service_slug")}
-              options={serviceSlugOptions}
+              options={serviceOptions}
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -413,7 +496,7 @@ export default function CatalogItemForm({
 
       {MEDIA_TABS.has(activeTab) && (
         <MediaFieldGroup
-          label={`${currentTab.label} Image`}
+          label={activeTab === "blog" ? "Cover Image" : `${currentTab.label} Image`}
           imageFile={form.imageFile}
           previewUrl={effectivePreview}
           onFileChange={onFileChange}
@@ -453,8 +536,8 @@ export default function CatalogItemForm({
         {saving
           ? "Saving..."
           : editingId
-          ? `Update ${currentTab.label}`
-          : `Save ${currentTab.label}`}
+          ? `Update ${itemLabel}`
+          : `Save ${itemLabel}`}
       </button>
     </form>
   );

@@ -1,8 +1,13 @@
-from django.test import TestCase
+from io import BytesIO
+from tempfile import TemporaryDirectory
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 from rest_framework.test import APIClient
 
-from .models import MenuItem
+from .models import BlogPost, MenuItem, ServiceOffering
 
 
 class PublicCatalogAndInquiryTests(TestCase):
@@ -30,6 +35,49 @@ class PublicCatalogAndInquiryTests(TestCase):
         self.assertEqual(response.data["package_topic"], "Weddings & Receptions")
         self.assertTrue(response.data["custom_menu_requested"])
 
+    def test_public_inquiry_data_is_persisted_and_available_to_admin(self):
+        from django.contrib.auth import get_user_model
+
+        message = (
+            "Estimated budget (KES): KES 50000\n"
+            "Dietary needs or menu preferences: No nuts\n"
+            "Garden wedding consultation"
+        )
+        response = self.client.post(
+            reverse("inquiry-list"),
+            {
+                "full_name": "Jane Wanjiku",
+                "phone": "0712345678",
+                "email": "jane@example.com",
+                "event_date": "2027-01-20",
+                "estimated_guests": 120,
+                "package_interest": "Weddings & Receptions",
+                "custom_menu_requested": True,
+                "message": message,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+
+        admin = get_user_model().objects.create_superuser(
+            username="inquiry-admin",
+            email="inquiry-admin@example.com",
+            password="test-password",
+        )
+        self.client.force_authenticate(user=admin)
+        admin_response = self.client.get(reverse("inquiry-list"))
+
+        self.assertEqual(admin_response.status_code, 200)
+        inquiry = admin_response.data[0]
+        self.assertEqual(inquiry["name"], "Jane Wanjiku")
+        self.assertEqual(inquiry["email"], "jane@example.com")
+        self.assertEqual(inquiry["event_date"], "2027-01-20")
+        self.assertEqual(inquiry["estimated_guests"], 120)
+        self.assertEqual(inquiry["package_topic"], "Weddings & Receptions")
+        self.assertTrue(inquiry["custom_menu_requested"])
+        self.assertEqual(inquiry["message"], message)
+
     def test_catalog_endpoint_returns_active_menu_items(self):
         MenuItem.objects.create(
             name="Pilau",
@@ -44,3 +92,217 @@ class PublicCatalogAndInquiryTests(TestCase):
         self.assertEqual(response.data["currency"], "KES")
         self.assertEqual(len(response.data["menus"]), 1)
         self.assertEqual(response.data["menus"][0]["name"], "Pilau")
+
+    def test_admin_created_catalog_items_are_available_to_public_catalog(self):
+        from django.contrib.auth import get_user_model
+
+        admin = get_user_model().objects.create_superuser(
+            username="catalog-admin",
+            email="admin@example.com",
+            password="test-password",
+        )
+        self.client.force_authenticate(user=admin)
+
+        service_response = self.client.post(
+            reverse("service-offering-list"),
+            {
+                "title": "Custom Events",
+                "slug": "custom-events",
+                "summary": "Catering for custom events.",
+            },
+            format="json",
+        )
+        menu_response = self.client.post(
+            reverse("menu-item-list"),
+            {
+                "name": "Pilau",
+                "category": MenuItem.Category.MAIN,
+                "service_slug": "custom-events",
+            },
+            format="json",
+        )
+        package_response = self.client.post(
+            reverse("catering-package-list"),
+            {
+                "name": "Custom Package",
+                "service_slug": "custom-events",
+                "price_kes": "1500.00",
+                "features": ["Pilau", "Salad"],
+            },
+            format="json",
+        )
+        gallery_response = self.client.post(
+            reverse("gallery-item-list"),
+            {
+                "title": "Custom Event Setup",
+                "service_slug": "custom-events",
+            },
+            format="json",
+        )
+
+        self.assertEqual(service_response.status_code, 201, service_response.data)
+        self.assertEqual(menu_response.status_code, 201, menu_response.data)
+        self.assertEqual(package_response.status_code, 201, package_response.data)
+        self.assertEqual(gallery_response.status_code, 201, gallery_response.data)
+
+        self.client.force_authenticate(user=None)
+        public_response = self.client.get(reverse("catalog-overview"))
+
+        self.assertEqual(public_response.status_code, 200)
+        self.assertEqual(
+            [service["slug"] for service in public_response.data["services"]],
+            ["custom-events"],
+        )
+        self.assertEqual(
+            [item["name"] for item in public_response.data["menus"]],
+            ["Pilau"],
+        )
+        self.assertEqual(
+            [item["name"] for item in public_response.data["packages"]],
+            ["Custom Package"],
+        )
+        self.assertEqual(
+            [item["title"] for item in public_response.data["gallery"]],
+            ["Custom Event Setup"],
+        )
+
+    def test_admin_service_image_upload_is_saved_and_visible_in_public_catalog(self):
+        from django.contrib.auth import get_user_model
+
+        admin = get_user_model().objects.create_superuser(
+            username="service-image-admin",
+            email="service-image-admin@example.com",
+            password="test-password",
+        )
+        self.client.force_authenticate(user=admin)
+
+        image_buffer = BytesIO()
+        Image.new("RGB", (1, 1), color="red").save(image_buffer, format="PNG")
+
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    reverse("service-offering-list"),
+                    {
+                        "title": "Wedding Catering",
+                        "slug": "weddings-receptions",
+                        "summary": "Catering for wedding receptions.",
+                        "is_active": True,
+                        "image": SimpleUploadedFile(
+                            "wedding.png",
+                            image_buffer.getvalue(),
+                            content_type="image/png",
+                        ),
+                    },
+                    format="multipart",
+                )
+
+                self.assertEqual(response.status_code, 201, response.data)
+                self.assertTrue(response.data["resolved_image_url"])
+                self.assertEqual(ServiceOffering.objects.count(), 1)
+                service = ServiceOffering.objects.get()
+                self.assertTrue(service.is_active)
+                self.assertTrue(service.image.storage.exists(service.image.name))
+
+                self.client.force_authenticate(user=None)
+                catalog_response = self.client.get(reverse("catalog-overview"))
+
+                self.assertEqual(catalog_response.status_code, 200)
+                self.assertEqual(
+                    len(catalog_response.data["services"]),
+                    1,
+                    catalog_response.data,
+                )
+                self.assertTrue(catalog_response.data["services"][0]["resolved_image_url"])
+
+
+class BlogPostFlowTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_admin_blog_post_is_stored_managed_and_published_to_public(self):
+        from django.contrib.auth import get_user_model
+
+        admin = get_user_model().objects.create_superuser(
+            username="blog-admin",
+            email="blog-admin@example.com",
+            password="test-password",
+        )
+        self.client.force_authenticate(user=admin)
+
+        image_buffer = BytesIO()
+        Image.new("RGB", (1, 1), color="red").save(image_buffer, format="PNG")
+
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                create_response = self.client.post(
+                    reverse("blog-post-list"),
+                    {
+                        "title": "Planning a Great Event",
+                        "summary": "A concise guide to planning event catering.",
+                        "content": "Start with the guest list.\nThen plan the menu.",
+                        "is_active": "false",
+                        "image": SimpleUploadedFile(
+                            "event-guide.png",
+                            image_buffer.getvalue(),
+                            content_type="image/png",
+                        ),
+                    },
+                    format="multipart",
+                )
+
+                self.assertEqual(create_response.status_code, 201, create_response.data)
+                post = BlogPost.objects.get()
+                self.assertEqual(post.slug, "planning-a-great-event")
+                self.assertEqual(post.content, "Start with the guest list.\nThen plan the menu.")
+                self.assertFalse(post.is_active)
+                self.assertTrue(post.image.storage.exists(post.image.name))
+
+                admin_list = self.client.get(reverse("blog-post-list"))
+                self.assertEqual(admin_list.status_code, 200)
+                self.assertEqual(len(admin_list.data), 1)
+
+                self.client.force_authenticate(user=None)
+                public_list = self.client.get(reverse("blog-post-list"))
+                self.assertEqual(public_list.status_code, 200)
+                self.assertEqual(public_list.data, [])
+
+                self.client.force_authenticate(user=admin)
+                publish_response = self.client.patch(
+                    reverse("blog-post-detail", args=[post.id]),
+                    {"is_active": True},
+                    format="json",
+                )
+                self.assertEqual(publish_response.status_code, 200, publish_response.data)
+
+                self.client.force_authenticate(user=None)
+                public_list = self.client.get(reverse("blog-post-list"))
+                self.assertEqual(public_list.status_code, 200)
+                self.assertEqual(len(public_list.data), 1)
+                self.assertEqual(public_list.data[0]["title"], "Planning a Great Event")
+                self.assertEqual(
+                    public_list.data[0]["content"],
+                    "Start with the guest list.\nThen plan the menu.",
+                )
+                self.assertTrue(public_list.data[0]["resolved_image_url"])
+
+                self.client.force_authenticate(user=admin)
+                delete_response = self.client.delete(
+                    reverse("blog-post-detail", args=[post.id])
+                )
+                self.assertEqual(delete_response.status_code, 204)
+                self.assertFalse(BlogPost.objects.exists())
+
+    def test_public_users_cannot_create_blog_posts(self):
+        response = self.client.post(
+            reverse("blog-post-list"),
+            {
+                "title": "Unauthorized article",
+                "summary": "Must not be stored.",
+                "content": "Only administrators can create articles.",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(BlogPost.objects.exists())

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import {
   DEFAULT_WORKSPACE_SETTINGS,
@@ -28,10 +28,6 @@ export default function SettingsView({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    setSettings(buildSettingsState(initialSettings, settingDefinitions));
-  }, [initialSettings, settingDefinitions]);
 
   function handleToggle(key) {
     setSettings((prev) => {

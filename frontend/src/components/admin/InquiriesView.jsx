@@ -350,6 +350,7 @@ export default function InquiriesView({
           {filteredInquiries.map((inq) => {
             const clientName = inq.full_name || inq.name || "Client";
             const interestLabel = inq.package_interest || inq.package_topic;
+            const guestCount = inq.estimated_guests ?? inq.guest_count;
             const isCustomConsultation = Boolean(
               inq.custom_menu_requested ||
                 String(inq.message || "").includes("[CUSTOM MENU CONSULTATION]")
@@ -386,7 +387,7 @@ export default function InquiriesView({
                     {inq.event_date
                       ? ` • Date: ${formatShortDate(inq.event_date)}`
                       : ""}
-                    {inq.guest_count ? ` • ${inq.guest_count} guests` : ""}
+                    {guestCount ? ` • ${guestCount} guests` : ""}
                   </p>
 
                   {inq.message && (
