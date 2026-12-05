@@ -9,12 +9,34 @@ import LoginView from "./components/shared/LoginView";
 import AdminDashboard from "./components/admin/AdminDashboard";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
-import { SERVICE_ROUTES } from "./components/public/ServiceDetailPage";
 
 const HomePage = lazy(() => import("./components/public/HomePage"));
 const AboutPage = lazy(() => import("./components/public/AboutPage"));
 const ServicesPage = lazy(() => import("./components/public/ServicesPage"));
-const ServiceDetailPage = lazy(() => import("./components/public/ServiceDetailPage"));
+const WeddingsReceptionsPage = lazy(
+  () => import("./components/public/services/WeddingsReceptionsPage")
+);
+const CorporateConferencesPage = lazy(
+  () => import("./components/public/services/CorporateConferencesPage")
+);
+const GraduationsFamilyGatheringsPage = lazy(
+  () => import("./components/public/services/GraduationsFamilyGatheringsPage")
+);
+const PrivatePartiesMilestonesPage = lazy(
+  () => import("./components/public/services/PrivatePartiesMilestonesPage")
+);
+const TeaBreaksRefreshmentsPage = lazy(
+  () => import("./components/public/services/TeaBreaksRefreshmentsPage")
+);
+const BuffetLiveStationsPage = lazy(
+  () => import("./components/public/services/BuffetLiveStationsPage")
+);
+const CustomDietaryMenusPage = lazy(
+  () => import("./components/public/services/CustomDietaryMenusPage")
+);
+const OnsiteCrewCleanupPage = lazy(
+  () => import("./components/public/services/OnsiteCrewCleanupPage")
+);
 const MenusPage = lazy(() => import("./components/public/MenusPage"));
 const GalleryPage = lazy(() => import("./components/public/GalleryPage"));
 const PricingPage = lazy(() => import("./components/public/PricingPage"));
@@ -23,15 +45,22 @@ const BlogPage = lazy(() => import("./components/public/BlogPage"));
 const TestimonialsPage = lazy(() => import("./components/public/TestimonialsPage"));
 const ContactPage = lazy(() => import("./components/public/ContactPage"));
 
-const SERVICE_PAGE_BY_SLUG = Object.fromEntries(
-  SERVICE_ROUTES.map((item) => [item.slug, item.index])
-);
+const SERVICE_SLUGS = new Set([
+  "weddings-receptions",
+  "corporate-conferences",
+  "graduations-family-gatherings",
+  "private-parties-milestones",
+  "tea-breaks-refreshments",
+  "buffet-live-stations",
+  "custom-dietary-menus",
+  "onsite-crew-cleanup",
+]);
 
 const PUBLIC_PAGES = new Set([
   "home",
   "about",
   "services",
-  ...Object.keys(SERVICE_PAGE_BY_SLUG),
+  ...SERVICE_SLUGS,
   "menus",
   "gallery",
   "pricing",
@@ -345,8 +374,6 @@ function GistyKitchenApp() {
     );
   }
 
-  const dedicatedServiceIndex = SERVICE_PAGE_BY_SLUG[publicPage];
-
   return (
     <PublicLanguageProvider>
       <div className="gk-page flex flex-col pt-16 md:pt-[70px]">
@@ -372,9 +399,50 @@ function GistyKitchenApp() {
                 onNavigate={handleSelectPublicPage}
               />
             )}
-            {typeof dedicatedServiceIndex === "number" && (
-              <ServiceDetailPage
-                serviceIndex={dedicatedServiceIndex}
+            {publicPage === "weddings-receptions" && (
+              <WeddingsReceptionsPage
+                onBookInquiry={handleBookPackage}
+                onNavigate={handleSelectPublicPage}
+              />
+            )}
+            {publicPage === "corporate-conferences" && (
+              <CorporateConferencesPage
+                onBookInquiry={handleBookPackage}
+                onNavigate={handleSelectPublicPage}
+              />
+            )}
+            {publicPage === "graduations-family-gatherings" && (
+              <GraduationsFamilyGatheringsPage
+                onBookInquiry={handleBookPackage}
+                onNavigate={handleSelectPublicPage}
+              />
+            )}
+            {publicPage === "private-parties-milestones" && (
+              <PrivatePartiesMilestonesPage
+                onBookInquiry={handleBookPackage}
+                onNavigate={handleSelectPublicPage}
+              />
+            )}
+            {publicPage === "tea-breaks-refreshments" && (
+              <TeaBreaksRefreshmentsPage
+                onBookInquiry={handleBookPackage}
+                onNavigate={handleSelectPublicPage}
+              />
+            )}
+            {publicPage === "buffet-live-stations" && (
+              <BuffetLiveStationsPage
+                onBookInquiry={handleBookPackage}
+                onNavigate={handleSelectPublicPage}
+              />
+            )}
+            {publicPage === "custom-dietary-menus" && (
+              <CustomDietaryMenusPage
+                onBookInquiry={handleBookPackage}
+                onNavigate={handleSelectPublicPage}
+              />
+            )}
+            {publicPage === "onsite-crew-cleanup" && (
+              <OnsiteCrewCleanupPage
                 onBookInquiry={handleBookPackage}
                 onNavigate={handleSelectPublicPage}
               />
