@@ -95,7 +95,7 @@ function buildRoutePath(nextMode, nextPage = "home") {
     return "/portal";
   }
   const cleanPage = PUBLIC_PAGES.has(nextPage) ? nextPage : "home";
-  return cleanPage === "home" ? "/" : /;
+  return cleanPage === "home" ? "/" : "/" + cleanPage;
 }
 
 function writePathRoute(nextMode, nextPage = "home", { replace = false } = {}) {
@@ -480,3 +480,4 @@ export default function App() {
     </ThemeProvider>
   );
 }
+
