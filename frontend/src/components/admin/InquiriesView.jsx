@@ -7,6 +7,30 @@ import {
 } from "../../config/adminWorkspaceConfig";
 import { formatKes, formatShortDate } from "../../utils/formatters";
 
+const SERVICE_SLUG_TO_EVENT_TYPE = {
+  "weddings-receptions": "wedding",
+  "corporate-conferences": "corporate",
+  "graduations-family-gatherings": "graduation",
+  "private-parties-milestones": "birthday",
+  "tea-breaks-refreshments": "corporate",
+  "buffet-live-stations": "other",
+  "custom-dietary-menus": "other",
+  "onsite-crew-cleanup": "other",
+};
+
+function inferEventTypeFromInquiry(inq, fallback) {
+  const haystack = `${inq?.package_interest || ""} ${
+    inq?.package_topic || ""
+  } ${inq?.message || ""}`.toLowerCase();
+
+  for (const [slug, mappedType] of Object.entries(SERVICE_SLUG_TO_EVENT_TYPE)) {
+    if (haystack.includes(slug)) return mappedType;
+    const tokens = slug.split("-").filter((t) => t.length > 3);
+    if (tokens.some((tok) => haystack.includes(tok))) return mappedType;
+  }
+  return fallback;
+}
+
 export default function InquiriesView({
   inquiries,
   canManageEvents,
@@ -47,10 +71,12 @@ export default function InquiriesView({
       : safeInquiries.filter((inq) => inq.status === statusFilter);
 
   function openConvertModal(inq) {
-    const parts = [inq.name, inq.package_topic].filter(Boolean);
+    const labelName = inq.full_name || inq.name || "";
+    const interest = inq.package_interest || inq.package_topic || "";
+    const parts = [labelName, interest].filter(Boolean);
     setConvertingInquiry(inq);
     setEventName(parts.join(WORKSPACE_DEFAULTS.inquiryTitleSeparator));
-    setEventType(defaultEventCategory);
+    setEventType(inferEventTypeFromInquiry(inq, defaultEventCategory));
     setTotalQuote("");
     setDepositAmount("");
     setNotes(inq.message || "");
@@ -64,7 +90,10 @@ export default function InquiriesView({
     setError("");
     try {
       await cateringApi.updateInquiryStatus(inq.id, nextStatus);
-      setFeedback(`Updated inquiry #${inq.id} (${inq.name}) to ${nextStatus}.`);
+      const displayName = inq.full_name || inq.name || `#${inq.id}`;
+      setFeedback(
+        `Updated inquiry #${inq.id} (${displayName}) to ${nextStatus}.`
+      );
       await onInquiriesChanged();
     } catch (err) {
       setError(err.message || "Could not update inquiry status.");
@@ -100,9 +129,9 @@ export default function InquiriesView({
         notes: notes.trim(),
       });
       setFeedback(
-        `Converted inquiry #${convertingInquiry.id} into event "${res.event.event_name}" with ${formatKes(
-          numericDeposit
-        )} agreed deposit.`
+        `Converted inquiry #${convertingInquiry.id} into event "${
+          res?.event?.event_name || eventName.trim()
+        }" with ${formatKes(numericDeposit)} agreed deposit.`
       );
       setConvertingInquiry(null);
       await onInquiriesChanged();
@@ -123,11 +152,12 @@ export default function InquiriesView({
       <header className="gk-surface-card p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-1">
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Customer Catering Inquiries
+            Customer Catering Inquiries &amp; Consultations
           </h2>
           <p className="text-sm opacity-80 max-w-2xl">
-            Review incoming requests, update follow-up status, and convert
-            confirmed leads into events with agreed deposits.
+            Review event inquiries and custom menu consultations, update
+            follow-up status, and convert confirmed leads into events with agreed
+            deposits.
           </p>
         </div>
 
@@ -171,23 +201,19 @@ export default function InquiriesView({
           style={{ borderColor: "var(--gk-red)" }}
         >
           <div
-            className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b"
+            className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b"
             style={{ borderColor: "var(--gk-border)" }}
           >
-            <div className="space-y-1">
-              <span className="gk-badge-red">
-                Convert Lead #{convertingInquiry.id}
-              </span>
-              <h3 className="text-xl font-extrabold pt-1">
-                Create Event for {convertingInquiry.name}
+            <div>
+              <h3 className="text-lg font-extrabold">
+                Convert Inquiry #{convertingInquiry.id} to Event
               </h3>
               <p className="text-xs opacity-75">
-                Phone: <strong>{convertingInquiry.phone}</strong> &bull;
-                Requested Date:{" "}
-                <strong>{formatShortDate(convertingInquiry.event_date)}</strong>
+                {convertingInquiry.full_name || convertingInquiry.name} &bull;{" "}
+                {convertingInquiry.phone} &bull;{" "}
+                {formatShortDate(convertingInquiry.event_date)}
               </p>
             </div>
-
             <button
               type="button"
               onClick={() => setConvertingInquiry(null)}
@@ -198,256 +224,212 @@ export default function InquiriesView({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase">Event Name *</span>
+            <label className="block space-y-1 sm:col-span-2">
+              <span className="text-xs font-bold">Event Name</span>
               <input
                 type="text"
+                required
                 value={eventName}
                 onChange={(e) => setEventName(e.target.value)}
-                required
-                className="w-full rounded-lg border px-3.5 py-2 text-sm"
+                className="w-full rounded-lg border px-3 py-2 text-sm"
                 style={inputStyle}
               />
             </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase">Event Category *</span>
+            <label className="block space-y-1">
+              <span className="text-xs font-bold">Event Category</span>
               <select
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value)}
-                className="w-full rounded-lg border px-3.5 py-2 text-sm font-semibold"
+                className="w-full rounded-lg border px-3 py-2 text-sm font-semibold"
                 style={inputStyle}
               >
-                {eventCategoryOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
+                {eventCategoryOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
               </select>
             </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase">
-                Total Quote (KES) *
-              </span>
+            <label className="block space-y-1">
+              <span className="text-xs font-bold">Total Quote (KES)</span>
               <input
                 type="number"
                 min="1"
-                step="0.01"
+                step="1"
+                required
                 value={totalQuote}
                 onChange={(e) => setTotalQuote(e.target.value)}
-                placeholder="120000"
-                required
-                className="w-full rounded-lg border px-3.5 py-2 text-sm font-bold tabular-nums"
+                className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
                 style={inputStyle}
               />
             </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase">
-                Agreed Deposit (KES) *
-              </span>
+            <label className="block space-y-1">
+              <span className="text-xs font-bold">Agreed Deposit (KES)</span>
               <input
                 type="number"
                 min="1"
-                step="0.01"
+                step="1"
+                required
                 value={depositAmount}
                 onChange={(e) => setDepositAmount(e.target.value)}
-                placeholder="50000"
-                required
-                className="w-full rounded-lg border px-3.5 py-2 text-sm font-bold tabular-nums"
-                style={inputStyle}
-              />
-            </label>
-          </div>
-
-          <div
-            className="rounded-xl p-4 border grid grid-cols-1 lg:grid-cols-12 gap-4 items-end"
-            style={{
-              backgroundColor: "var(--gk-surface)",
-              borderColor: "var(--gk-border)",
-            }}
-          >
-            <label className="lg:col-span-8 block space-y-1.5">
-              <span className="text-xs font-bold uppercase">
-                Event Notes &amp; Venue Details
-              </span>
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full rounded-lg border px-3.5 py-2 text-sm"
+                className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
                 style={inputStyle}
               />
             </label>
 
             <div
-              className="lg:col-span-4 rounded-lg px-4 py-2.5 border"
+              className="rounded-lg border px-3.5 py-2 text-xs tabular-nums flex flex-col justify-center sm:col-span-2 lg:col-span-3"
               style={{
-                backgroundColor: "var(--gk-white)",
+                backgroundColor: "var(--gk-surface)",
                 borderColor: "var(--gk-border)",
               }}
             >
-              <div className="flex items-center justify-between text-[11px] font-bold uppercase opacity-70">
-                <span>Remaining Balance</span>
-                {numericTotal > 0 && <span>{100 - depositPct}% Due</span>}
-              </div>
-              <span
-                className="text-lg font-extrabold tabular-nums"
-                style={{ color: "var(--gk-red)" }}
-              >
-                {formatKes(remainingBalance)}
+              <span>
+                Deposit Share: <strong>{depositPct}%</strong> &bull; Remaining
+                Balance: <strong>{formatKes(remainingBalance)}</strong>
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-end">
+          <label className="block space-y-1">
+            <span className="text-xs font-bold">Event Notes</span>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full rounded-lg border px-3 py-2 text-sm"
+              style={inputStyle}
+            />
+          </label>
+
+          <div className="flex justify-end gap-2">
             <button
               type="submit"
               disabled={busyId === convertingInquiry.id}
-              className="gk-btn gk-btn-red px-6 py-2.5 text-sm font-bold"
+              className="gk-btn gk-btn-red text-xs py-2.5 px-5"
             >
               {busyId === convertingInquiry.id
                 ? "Converting..."
-                : "Confirm & Create Event"}
+                : "Create Event from Inquiry"}
             </button>
           </div>
         </form>
       )}
 
-      <section className="gk-card p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {statusFilters.map((status) => {
-              const active = statusFilter === status;
-              return (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => setStatusFilter(status)}
-                  className={
-                    active
-                      ? "gk-btn gk-btn-red text-xs py-1.5 px-3 capitalize"
-                      : "gk-btn gk-btn-black text-xs py-1.5 px-3 opacity-75 hover:opacity-100 capitalize"
-                  }
-                >
-                  {status}
-                </button>
-              );
-            })}
-          </div>
-          <span className="text-xs font-bold opacity-70 tabular-nums">
-            Showing {filteredInquiries.length} of {safeInquiries.length}
-          </span>
+      <div className="flex flex-wrap gap-2">
+        {statusFilters.map((st) => {
+          const active = statusFilter === st;
+          return (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStatusFilter(st)}
+              className={
+                active
+                  ? "gk-btn gk-btn-red text-xs py-2 px-4 capitalize"
+                  : "gk-btn gk-btn-black text-xs py-2 px-4 capitalize opacity-80 hover:opacity-100"
+              }
+            >
+              {st}
+            </button>
+          );
+        })}
+      </div>
+
+      {filteredInquiries.length === 0 ? (
+        <div
+          className="gk-card p-8 text-center text-sm opacity-75"
+          style={{ borderColor: "var(--gk-border)" }}
+        >
+          No inquiries in this filter.
         </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredInquiries.map((inq) => {
+            const clientName = inq.full_name || inq.name || "Client";
+            const interestLabel = inq.package_interest || inq.package_topic;
+            const isCustomConsultation = Boolean(
+              inq.custom_menu_requested ||
+                String(inq.message || "").includes("[CUSTOM MENU CONSULTATION]")
+            );
 
-        {filteredInquiries.length === 0 ? (
-          <div
-            className="rounded-xl p-8 text-center text-sm border border-dashed"
-            style={{ borderColor: "var(--gk-border)" }}
-          >
-            No inquiries match the selected filter.
-          </div>
-        ) : (
-          <div
-            className="overflow-x-auto rounded-xl border"
-            style={{ borderColor: "var(--gk-border)" }}
-          >
-            <table className="w-full text-sm text-left">
-              <thead
-                style={{
-                  backgroundColor: "var(--gk-black)",
-                  color: "var(--gk-white)",
-                }}
+            return (
+              <article
+                key={inq.id}
+                className="gk-card p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
-                <tr className="text-[11px] uppercase tracking-wider">
-                  <th className="py-3 px-4">Client</th>
-                  <th className="py-3 px-4">Event Date</th>
-                  <th className="py-3 px-4">Package / Topic</th>
-                  <th className="py-3 px-4">Inquiry Notes</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredInquiries.map((inq) => (
-                  <tr
-                    key={inq.id}
-                    className="border-t align-top"
-                    style={{ borderColor: "var(--gk-border)" }}
-                  >
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <p className="font-extrabold">{inq.name}</p>
-                      <span className="text-xs opacity-75">{inq.phone}</span>
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-xs whitespace-nowrap">
-                      {formatShortDate(inq.event_date)}
-                    </td>
-                    <td className="py-3.5 px-4 font-semibold">
-                      {inq.package_topic}
-                    </td>
-                    <td className="py-3.5 px-4 max-w-xs">
-                      <p className="text-xs leading-relaxed opacity-85">
-                        {inq.message || "—"}
-                      </p>
-                      {inq.converted_event_name && (
-                        <div className="mt-1.5">
-                          <span className="gk-badge-black">
-                            Event: {inq.converted_event_name}
-                          </span>
-                        </div>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span
-                        className={
-                          inq.status === "new" ? "gk-badge-red" : "gk-badge-black"
-                        }
-                      >
-                        {inq.status}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <select
-                          aria-label={`Status for inquiry ${inq.id}`}
-                          value={inq.status}
-                          disabled={
-                            busyId === inq.id || inq.status === "converted"
-                          }
-                          onChange={(e) =>
-                            handleStatusChange(inq, e.target.value)
-                          }
-                          className="rounded-lg border px-2.5 py-1.5 text-xs font-bold disabled:opacity-60"
-                          style={inputStyle}
-                        >
-                          <option value="new">New</option>
-                          <option value="contacted">Contacted</option>
-                          <option value="converted" disabled>
-                            Converted
-                          </option>
-                          <option value="closed">Closed</option>
-                        </select>
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-extrabold text-base">{clientName}</h3>
+                    <span
+                      className={
+                        inq.status === "converted"
+                          ? "gk-badge-black"
+                          : "gk-badge-red"
+                      }
+                    >
+                      {inq.status || "new"}
+                    </span>
+                    {isCustomConsultation && (
+                      <span className="gk-badge-red">Custom Consultation</span>
+                    )}
+                    {interestLabel && (
+                      <span className="gk-badge-black">{interestLabel}</span>
+                    )}
+                  </div>
 
-                        {canManageEvents && inq.status !== "converted" && (
-                          <button
-                            type="button"
-                            disabled={busyId === inq.id}
-                            onClick={() => openConvertModal(inq)}
-                            className="gk-btn gk-btn-red text-xs py-1.5 px-3"
-                          >
-                            Convert to Event
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+                  <p className="text-xs opacity-75 tabular-nums">
+                    {inq.phone}
+                    {inq.email ? ` • ${inq.email}` : ""}
+                    {inq.event_date
+                      ? ` • Date: ${formatShortDate(inq.event_date)}`
+                      : ""}
+                    {inq.guest_count ? ` • ${inq.guest_count} guests` : ""}
+                  </p>
+
+                  {inq.message && (
+                    <p className="text-xs opacity-85 whitespace-pre-line">
+                      {inq.message}
+                    </p>
+                  )}
+                </div>
+
+                {canManageEvents && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {inq.status !== "converted" && (
+                      <button
+                        type="button"
+                        disabled={busyId === inq.id}
+                        onClick={() => openConvertModal(inq)}
+                        className="gk-btn gk-btn-red text-xs py-1.5 px-3.5"
+                      >
+                        Convert to Event
+                      </button>
+                    )}
+
+                    {["new", "contacted", "closed"].map((nextSt) =>
+                      inq.status === nextSt ? null : (
+                        <button
+                          key={nextSt}
+                          type="button"
+                          disabled={busyId === inq.id}
+                          onClick={() => handleStatusChange(inq, nextSt)}
+                          className="gk-btn gk-btn-black text-xs py-1.5 px-3 capitalize"
+                        >
+                          Mark {nextSt}
+                        </button>
+                      )
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

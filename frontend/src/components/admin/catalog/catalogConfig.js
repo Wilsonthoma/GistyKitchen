@@ -9,7 +9,38 @@
 
 export const MEDIA_TABS = new Set(["menus", "services", "gallery", "blog"]);
 
+export const SERVICE_SLUG_OPTIONS = [
+  { value: "weddings-receptions", label: "Weddings & Receptions" },
+  { value: "corporate-conferences", label: "Corporate & Conferences" },
+  {
+    value: "graduations-family-gatherings",
+    label: "Graduations & Family Gatherings",
+  },
+  {
+    value: "private-parties-milestones",
+    label: "Private Parties & Milestones",
+  },
+  { value: "tea-breaks-refreshments", label: "Tea Breaks & Refreshments" },
+  { value: "buffet-live-stations", label: "Buffet & Live Stations" },
+  { value: "custom-dietary-menus", label: "Custom Dietary Menus" },
+  { value: "onsite-crew-cleanup", label: "Onsite Crew & Cleanup" },
+];
+
 export const MENU_CATEGORY_OPTIONS = [
+  { value: "weddings-receptions", label: "Weddings & Receptions" },
+  { value: "corporate-conferences", label: "Corporate & Conferences" },
+  {
+    value: "graduations-family-gatherings",
+    label: "Graduations & Family Gatherings",
+  },
+  {
+    value: "private-parties-milestones",
+    label: "Private Parties & Milestones",
+  },
+  { value: "tea-breaks-refreshments", label: "Tea Breaks & Refreshments" },
+  { value: "buffet-live-stations", label: "Buffet & Live Stations" },
+  { value: "custom-dietary-menus", label: "Custom Dietary Menus" },
+  { value: "onsite-crew-cleanup", label: "Onsite Crew & Cleanup" },
   { value: "main", label: "Main Dish" },
   { value: "appetizer", label: "Appetizer & Starter" },
   { value: "sides", label: "Sides & Accompaniments" },
@@ -23,6 +54,7 @@ export const SERVING_INFO_OPTIONS = [
   "Plated individual serving",
   "Live station / chafing dish",
   "Family-style platter",
+  "Break & refreshment service",
   "Per portion / takeaway pack",
 ];
 
@@ -31,68 +63,81 @@ export const DIETARY_OPTIONS = [
   "Vegetarian friendly",
   "Vegan option available",
   "Gluten-free option",
+  "Allergen-aware / Custom",
   "Halal friendly",
   "Contains nuts / dairy",
 ];
 
 export const WHO_FOR_OPTIONS = [
-  "Weddings & Receptions",
-  "Corporate Events & Conferences",
-  "Birthdays & Celebrations",
-  "Graduations & Family Gatherings",
-  "Private Dinners & VIP Hosts",
+  "Couples, families & reception planners",
+  "Companies, NGOs, schools & conference organizers",
+  "Families, parents & graduates",
+  "Private hosts celebrating milestones",
+  "Offices, schools & break-session organizers",
+  "Events with space for food & live stations",
+  "Hosts with dietary or custom menu needs",
+  "Hosts needing onsite crew & post-event cleanup",
 ];
 
 export const WHERE_OPTIONS = [
-  "Nakuru & Subukia / Bahati / Gilgil",
+  "Nakuru, Njoro, Subukia, Bahati & Gilgil",
+  "Naivasha & Rift Valley Region",
   "Nairobi & Greater Metro",
-  "Rift Valley Region",
+  "Client Venue, Home, Hall or Outdoor Setup",
   "Nationwide (By Arrangement)",
-  "Client Venue or Outdoor Setup",
 ];
 
 export const INCLUDED_OPTIONS = [
-  "Chef prep, serving staff & chafing equipment",
-  "Buffet setup, serving utensils & table dressing",
-  "Full catering team, setup & post-event cleanup",
-  "Custom menu tasting & delivery coordination",
-  "Drop-off & setup only",
+  "Structured menu service & station upkeep",
+  "Break-aligned setup & clear dish labeling",
+  "Flexible headcount & serving flow",
+  "Custom menu consultation & tailored pairings",
+  "Onsite service crew, replenishment & cleanup",
 ];
 
 export const PRICING_SUMMARY_OPTIONS = [
-  "Custom quote based on guest count",
-  "Per-guest package pricing (KES)",
-  "Flat event service rate (KES)",
-  "Tiered packages available",
+  "Published menu & package rates (KES)",
+  "Custom menu consultation quote (KES)",
+  "Per-guest event pricing (KES)",
+  "Tiered service options available",
 ];
 
 export const NEXT_STEP_OPTIONS = [
-  "Submit an event inquiry with guest count and date",
-  "Book a menu consultation or tasting",
-  "Request a tailored quote",
-  "Call our events desk to confirm availability",
+  "Select a menu or service and book on the inquiry form",
+  "Open matching menu section on Menus Page",
+  "Request a Custom Menu Consultation with KES budget",
+  "Share event date, guest count & dietary details",
 ];
 
 export const CTA_PRIMARY_OPTIONS = [
-  "Request a Quote",
   "Book This Service",
-  "Get Custom Pricing",
+  "Request Custom Menu Consultation",
+  "View Matching Menus",
   "Inquire Now",
 ];
 
 export const CTA_SECONDARY_OPTIONS = [
-  "Call Now",
-  "View Menus",
-  "See Packages",
-  "Chat on WhatsApp",
+  "View Matching Menus",
+  "Request Custom Menu Consultation",
+  "See All Services",
+  "Contact Events Desk",
 ];
 
 export const GALLERY_CATEGORY_OPTIONS = [
-  { value: "wedding", label: "Wedding" },
-  { value: "corporate", label: "Corporate" },
-  { value: "birthday", label: "Birthday" },
-  { value: "graduation", label: "Graduation" },
-  { value: "family", label: "Family & Social" },
+  { value: "weddings-receptions", label: "Weddings & Receptions" },
+  { value: "corporate-conferences", label: "Corporate & Conferences" },
+  {
+    value: "graduations-family-gatherings",
+    label: "Graduations & Family Gatherings",
+  },
+  {
+    value: "private-parties-milestones",
+    label: "Private Parties & Milestones",
+  },
+  { value: "tea-breaks-refreshments", label: "Tea Breaks & Refreshments" },
+  { value: "buffet-live-stations", label: "Buffet & Live Stations" },
+  { value: "custom-dietary-menus", label: "Custom Dietary Menus" },
+  { value: "onsite-crew-cleanup", label: "Onsite Crew & Cleanup" },
 ];
 
 export const GALLERY_LOCATION_OPTIONS = [
@@ -142,6 +187,7 @@ export const EMPTY_FORMS = {
   packages: {
     name: "",
     subtitle: "",
+    service_slug: SERVICE_SLUG_OPTIONS[0].value,
     price_kes: "",
     per_guest: false,
     min_guests: "",
@@ -151,7 +197,8 @@ export const EMPTY_FORMS = {
   },
   menus: {
     name: "",
-    category: "main",
+    service_slug: SERVICE_SLUG_OPTIONS[0].value,
+    category: SERVICE_SLUG_OPTIONS[0].value,
     description: "",
     serving_info: SERVING_INFO_OPTIONS[0],
     dietary_notes: DIETARY_OPTIONS[0],
@@ -163,6 +210,8 @@ export const EMPTY_FORMS = {
   },
   services: {
     title: "",
+    service_slug: SERVICE_SLUG_OPTIONS[0].value,
+    slug: SERVICE_SLUG_OPTIONS[0].value,
     summary: "",
     overview: "",
     who_for: WHO_FOR_OPTIONS[0],
@@ -178,14 +227,14 @@ export const EMPTY_FORMS = {
   },
   categories: {
     name: "",
-    slug: "",
+    slug: SERVICE_SLUG_OPTIONS[0].value,
     description: "",
     sort_order: 0,
   },
   gallery: {
     title: "",
     caption: "",
-    category: "wedding",
+    category: GALLERY_CATEGORY_OPTIONS[0].value,
     location: GALLERY_LOCATION_OPTIONS[0],
     event_date: "",
     imageFile: null,
@@ -215,20 +264,26 @@ export function itemToForm(tabKey, item) {
       ...base,
       name: item.name || "",
       subtitle: item.subtitle || "",
+      service_slug: item.service_slug || item.slug || SERVICE_SLUG_OPTIONS[0].value,
       price_kes: item.price_kes ?? "",
       per_guest: Boolean(item.per_guest),
       min_guests: item.min_guests ?? "",
-      featuresText: Array.isArray(item.features) ? item.features.join("\n") : "",
+      featuresText: Array.isArray(item.features)
+        ? item.features.join("\n")
+        : "",
       is_featured: Boolean(item.is_featured),
       sort_order: item.sort_order ?? 0,
     };
   }
 
   if (tabKey === "menus") {
+    const resolvedSlug =
+      item.service_slug || item.category || SERVICE_SLUG_OPTIONS[0].value;
     return {
       ...base,
       name: item.name || "",
-      category: item.category || "main",
+      service_slug: resolvedSlug,
+      category: item.category || resolvedSlug,
       description: item.description || "",
       serving_info: item.serving_info || SERVING_INFO_OPTIONS[0],
       dietary_notes: item.dietary_notes || DIETARY_OPTIONS[0],
@@ -241,9 +296,13 @@ export function itemToForm(tabKey, item) {
   }
 
   if (tabKey === "services") {
+    const resolvedSlug =
+      item.service_slug || item.slug || SERVICE_SLUG_OPTIONS[0].value;
     return {
       ...base,
       title: item.title || "",
+      service_slug: resolvedSlug,
+      slug: item.slug || resolvedSlug,
       summary: item.summary || "",
       overview: item.overview || "",
       who_for: item.who_for || WHO_FOR_OPTIONS[0],
@@ -263,7 +322,7 @@ export function itemToForm(tabKey, item) {
     return {
       ...base,
       name: item.name || "",
-      slug: item.slug || "",
+      slug: item.slug || SERVICE_SLUG_OPTIONS[0].value,
       description: item.description || "",
       sort_order: item.sort_order ?? 0,
     };
@@ -288,7 +347,7 @@ export function itemToForm(tabKey, item) {
     ...base,
     title: item.title || "",
     caption: item.caption || "",
-    category: item.category || "wedding",
+    category: item.category || GALLERY_CATEGORY_OPTIONS[0].value,
     location: item.location || GALLERY_LOCATION_OPTIONS[0],
     event_date: item.event_date || "",
     imageFile: null,
@@ -307,15 +366,20 @@ export function buildCatalogPayload(tabKey, form) {
     fd.append("image", form.imageFile);
 
     if (tabKey === "menus") {
+      const slugVal = form.service_slug || form.category || SERVICE_SLUG_OPTIONS[0].value;
       fd.append("name", form.name);
-      fd.append("category", form.category);
+      fd.append("service_slug", slugVal);
+      fd.append("category", form.category || slugVal);
       fd.append("description", form.description);
       fd.append("serving_info", form.serving_info);
       fd.append("dietary_notes", form.dietary_notes);
       fd.append("price_kes", String(Number(form.price_kes || 0)));
       fd.append("is_available", String(Boolean(form.is_available)));
     } else if (tabKey === "services") {
+      const slugVal = form.service_slug || form.slug || slugify(form.title);
       fd.append("title", form.title);
+      fd.append("service_slug", slugVal);
+      fd.append("slug", form.slug || slugVal);
       fd.append("summary", form.summary);
       fd.append("overview", form.overview);
       fd.append("who_for", form.who_for);
@@ -356,7 +420,16 @@ export function buildCatalogPayload(tabKey, form) {
       .filter(Boolean);
     delete payload.featuresText;
   } else if (tabKey === "menus") {
+    const slugVal = form.service_slug || form.category || SERVICE_SLUG_OPTIONS[0].value;
+    payload.service_slug = slugVal;
+    payload.category = form.category || slugVal;
     payload.price_kes = Number(form.price_kes || 0);
+  } else if (tabKey === "services") {
+    const slugVal = form.service_slug || form.slug || slugify(form.title);
+    payload.service_slug = slugVal;
+    payload.slug = form.slug || slugVal;
+  } else if (tabKey === "categories" && !payload.slug) {
+    payload.slug = slugify(form.name);
   } else if (tabKey === "gallery" && !payload.event_date) {
     payload.event_date = null;
   } else if (tabKey === "blog" && !payload.slug) {

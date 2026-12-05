@@ -19,9 +19,9 @@ export default function CatalogItemList({
     if (!q) return true;
     const text = `${item.name || ""} ${item.title || ""} ${
       item.subtitle || ""
-    } ${item.category || ""} ${item.location || ""} ${
-      item.author || ""
-    }`.toLowerCase();
+    } ${item.service_slug || ""} ${item.slug || ""} ${item.category || ""} ${
+      item.location || ""
+    } ${item.author || ""}`.toLowerCase();
     return text.includes(q);
   });
 
@@ -93,9 +93,7 @@ export default function CatalogItemList({
           }}
         >
           <p className="text-sm font-bold opacity-75">
-            {searchQuery.trim()
-              ? "No matching items."
-              : "No items found."}
+            {searchQuery.trim() ? "No matching items." : "No items found."}
           </p>
         </div>
       ) : (
@@ -109,6 +107,7 @@ export default function CatalogItemList({
               item.subtitle ||
               item.description ||
               item.caption;
+            const slugTag = item.service_slug || item.slug;
 
             return (
               <article
@@ -146,6 +145,9 @@ export default function CatalogItemList({
                       </h4>
                       {item.is_featured && (
                         <span className="gk-badge-red">Featured</span>
+                      )}
+                      {slugTag && (
+                        <span className="gk-badge-red">{slugTag}</span>
                       )}
                       {item.category && (
                         <span className="gk-badge-black">{item.category}</span>

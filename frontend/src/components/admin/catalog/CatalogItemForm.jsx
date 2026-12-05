@@ -17,12 +17,31 @@
 } from "./catalogConfig";
 import MediaFieldGroup from "./MediaFieldGroup";
 
+const SERVICE_SLUG_OPTIONS = [
+  { value: "weddings-receptions", label: "Weddings & Receptions" },
+  { value: "corporate-conferences", label: "Corporate & Conferences" },
+  {
+    value: "graduations-family-gatherings",
+    label: "Graduations & Family Gatherings",
+  },
+  {
+    value: "private-parties-milestones",
+    label: "Private Parties & Milestones",
+  },
+  { slug: "tea-breaks-refreshments", value: "tea-breaks-refreshments", label: "Tea Breaks & Refreshments" },
+  { value: "buffet-live-stations", label: "Buffet & Live Stations" },
+  { value: "custom-dietary-menus", label: "Custom Dietary Menus" },
+  { value: "onsite-crew-cleanup", label: "Onsite Crew & Cleanup" },
+];
+
 function ensureOption(options, currentValue) {
   if (!currentValue) return options;
   const exists = options.some((opt) =>
     typeof opt === "string" ? opt === currentValue : opt.value === currentValue
   );
-  return exists ? options : [{ value: currentValue, label: currentValue }, ...options];
+  return exists
+    ? options
+    : [{ value: currentValue, label: currentValue }, ...options];
 }
 
 export default function CatalogItemForm({
@@ -38,6 +57,10 @@ export default function CatalogItemForm({
   onReset,
   onSubmit,
 }) {
+  const serviceSlugOptions = ensureOption(
+    SERVICE_SLUG_OPTIONS,
+    form.service_slug || form.slug
+  );
   const menuCategories = ensureOption(MENU_CATEGORY_OPTIONS, form.category);
   const servingOptions = ensureOption(SERVING_INFO_OPTIONS, form.serving_info);
   const dietaryOptions = ensureOption(DIETARY_OPTIONS, form.dietary_notes);
@@ -95,7 +118,7 @@ export default function CatalogItemForm({
             <input
               type="text"
               required
-              value={form.name}
+              value={form.name || ""}
               onChange={(e) => onFieldChange("name", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -106,7 +129,7 @@ export default function CatalogItemForm({
             <span className="text-xs font-bold">Tagline</span>
             <input
               type="text"
-              value={form.subtitle}
+              value={form.subtitle || ""}
               onChange={(e) => onFieldChange("subtitle", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -121,7 +144,7 @@ export default function CatalogItemForm({
                 min="0"
                 step="0.01"
                 required
-                value={form.price_kes}
+                value={form.price_kes ?? ""}
                 onChange={(e) => onFieldChange("price_kes", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm tabular-nums"
                 style={INPUT_STYLE}
@@ -133,7 +156,7 @@ export default function CatalogItemForm({
               <input
                 type="number"
                 min="1"
-                value={form.min_guests}
+                value={form.min_guests ?? ""}
                 onChange={(e) => onFieldChange("min_guests", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm tabular-nums"
                 style={INPUT_STYLE}
@@ -142,10 +165,12 @@ export default function CatalogItemForm({
           </div>
 
           <label className="block space-y-1">
-            <span className="text-xs font-bold">Included Highlights (One per line)</span>
+            <span className="text-xs font-bold">
+              Included Highlights (One per line)
+            </span>
             <textarea
               rows={4}
-              value={form.featuresText}
+              value={form.featuresText || ""}
               onChange={(e) => onFieldChange("featuresText", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -162,7 +187,7 @@ export default function CatalogItemForm({
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={form.per_guest}
+                checked={Boolean(form.per_guest)}
                 onChange={(e) => onFieldChange("per_guest", e.target.checked)}
               />
               Price is per guest
@@ -170,7 +195,7 @@ export default function CatalogItemForm({
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={form.is_featured}
+                checked={Boolean(form.is_featured)}
                 onChange={(e) => onFieldChange("is_featured", e.target.checked)}
               />
               Featured package
@@ -182,11 +207,11 @@ export default function CatalogItemForm({
       {activeTab === "menus" && (
         <>
           <label className="block space-y-1">
-            <span className="text-xs font-bold">Dish Name</span>
+            <span className="text-xs font-bold">Dish / Menu Item Name</span>
             <input
               type="text"
               required
-              value={form.name}
+              value={form.name || ""}
               onChange={(e) => onFieldChange("name", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -195,9 +220,29 @@ export default function CatalogItemForm({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
-              <span className="text-xs font-bold">Category</span>
+              <span className="text-xs font-bold">Service Section</span>
               <select
-                value={form.category}
+                value={form.service_slug || form.category || ""}
+                onChange={(e) => {
+                  const nextSlug = e.target.value;
+                  onFieldChange("service_slug", nextSlug);
+                  onFieldChange("category", nextSlug);
+                }}
+                className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
+                style={INPUT_STYLE}
+              >
+                {serviceSlugOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-bold">Menu Group / Category</span>
+              <select
+                value={form.category || ""}
                 onChange={(e) => onFieldChange("category", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -209,27 +254,27 @@ export default function CatalogItemForm({
                 ))}
               </select>
             </label>
-
-            <label className="block space-y-1">
-              <span className="text-xs font-bold">Price (KES)</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                value={form.price_kes}
-                onChange={(e) => onFieldChange("price_kes", e.target.value)}
-                className="w-full rounded-xl border px-3.5 py-2 text-sm tabular-nums"
-                style={INPUT_STYLE}
-              />
-            </label>
           </div>
+
+          <label className="block space-y-1">
+            <span className="text-xs font-bold">Price (KES)</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              value={form.price_kes ?? ""}
+              onChange={(e) => onFieldChange("price_kes", e.target.value)}
+              className="w-full rounded-xl border px-3.5 py-2 text-sm tabular-nums"
+              style={INPUT_STYLE}
+            />
+          </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-xs font-bold">Serving Style</span>
               <select
-                value={form.serving_info}
+                value={form.serving_info || ""}
                 onChange={(e) => onFieldChange("serving_info", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -245,7 +290,7 @@ export default function CatalogItemForm({
             <label className="block space-y-1">
               <span className="text-xs font-bold">Dietary Profile</span>
               <select
-                value={form.dietary_notes}
+                value={form.dietary_notes || ""}
                 onChange={(e) => onFieldChange("dietary_notes", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -263,7 +308,7 @@ export default function CatalogItemForm({
             <span className="text-xs font-bold">Description</span>
             <textarea
               rows={3}
-              value={form.description}
+              value={form.description || ""}
               onChange={(e) => onFieldChange("description", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -273,10 +318,10 @@ export default function CatalogItemForm({
           <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer pt-1">
             <input
               type="checkbox"
-              checked={form.is_available}
+              checked={form.is_available !== false}
               onChange={(e) => onFieldChange("is_available", e.target.checked)}
             />
-            Available on menu
+            Available on public menu and service pages
           </label>
         </>
       )}
@@ -288,18 +333,38 @@ export default function CatalogItemForm({
             <input
               type="text"
               required
-              value={form.title}
+              value={form.title || ""}
               onChange={(e) => onFieldChange("title", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
             />
           </label>
 
+          <label className="block space-y-1">
+            <span className="text-xs font-bold">Service Route Slug</span>
+            <select
+              value={form.service_slug || form.slug || ""}
+              onChange={(e) => {
+                const nextSlug = e.target.value;
+                onFieldChange("service_slug", nextSlug);
+                onFieldChange("slug", nextSlug);
+              }}
+              className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
+              style={INPUT_STYLE}
+            >
+              {serviceSlugOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label} ({opt.value})
+                </option>
+              ))}
+            </select>
+          </label>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-xs font-bold">Best For</span>
               <select
-                value={form.who_for}
+                value={form.who_for || ""}
                 onChange={(e) => onFieldChange("who_for", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -315,7 +380,7 @@ export default function CatalogItemForm({
             <label className="block space-y-1">
               <span className="text-xs font-bold">Service Area</span>
               <select
-                value={form.where}
+                value={form.where || ""}
                 onChange={(e) => onFieldChange("where", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -333,7 +398,7 @@ export default function CatalogItemForm({
             <label className="block space-y-1">
               <span className="text-xs font-bold">What Is Included</span>
               <select
-                value={form.included}
+                value={form.included || ""}
                 onChange={(e) => onFieldChange("included", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -349,7 +414,7 @@ export default function CatalogItemForm({
             <label className="block space-y-1">
               <span className="text-xs font-bold">Pricing Structure</span>
               <select
-                value={form.pricing_summary}
+                value={form.pricing_summary || ""}
                 onChange={(e) =>
                   onFieldChange("pricing_summary", e.target.value)
                 }
@@ -368,7 +433,7 @@ export default function CatalogItemForm({
           <label className="block space-y-1">
             <span className="text-xs font-bold">Booking Next Step</span>
             <select
-              value={form.next_step}
+              value={form.next_step || ""}
               onChange={(e) => onFieldChange("next_step", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
               style={INPUT_STYLE}
@@ -385,7 +450,7 @@ export default function CatalogItemForm({
             <label className="block space-y-1">
               <span className="text-xs font-bold">Primary Button</span>
               <select
-                value={form.cta_primary}
+                value={form.cta_primary || ""}
                 onChange={(e) => onFieldChange("cta_primary", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -401,7 +466,7 @@ export default function CatalogItemForm({
             <label className="block space-y-1">
               <span className="text-xs font-bold">Secondary Button</span>
               <select
-                value={form.cta_secondary}
+                value={form.cta_secondary || ""}
                 onChange={(e) => onFieldChange("cta_secondary", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -419,7 +484,7 @@ export default function CatalogItemForm({
             <span className="text-xs font-bold">Short Summary</span>
             <textarea
               rows={2}
-              value={form.summary}
+              value={form.summary || ""}
               onChange={(e) => onFieldChange("summary", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -430,7 +495,7 @@ export default function CatalogItemForm({
             <span className="text-xs font-bold">Detailed Overview</span>
             <textarea
               rows={3}
-              value={form.overview}
+              value={form.overview || ""}
               onChange={(e) => onFieldChange("overview", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -446,7 +511,7 @@ export default function CatalogItemForm({
             <input
               type="text"
               required
-              value={form.name}
+              value={form.name || ""}
               onChange={(e) => onFieldChange("name", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -457,7 +522,7 @@ export default function CatalogItemForm({
             <span className="text-xs font-bold">Slug</span>
             <input
               type="text"
-              value={form.slug}
+              value={form.slug || ""}
               onChange={(e) => onFieldChange("slug", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -468,7 +533,7 @@ export default function CatalogItemForm({
             <span className="text-xs font-bold">Description</span>
             <textarea
               rows={3}
-              value={form.description}
+              value={form.description || ""}
               onChange={(e) => onFieldChange("description", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -484,7 +549,7 @@ export default function CatalogItemForm({
             <input
               type="text"
               required
-              value={form.title}
+              value={form.title || ""}
               onChange={(e) => onFieldChange("title", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -495,7 +560,7 @@ export default function CatalogItemForm({
             <label className="block space-y-1">
               <span className="text-xs font-bold">Occasion</span>
               <select
-                value={form.category}
+                value={form.category || ""}
                 onChange={(e) => onFieldChange("category", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -511,7 +576,7 @@ export default function CatalogItemForm({
             <label className="block space-y-1">
               <span className="text-xs font-bold">Location</span>
               <select
-                value={form.location}
+                value={form.location || ""}
                 onChange={(e) => onFieldChange("location", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -529,7 +594,7 @@ export default function CatalogItemForm({
             <span className="text-xs font-bold">Event Date</span>
             <input
               type="date"
-              value={form.event_date}
+              value={form.event_date || ""}
               onChange={(e) => onFieldChange("event_date", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -540,7 +605,7 @@ export default function CatalogItemForm({
             <span className="text-xs font-bold">Caption</span>
             <input
               type="text"
-              value={form.caption}
+              value={form.caption || ""}
               onChange={(e) => onFieldChange("caption", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -550,7 +615,7 @@ export default function CatalogItemForm({
           <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer pt-1">
             <input
               type="checkbox"
-              checked={form.is_featured}
+              checked={Boolean(form.is_featured)}
               onChange={(e) => onFieldChange("is_featured", e.target.checked)}
             />
             Featured in gallery
@@ -565,7 +630,7 @@ export default function CatalogItemForm({
             <input
               type="text"
               required
-              value={form.title}
+              value={form.title || ""}
               onChange={(e) => onFieldChange("title", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -576,7 +641,7 @@ export default function CatalogItemForm({
             <label className="block space-y-1">
               <span className="text-xs font-bold">Author</span>
               <select
-                value={form.author}
+                value={form.author || ""}
                 onChange={(e) => onFieldChange("author", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
                 style={INPUT_STYLE}
@@ -593,7 +658,7 @@ export default function CatalogItemForm({
               <span className="text-xs font-bold">Slug</span>
               <input
                 type="text"
-                value={form.slug}
+                value={form.slug || ""}
                 onChange={(e) => onFieldChange("slug", e.target.value)}
                 className="w-full rounded-xl border px-3.5 py-2 text-sm"
                 style={INPUT_STYLE}
@@ -605,7 +670,7 @@ export default function CatalogItemForm({
             <span className="text-xs font-bold">Excerpt</span>
             <textarea
               rows={2}
-              value={form.excerpt}
+              value={form.excerpt || ""}
               onChange={(e) => onFieldChange("excerpt", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -617,7 +682,7 @@ export default function CatalogItemForm({
             <textarea
               rows={5}
               required
-              value={form.content}
+              value={form.content || ""}
               onChange={(e) => onFieldChange("content", e.target.value)}
               className="w-full rounded-xl border px-3.5 py-2 text-sm"
               style={INPUT_STYLE}
@@ -627,7 +692,7 @@ export default function CatalogItemForm({
           <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer pt-1">
             <input
               type="checkbox"
-              checked={form.is_published}
+              checked={Boolean(form.is_published)}
               onChange={(e) => onFieldChange("is_published", e.target.checked)}
             />
             Publish immediately

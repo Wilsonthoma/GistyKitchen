@@ -12,6 +12,17 @@ import UsersView from "./UsersView";
 import SettingsView from "./SettingsView";
 import { formatKes, formatShortDate } from "../../utils/formatters";
 
+const SERVICE_LABELS = {
+  "weddings-receptions": "Weddings & Receptions",
+  "corporate-conferences": "Corporate & Conferences",
+  "graduations-family-gatherings": "Graduations & Family Gatherings",
+  "private-parties-milestones": "Private Parties & Milestones",
+  "tea-breaks-refreshments": "Tea Breaks & Refreshments",
+  "buffet-live-stations": "Buffet & Live Stations",
+  "custom-dietary-menus": "Custom Dietary Menus",
+  "onsite-crew-cleanup": "Onsite Crew & Cleanup",
+};
+
 function MenuDrawerIcon() {
   return (
     <svg
@@ -308,6 +319,11 @@ function DashboardOverview({
   const newInquiriesCount = safeInquiries.filter(
     (inq) => inq.status === "new"
   ).length;
+  const customConsultationsCount = safeInquiries.filter(
+    (inq) =>
+      inq.custom_menu_requested ||
+      String(inq.message || "").includes("[CUSTOM MENU CONSULTATION]")
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -322,7 +338,9 @@ function DashboardOverview({
             {safeEvents.length} active{" "}
             {safeEvents.length === 1 ? "event" : "events"} ({pendingEventsCount}{" "}
             with balance due) &bull; {newInquiriesCount} new{" "}
-            {newInquiriesCount === 1 ? "inquiry" : "inquiries"}
+            {newInquiriesCount === 1 ? "inquiry" : "inquiries"} &bull;{" "}
+            {customConsultationsCount} custom menu{" "}
+            {customConsultationsCount === 1 ? "consultation" : "consultations"}
           </p>
         </div>
 
@@ -385,6 +403,8 @@ function DashboardOverview({
                   0,
                   Number(ev.balance_due ?? quoted - paid)
                 );
+                const serviceKey = ev.service_slug || ev.event_type || "";
+                const serviceLabel = SERVICE_LABELS[serviceKey] || serviceKey;
 
                 return (
                   <div
@@ -398,7 +418,9 @@ function DashboardOverview({
                     <div className="min-w-0 space-y-0.5">
                       <p className="font-extrabold truncate">{ev.event_name}</p>
                       <p className="opacity-75 truncate">
-                        {ev.client_name} &bull; {formatShortDate(ev.event_date)}
+                        {ev.client_name}
+                        {serviceLabel ? ` • ${serviceLabel}` : ""} &bull;{" "}
+                        {formatShortDate(ev.event_date)}
                       </p>
                     </div>
                     <div className="text-right shrink-0 tabular-nums">
@@ -443,33 +465,45 @@ function DashboardOverview({
             </div>
           ) : (
             <div className="space-y-2.5">
-              {recentInquiries.map((inq) => (
-                <div
-                  key={inq.id}
-                  className="rounded-xl border p-3.5 flex items-center justify-between gap-3 text-xs"
-                  style={{
-                    backgroundColor: "var(--gk-surface)",
-                    borderColor: "var(--gk-border)",
-                  }}
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <p className="font-extrabold truncate">
-                      {inq.client_name || inq.full_name || "Client Inquiry"}
-                    </p>
-                    <p className="opacity-75 capitalize truncate">
-                      {inq.event_type || "Catering"} &bull;{" "}
-                      {formatShortDate(inq.event_date || inq.created_at)}
-                    </p>
-                  </div>
-                  <span
-                    className={
-                      inq.status === "new" ? "gk-badge-red" : "gk-badge-black"
-                    }
+              {recentInquiries.map((inq) => {
+                const topic =
+                  inq.package_interest ||
+                  inq.package_topic ||
+                  SERVICE_LABELS[inq.event_type] ||
+                  inq.event_type ||
+                  "Catering";
+
+                return (
+                  <div
+                    key={inq.id}
+                    className="rounded-xl border p-3.5 flex items-center justify-between gap-3 text-xs"
+                    style={{
+                      backgroundColor: "var(--gk-surface)",
+                      borderColor: "var(--gk-border)",
+                    }}
                   >
-                    {inq.status || "new"}
-                  </span>
-                </div>
-              ))}
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-extrabold truncate">
+                        {inq.full_name ||
+                          inq.client_name ||
+                          inq.name ||
+                          "Client Inquiry"}
+                      </p>
+                      <p className="opacity-75 truncate">
+                        {topic} &bull;{" "}
+                        {formatShortDate(inq.event_date || inq.created_at)}
+                      </p>
+                    </div>
+                    <span
+                      className={
+                        inq.status === "new" ? "gk-badge-red" : "gk-badge-black"
+                      }
+                    >
+                      {inq.status || "new"}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>

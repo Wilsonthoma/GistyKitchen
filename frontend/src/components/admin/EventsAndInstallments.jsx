@@ -1,12 +1,22 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cateringApi } from "../../api/client";
 import { formatKes, formatShortDate } from "../../utils/formatters";
 
-const MENU_PRESETS = [
-  "Traditional Buffet — Pilau, Beef Stew & Greens",
-  "Executive Corporate Lunch — Chicken, Beef & Accompaniments",
-  "Grill & Platter Package — Nyama Choma, Mbuzi & Sides",
-  "Banquet Service — Mixed Proteins, Rice, Mokimo & Salads",
+const SERVICE_EVENT_OPTIONS = [
+  { value: "weddings-receptions", label: "Weddings & Receptions" },
+  { value: "corporate-conferences", label: "Corporate & Conferences" },
+  {
+    value: "graduations-family-gatherings",
+    label: "Graduations & Family Gatherings",
+  },
+  {
+    value: "private-parties-milestones",
+    label: "Private Parties & Milestones",
+  },
+  { value: "tea-breaks-refreshments", label: "Tea Breaks & Refreshments" },
+  { value: "buffet-live-stations", label: "Buffet & Live Stations" },
+  { value: "custom-dietary-menus", label: "Custom Dietary Menus" },
+  { value: "onsite-crew-cleanup", label: "Onsite Crew & Cleanup" },
 ];
 
 const ASSET_PRESETS = [
@@ -59,8 +69,31 @@ export default function EventsAndInstallments({
   const [manualAmounts, setManualAmounts] = useState({});
   const [manualRefs, setManualRefs] = useState({});
   const [allocations, setAllocations] = useState({});
+  const [catalogMenus, setCatalogMenus] = useState([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await cateringApi.listMenuItems();
+        if (!active) return;
+        const rows = Array.isArray(res) ? res : res?.results || [];
+        setCatalogMenus(rows);
+      } catch {
+        if (active) setCatalogMenus([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const menuChoices = catalogMenus.map((item) => {
+    const slugTag = item.service_slug || item.category || "";
+    return slugTag ? `${item.name} (${slugTag})` : item.name;
+  });
 
   function getAllocationDraft(ev) {
     const existing = allocations[ev.id] || {};
@@ -72,7 +105,7 @@ export default function EventsAndInstallments({
         : Math.round((quoted * defaultShare) / 100);
 
     return {
-      foodMenu: existing.foodMenu ?? ev.food_menu ?? MENU_PRESETS[0],
+      foodMenu: existing.foodMenu ?? ev.food_menu ?? menuChoices[0] ?? "",
       assetKit: existing.assetKit ?? ev.asset_kit ?? ASSET_PRESETS[0],
       staffCount:
         existing.staffCount ??
@@ -103,8 +136,7 @@ export default function EventsAndInstallments({
     setMessage("");
     setError("");
     try {
-      const phone =
-        eventObj.client_phone || eventObj.customer?.phone || "";
+      const phone = eventObj.client_phone || eventObj.customer?.phone || "";
       await cateringApi.requestStkPush(inst.id, phone);
       setMessage(`STK prompt sent to ${phone}.`);
       if (onActionComplete) await onActionComplete();
@@ -158,6 +190,10 @@ export default function EventsAndInstallments({
     const staffCount = Number(draft.staffCount || 0);
     const budgetAmount = Number(draft.budgetAmount || 0);
 
+    if (!draft.foodMenu.trim()) {
+      setError("Select or enter a published menu/package for this event.");
+      return;
+    }
     if (staffCount <= 0 || budgetAmount <= 0) {
       setError("Select staff count and a valid internal budget amount in KES.");
       return;
@@ -170,7 +206,7 @@ export default function EventsAndInstallments({
 
     try {
       const payload = {
-        food_menu: draft.foodMenu,
+        food_menu: draft.foodMenu.trim(),
         asset_kit: draft.assetKit,
         staff_count: staffCount,
         internal_budget: budgetAmount,
@@ -254,6 +290,12 @@ export default function EventsAndInstallments({
 
             const clientName = ev.client_name || ev.customer?.name || "";
             const clientPhone = ev.client_phone || ev.customer?.phone || "";
+            const rawServiceKey = ev.service_slug || ev.event_type || "";
+            const serviceLabel =
+              SERVICE_EVENT_OPTIONS.find((opt) => opt.value === rawServiceKey)
+                ?.label ||
+              rawServiceKey ||
+              "event";
             const agreementReady = hasConfirmedAgreement(ev);
             const initialPaymentReady = hasInitialPayment(
               ev,
@@ -278,9 +320,7 @@ export default function EventsAndInstallments({
                       <span className="font-extrabold text-base truncate">
                         {ev.event_name}
                       </span>
-                      <span className="gk-badge-black capitalize">
-                        {ev.event_type || "event"}
-                      </span>
+                      <span className="gk-badge-black">{serviceLabel}</span>
                       <span
                         className={
                           agreementReady ? "gk-badge-black" : "gk-badge-red"
@@ -468,7 +508,7 @@ export default function EventsAndInstallments({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-extrabold uppercase tracking-wider">
-                          Fulfillment Allocation (Food, Assets, Staff &amp;
+                          Fulfillment Allocation (Menu, Assets, Staff &amp;
                           Budget)
                         </span>
                         {!fulfillmentUnlocked && (
@@ -488,34 +528,61 @@ export default function EventsAndInstallments({
                               ? "client agreement confirmation"
                               : "initial payment recording"}
                           </strong>{" "}
-                          before assigning menu food, equipment assets, staff
-                          count, or internal budget.
+                          before assigning published menu items, equipment
+                          assets, staff count, or internal budget.
                         </p>
                       ) : (
                         <>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
                             <label className="block space-y-1 lg:col-span-2">
-                              <span className="font-bold">Food Menu</span>
-                              <select
-                                value={draft.foodMenu}
-                                disabled={!canManageEvents}
-                                onChange={(e) =>
-                                  updateAllocationField(
-                                    ev.id,
-                                    "foodMenu",
-                                    e.target.value,
-                                    quoted
-                                  )
-                                }
-                                className="w-full rounded-lg border px-2.5 py-2 font-semibold"
-                                style={inputStyle}
-                              >
-                                {MENU_PRESETS.map((menu) => (
-                                  <option key={menu} value={menu}>
-                                    {menu}
-                                  </option>
-                                ))}
-                              </select>
+                              <span className="font-bold">
+                                Published Menu / Package
+                              </span>
+                              {menuChoices.length > 0 ? (
+                                <select
+                                  value={draft.foodMenu}
+                                  disabled={!canManageEvents}
+                                  onChange={(e) =>
+                                    updateAllocationField(
+                                      ev.id,
+                                      "foodMenu",
+                                      e.target.value,
+                                      quoted
+                                    )
+                                  }
+                                  className="w-full rounded-lg border px-2.5 py-2 font-semibold"
+                                  style={inputStyle}
+                                >
+                                  {draft.foodMenu &&
+                                    !menuChoices.includes(draft.foodMenu) && (
+                                      <option value={draft.foodMenu}>
+                                        {draft.foodMenu}
+                                      </option>
+                                    )}
+                                  {menuChoices.map((menu) => (
+                                    <option key={menu} value={menu}>
+                                      {menu}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <input
+                                  type="text"
+                                  disabled={!canManageEvents}
+                                  value={draft.foodMenu}
+                                  onChange={(e) =>
+                                    updateAllocationField(
+                                      ev.id,
+                                      "foodMenu",
+                                      e.target.value,
+                                      quoted
+                                    )
+                                  }
+                                  placeholder="Enter menu name"
+                                  className="w-full rounded-lg border px-2.5 py-2 font-semibold"
+                                  style={inputStyle}
+                                />
+                              )}
                             </label>
 
                             <label className="block space-y-1 lg:col-span-2">

@@ -52,16 +52,19 @@ export default function CatalogManagerView() {
   function handleFieldChange(field, value) {
     setForm((prev) => {
       const next = { ...prev, [field]: value };
-      if (
-        (activeTab === "categories" || activeTab === "blog") &&
-        field === "title" &&
-        !editingId
-      ) {
-        next.slug = slugify(value);
+
+      if (!editingId) {
+        if (activeTab === "categories" && field === "name") {
+          next.slug = slugify(value);
+        } else if (activeTab === "blog" && field === "title") {
+          next.slug = slugify(value);
+        } else if (activeTab === "services" && field === "service_slug") {
+          next.slug = value;
+        } else if (activeTab === "menus" && field === "service_slug") {
+          next.category = value;
+        }
       }
-      if (activeTab === "categories" && field === "name" && !editingId) {
-        next.slug = slugify(value);
-      }
+
       return next;
     });
   }

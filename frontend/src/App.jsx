@@ -13,6 +13,9 @@ import Footer from "./components/layout/Footer";
 const HomePage = lazy(() => import("./components/public/HomePage"));
 const AboutPage = lazy(() => import("./components/public/AboutPage"));
 const ServicesPage = lazy(() => import("./components/public/ServicesPage"));
+const ServiceDetailPage = lazy(
+  () => import("./components/public/ServiceDetailPage")
+);
 const WeddingsReceptionsPage = lazy(
   () => import("./components/public/services/WeddingsReceptionsPage")
 );
@@ -60,6 +63,7 @@ const PUBLIC_PAGES = new Set([
   "home",
   "about",
   "services",
+  "service-detail",
   ...SERVICE_SLUGS,
   "menus",
   "gallery",
@@ -137,7 +141,14 @@ function GistyKitchenApp() {
   const [showLogin, setShowLogin] = useState(initialRoute.mode === "portal");
   const [mode, setMode] = useState(initialRoute.mode);
   const [publicPage, setPublicPage] = useState(initialRoute.page);
+  const [selectedServiceSlug, setSelectedServiceSlug] = useState(
+    SERVICE_SLUGS.has(initialRoute.page)
+      ? initialRoute.page
+      : "weddings-receptions"
+  );
   const [selectedPackage, setSelectedPackage] = useState("");
+  const [consultationMode, setConsultationMode] = useState(false);
+  const [activeMenuSection, setActiveMenuSection] = useState("");
   const [summary, setSummary] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [events, setEvents] = useState([]);
@@ -206,6 +217,9 @@ function GistyKitchenApp() {
       } else if (PUBLIC_PAGES.has(hashStripped)) {
         setMode("public");
         setPublicPage(hashStripped);
+        if (SERVICE_SLUGS.has(hashStripped)) {
+          setSelectedServiceSlug(hashStripped);
+        }
         writePathRoute("public", hashStripped, { replace: true });
       }
     }
@@ -263,6 +277,9 @@ function GistyKitchenApp() {
         setMode("public");
         setShowLogin(false);
         setPublicPage(route.page);
+        if (SERVICE_SLUGS.has(route.page)) {
+          setSelectedServiceSlug(route.page);
+        }
       }
     };
 
@@ -307,23 +324,43 @@ function GistyKitchenApp() {
     setWorkspaceError("");
   }
 
-  function handleSelectPublicPage(page) {
-    const targetPage = PUBLIC_PAGES.has(page) ? page : "home";
+  const handleSelectPublicPage = useCallback((page) => {
+    const normalizedPage = String(page || "home").toLowerCase();
+    const targetPage = PUBLIC_PAGES.has(normalizedPage) ? normalizedPage : "home";
     setMode("public");
     setShowLogin(false);
     setPublicPage(targetPage);
+    if (SERVICE_SLUGS.has(targetPage)) {
+      setSelectedServiceSlug(targetPage);
+    }
+    if (targetPage !== "menus") {
+      setActiveMenuSection("");
+    }
+    if (targetPage !== "contact") {
+      setConsultationMode(false);
+    }
     writePathRoute("public", targetPage);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  }, []);
 
-  function handleBookPackage(pkgName) {
-    setSelectedPackage(pkgName);
+  const handleOpenMenuSection = useCallback((sectionSlug) => {
+    setActiveMenuSection(sectionSlug || "");
+    setMode("public");
+    setShowLogin(false);
+    setPublicPage("menus");
+    writePathRoute("public", "menus");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  const handleBookPackage = useCallback((pkgName, options = {}) => {
+    setSelectedPackage(pkgName || "");
+    setConsultationMode(Boolean(options?.customMenu));
     setMode("public");
     setShowLogin(false);
     setPublicPage("contact");
     writePathRoute("public", "contact");
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  }, []);
 
   async function handleOpenPortal() {
     setMode("portal");
@@ -374,6 +411,12 @@ function GistyKitchenApp() {
     );
   }
 
+  const sharedServiceProps = {
+    onBookInquiry: handleBookPackage,
+    onNavigate: handleSelectPublicPage,
+    onOpenMenuSection: handleOpenMenuSection,
+  };
+
   return (
     <PublicLanguageProvider>
       <div className="gk-page flex flex-col pt-16 md:pt-[70px]">
@@ -394,61 +437,43 @@ function GistyKitchenApp() {
               <AboutPage onNavigate={handleSelectPublicPage} />
             )}
             {publicPage === "services" && (
-              <ServicesPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
+              <ServicesPage {...sharedServiceProps} />
+            )}
+            {publicPage === "service-detail" && (
+              <ServiceDetailPage
+                serviceSlug={selectedServiceSlug}
+                {...sharedServiceProps}
               />
             )}
             {publicPage === "weddings-receptions" && (
-              <WeddingsReceptionsPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
-              />
+              <WeddingsReceptionsPage {...sharedServiceProps} />
             )}
             {publicPage === "corporate-conferences" && (
-              <CorporateConferencesPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
-              />
+              <CorporateConferencesPage {...sharedServiceProps} />
             )}
             {publicPage === "graduations-family-gatherings" && (
-              <GraduationsFamilyGatheringsPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
-              />
+              <GraduationsFamilyGatheringsPage {...sharedServiceProps} />
             )}
             {publicPage === "private-parties-milestones" && (
-              <PrivatePartiesMilestonesPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
-              />
+              <PrivatePartiesMilestonesPage {...sharedServiceProps} />
             )}
             {publicPage === "tea-breaks-refreshments" && (
-              <TeaBreaksRefreshmentsPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
-              />
+              <TeaBreaksRefreshmentsPage {...sharedServiceProps} />
             )}
             {publicPage === "buffet-live-stations" && (
-              <BuffetLiveStationsPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
-              />
+              <BuffetLiveStationsPage {...sharedServiceProps} />
             )}
             {publicPage === "custom-dietary-menus" && (
-              <CustomDietaryMenusPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
-              />
+              <CustomDietaryMenusPage {...sharedServiceProps} />
             )}
             {publicPage === "onsite-crew-cleanup" && (
-              <OnsiteCrewCleanupPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
-              />
+              <OnsiteCrewCleanupPage {...sharedServiceProps} />
             )}
             {publicPage === "menus" && (
-              <MenusPage onBookInquiry={handleBookPackage} />
+              <MenusPage
+                onBookInquiry={handleBookPackage}
+                activeSection={activeMenuSection}
+              />
             )}
             {publicPage === "gallery" && <GalleryPage />}
             {publicPage === "pricing" && (
@@ -462,7 +487,10 @@ function GistyKitchenApp() {
               <TestimonialsPage onNavigate={handleSelectPublicPage} />
             )}
             {publicPage === "contact" && (
-              <ContactPage preselectedPackage={selectedPackage} />
+              <ContactPage
+                preselectedPackage={selectedPackage}
+                customMenuConsultation={consultationMode}
+              />
             )}
           </Suspense>
         </main>
@@ -480,4 +508,3 @@ export default function App() {
     </ThemeProvider>
   );
 }
-

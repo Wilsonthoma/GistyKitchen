@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { usersApi } from "../../api/client";
 
 const ROLE_OPTIONS = ["Admin", "Staff"];
 
 export default function UsersView({ users, currentUser, onUsersChanged }) {
+  const { tp } = usePublicLanguage();
   const safeUsers = Array.isArray(users) ? users : [];
 
   const [username, setUsername] = useState("");
@@ -27,14 +29,14 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
         password,
         roles: [role],
       });
-      setFeedback(`Added user "${username.trim()}".`);
+      setFeedback(`${tp("Added user")} "${username.trim()}".`);
       setUsername("");
       setEmail("");
       setPassword("");
       setRole("Staff");
       if (onUsersChanged) await onUsersChanged();
     } catch (err) {
-      setError(err?.message || "Could not create user.");
+      setError(err?.message || tp("Could not create user."));
     } finally {
       setCreating(false);
     }
@@ -46,10 +48,12 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
     setError("");
     try {
       await usersApi.updateRole(targetUser.id, { roles: [nextRole] });
-      setFeedback(`Updated ${targetUser.username} to ${nextRole}.`);
+      setFeedback(
+        `${tp("Updated")} ${targetUser.username} ${tp("to")} ${tp(nextRole)}.`
+      );
       if (onUsersChanged) await onUsersChanged();
     } catch (err) {
-      setError(err?.message || "Could not update role.");
+      setError(err?.message || tp("Could not update role."));
     } finally {
       setBusyId(null);
     }
@@ -63,10 +67,11 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
   return (
     <div className="space-y-6">
       <form onSubmit={handleCreateUser} className="gk-card p-6 space-y-4">
-        <h3 className="text-lg font-extrabold">Add Team Account</h3>
+        <h3 className="text-lg font-extrabold">{tp("Add Team Account")}</h3>
 
         {feedback && (
           <div
+            role="status"
             className="rounded-lg border px-4 py-2.5 text-xs font-bold"
             style={{
               backgroundColor: "var(--gk-surface)",
@@ -79,6 +84,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
 
         {error && (
           <div
+            role="alert"
             className="rounded-lg border px-4 py-2.5 text-xs font-bold"
             style={{
               backgroundColor: "var(--gk-red-soft)",
@@ -91,7 +97,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <label className="block space-y-1">
-            <span className="text-xs font-bold">Username</span>
+            <span className="text-xs font-bold">{tp("Username")}</span>
             <input
               type="text"
               required
@@ -103,7 +109,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-bold">Email</span>
+            <span className="text-xs font-bold">{tp("Email")}</span>
             <input
               type="email"
               value={email}
@@ -114,7 +120,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-bold">Password</span>
+            <span className="text-xs font-bold">{tp("Password")}</span>
             <input
               type="password"
               required
@@ -126,7 +132,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-bold">Role</span>
+            <span className="text-xs font-bold">{tp("Role")}</span>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value)}
@@ -135,7 +141,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
             >
               {ROLE_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
-                  {opt}
+                  {tp(opt)}
                 </option>
               ))}
             </select>
@@ -148,16 +154,16 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
             disabled={creating}
             className="gk-btn gk-btn-red px-5 py-2 text-xs font-extrabold"
           >
-            {creating ? "Adding..." : "Create Account"}
+            {creating ? tp("Adding...") : tp("Create Account")}
           </button>
         </div>
       </form>
 
       <section className="gk-card p-6 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-extrabold">Accounts</h3>
+          <h3 className="text-lg font-extrabold">{tp("Accounts")}</h3>
           <span className="text-xs font-bold tabular-nums opacity-70">
-            {safeUsers.length} total
+            {safeUsers.length} {tp("total")}
           </span>
         </div>
 
@@ -173,10 +179,10 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
               }}
             >
               <tr className="text-[11px] uppercase tracking-wider">
-                <th className="py-3 px-4">User</th>
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4">Role</th>
-                <th className="py-3 px-4">Access</th>
+                <th className="py-3 px-4">{tp("User")}</th>
+                <th className="py-3 px-4">{tp("Email")}</th>
+                <th className="py-3 px-4">{tp("Role")}</th>
+                <th className="py-3 px-4">{tp("Access")}</th>
               </tr>
             </thead>
             <tbody>
@@ -187,7 +193,9 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                     : u.is_superuser
                     ? "Admin"
                     : "Staff";
-                const isSelf = currentUser?.id === u.id || currentUser?.username === u.username;
+                const isSelf =
+                  currentUser?.id === u.id ||
+                  currentUser?.username === u.username;
 
                 return (
                   <tr
@@ -202,15 +210,17 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                     <td className="py-3 px-4">
                       <span
                         className={
-                          activeRole === "Admin" ? "gk-badge-red" : "gk-badge-black"
+                          activeRole === "Admin"
+                            ? "gk-badge-red"
+                            : "gk-badge-black"
                         }
                       >
-                        {activeRole}
+                        {tp(activeRole)}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <select
-                        aria-label={`Role for ${u.username}`}
+                        aria-label={`${tp("Role for")} ${u.username}`}
                         value={activeRole}
                         disabled={busyId === u.id || isSelf}
                         onChange={(e) => handleRoleChange(u, e.target.value)}
@@ -219,7 +229,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                       >
                         {ROLE_OPTIONS.map((opt) => (
                           <option key={opt} value={opt}>
-                            {opt}
+                            {tp(opt)}
                           </option>
                         ))}
                       </select>

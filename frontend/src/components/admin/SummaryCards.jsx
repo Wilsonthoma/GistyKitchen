@@ -1,3 +1,4 @@
+import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { formatKes } from "../../utils/formatters";
 
 function toFiniteNumber(value, fallback = 0) {
@@ -6,7 +7,9 @@ function toFiniteNumber(value, fallback = 0) {
 }
 
 export default function SummaryCards({ summary }) {
+  const { tp } = usePublicLanguage();
   const data = summary || {};
+
   const totalEvents = Math.max(0, toFiniteNumber(data.total_events, 0));
   const totalQuoted = Math.max(0, toFiniteNumber(data.total_quoted, 0));
   const totalCollected = Math.max(0, toFiniteNumber(data.total_collected, 0));
@@ -18,39 +21,42 @@ export default function SummaryCards({ summary }) {
 
   const collectionRate =
     totalQuoted > 0
-      ? Math.min(100, Math.max(0, Math.round((totalCollected / totalQuoted) * 100)))
+      ? Math.min(
+          100,
+          Math.max(0, Math.round((totalCollected / totalQuoted) * 100))
+        )
       : 0;
 
   const cards = [
     {
       key: "events",
-      label: "Events",
+      label: tp("Events"),
       value: totalEvents.toLocaleString("en-KE"),
-      sub: "Scheduled bookings",
+      sub: tp("Scheduled bookings"),
       accent: false,
       progress: null,
     },
     {
       key: "quoted",
-      label: "Quoted",
+      label: tp("Quoted"),
       value: formatKes(totalQuoted),
-      sub: "Total contract value",
+      sub: tp("Total contract value"),
       accent: false,
       progress: null,
     },
     {
       key: "collected",
-      label: "Collected",
+      label: tp("Collected"),
       value: formatKes(totalCollected),
-      sub: `${collectionRate}% realized`,
+      sub: `${collectionRate}% ${tp("realized")}`,
       accent: false,
       progress: collectionRate,
     },
     {
       key: "balance",
-      label: "Pending Balance",
+      label: tp("Pending Balance"),
       value: formatKes(pendingBalance),
-      sub: "Outstanding receivables",
+      sub: tp("Outstanding receivables"),
       accent: pendingBalance > 0,
       progress: null,
     },
@@ -58,7 +64,7 @@ export default function SummaryCards({ summary }) {
 
   return (
     <section
-      aria-label="Event financial summary"
+      aria-label={tp("Event financial summary")}
       className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
     >
       {cards.map((card) => (

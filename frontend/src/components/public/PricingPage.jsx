@@ -1,108 +1,241 @@
+import { useEffect, useState } from "react";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
-import { useCatalog } from "../../hooks/useCatalog";
-import LoadingSpinner from "../shared/LoadingSpinner";
+import { cateringApi } from "../../api/client";
 
-export default function PricingPage({ onBookInquiry }) {
+const SERVICE_SLUGS = [
+  "weddings-receptions",
+  "corporate-conferences",
+  "graduations-family-gatherings",
+  "private-parties-milestones",
+  "tea-breaks-refreshments",
+  "buffet-live-stations",
+  "custom-dietary-menus",
+  "onsite-crew-cleanup",
+];
+
+function matchesService(record, slug) {
+  const haystack = `${record?.category || ""} ${record?.service_slug || ""} ${
+    record?.slug || ""
+  } ${record?.service_type || ""} ${record?.title || ""} ${
+    record?.name || ""
+  }`.toLowerCase();
+  const normalized = String(slug || "").toLowerCase();
+  const tokens = normalized.split("-").filter((t) => t.length > 2);
+  return (
+    haystack.includes(normalized) || tokens.some((token) => haystack.includes(token))
+  );
+}
+
+export default function ServicesPage({
+  onBookInquiry,
+  onNavigate,
+  onOpenMenuSection,
+}) {
   const { tp } = usePublicLanguage();
-  const { packages, currency, loading, error } = useCatalog();
+  const [menuItems, setMenuItems] = useState([]);
+  const [publishedEvents, setPublishedEvents] = useState([]);
 
-  const heading = tp("pricingTitle");
-  const subtitle = tp("pricingSubtitle");
-  const selectLabel = tp("pricingSelectBtn");
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const [menusRes, eventsRes] = await Promise.allSettled([
+          cateringApi.listMenuItems(),
+          cateringApi.listEvents ? cateringApi.listEvents() : Promise.resolve([]),
+        ]);
+        if (!active) return;
+
+        if (menusRes.status === "fulfilled") {
+          const rows = Array.isArray(menusRes.value)
+            ? menusRes.value
+            : menusRes.value?.results || [];
+          setMenuItems(rows);
+        }
+        if (eventsRes.status === "fulfilled") {
+          const rows = Array.isArray(eventsRes.value)
+            ? eventsRes.value
+            : eventsRes.value?.results || [];
+          setPublishedEvents(rows);
+        }
+      } catch {
+        // Leave catalog empty when backend has no records yet
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const rawServices = Array.isArray(tp("servicesList")) ? tp("servicesList") : [];
+  const services = SERVICE_SLUGS.map((slug, index) => {
+    const item = rawServices[index] || {};
+    return {
+      slug,
+      name: item.name || slug.replace(/-/g, " "),
+      fit: item.fit || tp("serviceDefaultFit") || "",
+      offer: item.offer || tp("serviceDefaultOffer") || "",
+    };
+  });
 
   return (
-    <main
-      className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-8 sm:py-10"
-      style={{ backgroundColor: "var(--gk-surface)" }}
-    >
-      <div className="mx-auto max-w-7xl space-y-6">
-        <section className="min-w-0 max-w-full space-y-2 text-center">
-          <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
-            {heading && heading !== "pricingTitle"
-              ? heading
-              : "Catering Packages & Pricing"}
-          </h1>
-          {subtitle && subtitle !== "pricingSubtitle" && (
-            <p className="mx-auto max-w-2xl text-sm leading-relaxed break-words">
-              {subtitle}
-            </p>
-          )}
-        </section>
-
-        {loading ? (
-          <LoadingSpinner label="Loading catering packages..." />
-        ) : error ? (
-          <div
-            role="alert"
-            className="gk-card p-6 text-center text-sm font-bold"
-            style={{ borderColor: "var(--gk-red)", color: "var(--gk-red)" }}
+    <section className="py-8 md:py-12 space-y-10">
+      <div
+        className="rounded-2xl p-6 md:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6"
+        style={{
+          backgroundColor: "var(--gk-surface)",
+          border: "1px solid var(--gk-border-subtle)",
+        }}
+      >
+        <div className="space-y-2 max-w-2xl">
+          <span
+            className="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full"
+            style={{
+              backgroundColor: "var(--gk-red-soft)",
+              color: "var(--gk-red)",
+            }}
           >
-            {error}
-          </div>
-        ) : packages.length === 0 ? (
-          <div className="gk-card p-6 text-center text-sm">
-            No catering packages published yet.
-          </div>
-        ) : (
-          <section className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
-            {packages.map((pkg) => {
-              const formattedPrice = `${currency} ${Number(
-                pkg.price_kes
-              ).toLocaleString()}${pkg.per_guest ? " / guest" : ""}`;
-              const noteParts = [
-                pkg.subtitle,
-                pkg.min_guests ? `Min ${pkg.min_guests} guests` : "",
-              ].filter(Boolean);
+            {tp("navServices")}
+          </span>
+          <h1
+            className="text-3xl md:text-4xl font-extrabold tracking-tight"
+            style={{ color: "var(--gk-text-heading)" }}
+          >
+            {tp("servicesHeading")}
+          </h1>
+          <p
+            className="text-sm md:text-base leading-relaxed"
+            style={{ color: "var(--gk-text-body)" }}
+          >
+            {tp("servicesSubtitle")}
+          </p>
+        </div>
 
-              return (
-                <article
-                  key={pkg.id}
-                  className="gk-card flex h-full min-w-0 max-w-full flex-col justify-between gap-5 p-6"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="text-2xl font-bold leading-snug break-words">
-                        {pkg.name}
-                      </h2>
-                      {pkg.is_featured && (
-                        <span className="gk-badge-red shrink-0">Popular</span>
-                      )}
-                    </div>
-
-                    <p className="text-base font-extrabold break-words">
-                      {formattedPrice}
-                    </p>
-
-                    {noteParts.length > 0 && (
-                      <p className="text-xs font-semibold gk-muted-text break-words">
-                        {noteParts.join(" • ")}
-                      </p>
-                    )}
-
-                    <ul className="m-0 list-disc space-y-2 pt-1 pl-5 text-sm break-words">
-                      {(pkg.features || []).map((feat, fIdx) => (
-                        <li key={fIdx} className="break-words">
-                          {feat}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onBookInquiry(pkg.name)}
-                    className="gk-btn gk-btn-red w-full"
-                  >
-                    {selectLabel && selectLabel !== "pricingSelectBtn"
-                      ? selectLabel
-                      : "Book Package"}
-                  </button>
-                </article>
-              );
-            })}
-          </section>
-        )}
+        <button
+          type="button"
+          onClick={() =>
+            onBookInquiry &&
+            onBookInquiry(tp("customMenuConsultationLabel"), {
+              customMenu: true,
+            })
+          }
+          className="px-5 py-3 rounded-xl text-sm font-bold cursor-pointer border-0 shrink-0"
+          style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
+        >
+          {tp("customMenuConsultationCta")}
+        </button>
       </div>
-    </main>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {services.map((service) => {
+          const liveMenuCount = menuItems.filter((m) =>
+            matchesService(m, service.slug)
+          ).length;
+          const liveOfferingCount = publishedEvents.filter((ev) =>
+            matchesService(ev, service.slug)
+          ).length;
+
+          const countBadge =
+            liveMenuCount > 0
+              ? `${liveMenuCount} ${tp("menusCountLabel")}`
+              : liveOfferingCount > 0
+              ? `${liveOfferingCount} ${tp("offeringsCountLabel")}`
+              : tp("adminCatalogReadyLabel");
+
+          return (
+            <article
+              key={service.slug}
+              className="rounded-2xl p-6 space-y-4 flex flex-col justify-between"
+              style={{
+                backgroundColor: "var(--gk-surface)",
+                border: "1px solid var(--gk-border-subtle)",
+              }}
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <h2
+                    className="text-xl font-bold"
+                    style={{ color: "var(--gk-text-heading)" }}
+                  >
+                    {service.name}
+                  </h2>
+                  <span
+                    className="text-xs font-bold px-2.5 py-1 rounded-lg shrink-0"
+                    style={{
+                      backgroundColor: "var(--gk-red-soft)",
+                      color: "var(--gk-red)",
+                    }}
+                  >
+                    {countBadge}
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-sm">
+                  {service.fit && (
+                    <p style={{ color: "var(--gk-text-body)" }}>
+                      <strong style={{ color: "var(--gk-text-heading)" }}>
+                        {tp("whoItIsForLabel")}:{" "}
+                      </strong>
+                      {service.fit}
+                    </p>
+                  )}
+                  {service.offer && (
+                    <p style={{ color: "var(--gk-text-body)" }}>
+                      <strong style={{ color: "var(--gk-text-heading)" }}>
+                        {tp("howWeOfferItLabel")}:{" "}
+                      </strong>
+                      {service.offer}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div
+                className="pt-3 flex flex-wrap items-center gap-3 border-t"
+                style={{ borderColor: "var(--gk-border-subtle)" }}
+              >
+                <button
+                  type="button"
+                  onClick={() => onNavigate && onNavigate(service.slug)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer border-0"
+                  style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
+                >
+                  {tp("openServicePageCta")}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenMenuSection && onOpenMenuSection(service.slug)
+                  }
+                  className="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer"
+                  style={{
+                    backgroundColor: "transparent",
+                    color: "var(--gk-text-heading)",
+                    border: "1px solid var(--gk-border-subtle)",
+                  }}
+                >
+                  {tp("viewServiceMenusCta")}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onBookInquiry &&
+                    onBookInquiry(
+                      `${service.name} — ${tp("customMenuConsultationLabel")}`,
+                      { customMenu: true }
+                    )
+                  }
+                  className="text-xs font-bold underline bg-transparent border-0 p-0 cursor-pointer"
+                  style={{ color: "var(--gk-red)" }}
+                >
+                  {tp("customMenuConsultationCta")}
+                </button>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
   );
 }

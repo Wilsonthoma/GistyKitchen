@@ -3,12 +3,20 @@ import { cateringApi } from "../../api/client";
 import { formatKes } from "../../utils/formatters";
 
 const EVENT_TYPES = [
-  { value: "wedding", label: "Wedding" },
-  { value: "corporate", label: "Corporate" },
-  { value: "graduation", label: "Graduation" },
-  { value: "birthday", label: "Birthday" },
-  { value: "funeral", label: "Funeral" },
-  { value: "other", label: "Other" },
+  { value: "weddings-receptions", label: "Weddings & Receptions" },
+  { value: "corporate-conferences", label: "Corporate & Conferences" },
+  {
+    value: "graduations-family-gatherings",
+    label: "Graduations & Family Gatherings",
+  },
+  {
+    value: "private-parties-milestones",
+    label: "Private Parties & Milestones",
+  },
+  { value: "tea-breaks-refreshments", label: "Tea Breaks & Refreshments" },
+  { value: "buffet-live-stations", label: "Buffet & Live Stations" },
+  { value: "custom-dietary-menus", label: "Custom Dietary Menus" },
+  { value: "onsite-crew-cleanup", label: "Onsite Crew & Cleanup" },
 ];
 
 const GUEST_PRESETS = ["50", "100", "150", "200", "300", "500"];
@@ -23,7 +31,8 @@ const AGREEMENT_TYPES = [
 
 const INITIAL_STATE = {
   event_name: "",
-  event_type: "wedding",
+  event_type: "weddings-receptions",
+  service_slug: "weddings-receptions",
   client_name: "",
   client_phone: "",
   event_date: "",
@@ -48,7 +57,12 @@ export default function CreateEventForm({ onCreated }) {
   const allocationReady = form.agreement_signed && depositNum > 0;
 
   function updateField(field, value) {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => {
+      if (field === "event_type") {
+        return { ...prev, event_type: value, service_slug: value };
+      }
+      return { ...prev, [field]: value };
+    });
   }
 
   async function handleSubmit(e) {
@@ -57,9 +71,7 @@ export default function CreateEventForm({ onCreated }) {
     setError("");
 
     if (!form.agreement_signed) {
-      setError(
-        "Confirm a client agreement before creating an event booking."
-      );
+      setError("Confirm a client agreement before creating an event booking.");
       return;
     }
     if (totalQuoteNum <= 0) {
@@ -76,6 +88,7 @@ export default function CreateEventForm({ onCreated }) {
       await cateringApi.createEvent({
         event_name: form.event_name.trim(),
         event_type: form.event_type,
+        service_slug: form.service_slug || form.event_type,
         client_name: form.client_name.trim(),
         client_phone: form.client_phone.trim(),
         customer_name: form.client_name.trim(),
@@ -166,7 +179,7 @@ export default function CreateEventForm({ onCreated }) {
         </label>
 
         <label className="block space-y-1">
-          <span className="text-xs font-bold">Occasion</span>
+          <span className="text-xs font-bold">Service / Occasion</span>
           <select
             value={form.event_type}
             onChange={(e) => updateField("event_type", e.target.value)}

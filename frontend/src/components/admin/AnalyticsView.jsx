@@ -1,6 +1,23 @@
 import { useMemo, useState } from "react";
 import { formatKes } from "../../utils/formatters";
 
+const SERVICE_SLUG_LABELS = {
+  "weddings-receptions": "Weddings & Receptions",
+  "corporate-conferences": "Corporate & Conferences",
+  "graduations-family-gatherings": "Graduations & Family Gatherings",
+  "private-parties-milestones": "Private Parties & Milestones",
+  "tea-breaks-refreshments": "Tea Breaks & Refreshments",
+  "buffet-live-stations": "Buffet & Live Stations",
+  "custom-dietary-menus": "Custom Dietary Menus",
+  "onsite-crew-cleanup": "Onsite Crew & Cleanup",
+};
+
+function formatCategoryLabel(raw) {
+  const key = String(raw || "").trim();
+  if (!key) return "Uncategorized";
+  return SERVICE_SLUG_LABELS[key] || key;
+}
+
 function toFiniteNumber(value, fallback = 0) {
   const num = Number(value);
   return Number.isFinite(num) ? num : fallback;
@@ -8,14 +25,27 @@ function toFiniteNumber(value, fallback = 0) {
 
 function normalizeSeries(rawList, labelKey, valueKey, secondaryKey = null) {
   if (!Array.isArray(rawList)) return [];
-  return rawList.map((entry, idx) => ({
-    id: entry?.id ?? entry?.[labelKey] ?? `item-${idx}`,
-    label: String(entry?.[labelKey] ?? entry?.name ?? entry?.month ?? `#${idx + 1}`),
-    value: Math.max(0, toFiniteNumber(entry?.[valueKey] ?? entry?.amount ?? entry?.total ?? entry?.count, 0)),
-    secondary: secondaryKey
-      ? Math.max(0, toFiniteNumber(entry?.[secondaryKey] ?? entry?.collected ?? 0, 0))
-      : 0,
-  }));
+  return rawList.map((entry, idx) => {
+    const rawLabel =
+      entry?.[labelKey] ?? entry?.service_slug ?? entry?.name ?? entry?.month ?? `#${idx + 1}`;
+    return {
+      id: entry?.id ?? rawLabel ?? `item-${idx}`,
+      label: formatCategoryLabel(rawLabel),
+      value: Math.max(
+        0,
+        toFiniteNumber(
+          entry?.[valueKey] ?? entry?.amount ?? entry?.total ?? entry?.count,
+          0
+        )
+      ),
+      secondary: secondaryKey
+        ? Math.max(
+            0,
+            toFiniteNumber(entry?.[secondaryKey] ?? entry?.collected ?? 0, 0)
+          )
+        : 0,
+    };
+  });
 }
 
 function RevenueAreaChart({ data }) {
@@ -68,7 +98,9 @@ function RevenueAreaChart({ data }) {
       } ${padTop + plotH} Z`;
     }
     const line = points
-      .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+      .map(
+        (p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+      )
       .join(" ");
     const last = points[points.length - 1];
     const first = points[0];
@@ -80,7 +112,9 @@ function RevenueAreaChart({ data }) {
   const linePath = useMemo(() => {
     if (points.length === 0) return "";
     return points
-      .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+      .map(
+        (p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`
+      )
       .join(" ");
   }, [points]);
 
@@ -101,7 +135,9 @@ function RevenueAreaChart({ data }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-extrabold">Revenue &amp; Collections Trend</h3>
+          <h3 className="text-base font-extrabold">
+            Revenue &amp; Collections Trend
+          </h3>
           <p className="text-xs opacity-70">
             Quoted contract value vs. collected payments over time
           </p>
@@ -257,243 +293,148 @@ function EventMixBarChart({ data }) {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-base font-extrabold">Events &amp; Value by Category</h3>
+        <h3 className="text-base font-extrabold">
+          Events &amp; Value by Service Category
+        </h3>
         <p className="text-xs opacity-70">
-          Distribution across event types and inquiries
+          Distribution across standardized service categories and inquiries
         </p>
       </div>
 
-      <div className="space-y-3">
-        {data.map((item) => {
-          const pct = Math.min(100, Math.round((item.value / maxValue) * 100));
-          const active = hoveredId === item.id;
+      {data.length === 0 ? (
+        <div
+          className="rounded-xl border border-dashed p-6 text-center text-xs opacity-75"
+          style={{ borderColor: "var(--gk-border)" }}
+        >
+          No category metrics available yet.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {data.map((item) => {
+            const pct = Math.min(
+              100,
+              Math.round((item.value / maxValue) * 100)
+            );
+            const active = hoveredId === item.id;
 
-          return (
-            <div
-              key={item.id}
-              onMouseEnter={() => setHoveredId(item.id)}
-              onMouseLeave={() => setHoveredId(null)}
-              className="space-y-1.5"
-            >
-              <div className="flex items-center justify-between text-xs font-bold gap-2">
-                <span className="capitalize truncate">{item.label}</span>
-                <span className="tabular-nums shrink-0">
-                  {item.value.toLocaleString()}
-                </span>
-              </div>
-
+            return (
               <div
-                className="h-2.5 w-full rounded-full overflow-hidden"
-                style={{ backgroundColor: "var(--gk-surface)" }}
+                key={item.id}
+                onMouseEnter={() => setHoveredId(item.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                className="space-y-1.5 cursor-pointer"
               >
+                <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                  <span className="truncate">{item.label}</span>
+                  <span className="tabular-nums shrink-0">{item.value}</span>
+                </div>
                 <div
-                  className="h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${pct}%`,
-                    backgroundColor: active ? "var(--gk-black)" : "var(--gk-red)",
-                  }}
-                />
+                  className="h-2.5 w-full rounded-full overflow-hidden"
+                  style={{ backgroundColor: "var(--gk-surface)" }}
+                >
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: active
+                        ? "var(--gk-red)"
+                        : "var(--gk-black)",
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function CollectionDonutChart({ collected, pending }) {
-  const safeCollected = Math.max(0, toFiniteNumber(collected, 0));
-  const safePending = Math.max(0, toFiniteNumber(pending, 0));
-  const total = safeCollected + safePending;
-
-  const rate =
-    total > 0 ? Math.min(100, Math.round((safeCollected / total) * 100)) : 0;
-
-  const size = 156;
-  const strokeWidth = 16;
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const collectedLength = (rate / 100) * circumference;
-
-  return (
-    <div className="flex flex-col sm:flex-row items-center gap-6">
-      <div className="relative shrink-0" style={{ width: size, height: size }}>
-        <svg
-          width={size}
-          height={size}
-          viewBox={`0 0 ${size} ${size}`}
-          className="-rotate-90"
-          role="img"
-          aria-label={`Collection rate ${rate}%`}
-        >
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            stroke="var(--gk-surface)"
-            strokeWidth={strokeWidth}
-          />
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            fill="none"
-            stroke="var(--gk-red)"
-            strokeWidth={strokeWidth}
-            strokeDasharray={`${collectedLength} ${circumference}`}
-            strokeLinecap="round"
-          />
-        </svg>
-
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-xl font-extrabold tabular-nums">{rate}%</span>
-          <span className="text-[10px] font-bold uppercase opacity-65">
-            Collected
-          </span>
+            );
+          })}
         </div>
-      </div>
-
-      <div className="flex-1 w-full space-y-3 text-xs">
-        <div>
-          <h3 className="text-base font-extrabold">Payment Realization</h3>
-          <p className="opacity-70">
-            Share of total contract value settled vs. balance remaining
-          </p>
-        </div>
-
-        <div
-          className="rounded-lg border p-3 flex items-center justify-between"
-          style={{
-            borderColor: "var(--gk-border)",
-            backgroundColor: "var(--gk-surface)",
-          }}
-        >
-          <span className="font-bold">Collected</span>
-          <span className="font-extrabold tabular-nums">
-            {formatKes(safeCollected)}
-          </span>
-        </div>
-
-        <div
-          className="rounded-lg border p-3 flex items-center justify-between"
-          style={{
-            borderColor: "var(--gk-border)",
-            backgroundColor: "var(--gk-surface)",
-          }}
-        >
-          <span className="font-bold">Pending Balance</span>
-          <span
-            className="font-extrabold tabular-nums"
-            style={{ color: "var(--gk-red)" }}
-          >
-            {formatKes(safePending)}
-          </span>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
 
 export default function AnalyticsView({ analytics }) {
-  const safeAnalytics = analytics && typeof analytics === "object" ? analytics : {};
+  const payload = analytics && typeof analytics === "object" ? analytics : {};
 
-  const trendSeries = useMemo(() => {
-    const rawTrend =
-      safeAnalytics.monthly_trend ||
-      safeAnalytics.revenue_trend ||
-      safeAnalytics.series ||
-      [];
-    return normalizeSeries(rawTrend, "month", "quoted", "collected");
-  }, [safeAnalytics]);
+  const trendData = useMemo(
+    () =>
+      normalizeSeries(
+        payload.revenue_trend ||
+          payload.monthly_revenue ||
+          payload.trend ||
+          [],
+        "month",
+        "quoted",
+        "collected"
+      ),
+    [payload]
+  );
 
-  const categorySeries = useMemo(() => {
-    const rawCategories =
-      safeAnalytics.by_event_type ||
-      safeAnalytics.event_type_breakdown ||
-      safeAnalytics.categories ||
-      [];
-    return normalizeSeries(rawCategories, "event_type", "count");
-  }, [safeAnalytics]);
+  const categoryData = useMemo(
+    () =>
+      normalizeSeries(
+        payload.by_category ||
+          payload.by_service ||
+          payload.event_types ||
+          payload.categories ||
+          [],
+        "category",
+        "count"
+      ),
+    [payload]
+  );
 
+  const totalQuoted = toFiniteNumber(
+    payload.total_quoted ?? payload.total_quote ?? payload.gross_value,
+    0
+  );
   const totalCollected = toFiniteNumber(
-    safeAnalytics.total_collected ?? safeAnalytics.collected,
+    payload.total_collected ?? payload.amount_paid ?? payload.collected,
     0
   );
-  const totalPending = toFiniteNumber(
-    safeAnalytics.pending_balance ?? safeAnalytics.pending,
-    0
-  );
-  const totalEvents = toFiniteNumber(
-    safeAnalytics.total_events ?? safeAnalytics.events_count,
-    0
-  );
-  const conversionRate = toFiniteNumber(
-    safeAnalytics.inquiry_conversion_rate ?? safeAnalytics.conversion_rate,
-    0
+  const totalOutstanding = Math.max(
+    0,
+    toFiniteNumber(
+      payload.total_outstanding ?? payload.balance_due,
+      totalQuoted - totalCollected
+    )
   );
 
   return (
     <div className="space-y-6">
-      {/* Top KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="gk-card p-5 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-            Total Events
-          </span>
-          <p className="text-2xl font-extrabold tabular-nums">
-            {totalEvents.toLocaleString()}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="gk-card p-4 space-y-1">
+          <span className="text-xs font-bold opacity-70">Total Quoted</span>
+          <p className="text-xl font-extrabold tabular-nums">
+            {formatKes(totalQuoted)}
           </p>
         </div>
 
-        <div className="gk-card p-5 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-            Collected Revenue
-          </span>
-          <p className="text-2xl font-extrabold tabular-nums">
+        <div className="gk-card p-4 space-y-1">
+          <span className="text-xs font-bold opacity-70">Total Collected</span>
+          <p className="text-xl font-extrabold tabular-nums">
             {formatKes(totalCollected)}
           </p>
         </div>
 
-        <div className="gk-card p-5 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-            Pending Balance
+        <div className="gk-card p-4 space-y-1">
+          <span className="text-xs font-bold opacity-70">
+            Outstanding Balance
           </span>
           <p
-            className="text-2xl font-extrabold tabular-nums"
-            style={{ color: "var(--gk-red)" }}
+            className="text-xl font-extrabold tabular-nums"
+            style={{ color: totalOutstanding > 0 ? "var(--gk-red)" : "inherit" }}
           >
-            {formatKes(totalPending)}
-          </p>
-        </div>
-
-        <div className="gk-card p-5 space-y-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-            Lead Conversion
-          </span>
-          <p className="text-2xl font-extrabold tabular-nums">
-            {Math.min(100, Math.max(0, Math.round(conversionRate)))}%
+            {formatKes(totalOutstanding)}
           </p>
         </div>
       </div>
 
-      {/* Main Trend Chart */}
-      <section className="gk-card p-6">
-        <RevenueAreaChart data={trendSeries} />
-      </section>
-
-      {/* Secondary Breakdowns */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="gk-card p-6">
-          <EventMixBarChart data={categorySeries} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section className="gk-card p-5 lg:col-span-7">
+          <RevenueAreaChart data={trendData} />
         </section>
 
-        <section className="gk-card p-6 flex items-center">
-          <CollectionDonutChart
-            collected={totalCollected}
-            pending={totalPending}
-          />
+        <section className="gk-card p-5 lg:col-span-5">
+          <EventMixBarChart data={categoryData} />
         </section>
       </div>
     </div>

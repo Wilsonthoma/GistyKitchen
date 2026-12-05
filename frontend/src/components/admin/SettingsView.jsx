@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import {
   DEFAULT_WORKSPACE_SETTINGS,
   WORKSPACE_SETTING_DEFINITIONS,
@@ -20,6 +21,7 @@ export default function SettingsView({
   onSaveSettings,
   onSettingsChange,
 }) {
+  const { tp } = usePublicLanguage();
   const [settings, setSettings] = useState(() =>
     buildSettingsState(initialSettings, settingDefinitions)
   );
@@ -52,9 +54,9 @@ export default function SettingsView({
       if (typeof onSaveSettings === "function") {
         await onSaveSettings(settings);
       }
-      setNotice("Settings saved.");
+      setNotice(tp("Settings saved."));
     } catch (err) {
-      setError(err?.message || "Could not save settings.");
+      setError(err?.message || tp("Could not save settings."));
     } finally {
       setSaving(false);
     }
@@ -77,8 +79,10 @@ export default function SettingsView({
           className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
           style={{ borderColor: "var(--gk-border)" }}
         >
-          <h2 className="text-lg sm:text-xl font-extrabold">Settings</h2>
-          {roleText && <span className="gk-badge-black">{roleText}</span>}
+          <h2 className="text-lg sm:text-xl font-extrabold">
+            {tp("Settings")}
+          </h2>
+          {roleText && <span className="gk-badge-black">{tp(roleText)}</span>}
         </div>
 
         {notice && (
@@ -126,7 +130,7 @@ export default function SettingsView({
                 onChange={() => handleToggle(item.key)}
                 disabled={saving}
               />
-              <span>{item.label}</span>
+              <span>{tp(item.label)}</span>
             </label>
           ))}
         </div>
@@ -138,14 +142,14 @@ export default function SettingsView({
             disabled={saving}
             className="gk-btn gk-btn-black px-4 py-2 text-xs font-extrabold"
           >
-            Reset
+            {tp("Reset")}
           </button>
           <button
             type="submit"
             disabled={saving}
             className="gk-btn gk-btn-red px-5 py-2 text-xs font-extrabold"
           >
-            {saving ? "Saving..." : "Save"}
+            {saving ? tp("Saving...") : tp("Save")}
           </button>
         </div>
       </section>

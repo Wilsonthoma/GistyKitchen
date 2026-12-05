@@ -33,7 +33,7 @@ export default function Navbar({ activePage, onSelectPage }) {
     ? "rgba(0, 0, 0, 0.82)"
     : "rgba(15, 23, 42, 0.68)";
 
-  const [openPanel, setOpenPanel] = useState(null); // "menu" | "services" | "language" | null
+  const [openPanel, setOpenPanel] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSection, setMobileSection] = useState(null);
 
@@ -91,47 +91,51 @@ export default function Navbar({ activePage, onSelectPage }) {
     };
   }, [mobileOpen]);
 
-  const navigateTo = (page) => {
-    cancelClose();
-    onSelectPage(page);
-    setOpenPanel(null);
-    setMobileOpen(false);
-    setMobileSection(null);
-  };
+  const navigateTo = useCallback(
+    (page) => {
+      cancelClose();
+      setOpenPanel(null);
+      setMobileOpen(false);
+      setMobileSection(null);
+      if (typeof onSelectPage === "function") {
+        onSelectPage(page);
+      }
+    },
+    [cancelClose, onSelectPage]
+  );
 
   const toggleMobileSection = (section) => {
     setMobileSection((prev) => (prev === section ? null : section));
   };
 
   const rawServices = Array.isArray(tp("servicesList")) ? tp("servicesList") : [];
-  const allServiceLinks = rawServices.map((item, idx) => ({
-    page: SERVICE_SLUGS[idx] || "weddings-receptions",
-    label: item.name,
+  const allServiceLinks = SERVICE_SLUGS.map((slug, idx) => ({
+    page: slug,
+    label: rawServices[idx]?.name || slug.replace(/-/g, " "),
   }));
 
   const midpoint = Math.ceil(allServiceLinks.length / 2);
   const serviceColumns = [
     {
-      heading: publicLang === "sw" ? "Upishi wa Matukio" : "Event Catering",
+      heading: tp("navServicesGroupPrimary") || tp("navServices"),
       items: allServiceLinks.slice(0, midpoint),
     },
     {
-      heading:
-        publicLang === "sw" ? "Vifaa na Wahudumu" : "Stations, Menus & Crew",
+      heading: tp("navServicesGroupSecondary") || tp("navMenus"),
       items: allServiceLinks.slice(midpoint),
     },
   ];
 
   const desktopMenuColumns = [
     {
-      heading: publicLang === "sw" ? "Menyu na Picha" : "Menus & Showcase",
+      heading: tp("navGroupMenus") || tp("navMenus"),
       items: [
         { page: "menus", label: tp("navMenus") },
         { page: "gallery", label: tp("navGallery") },
       ],
     },
     {
-      heading: publicLang === "sw" ? "Kampuni" : "Company",
+      heading: tp("navGroupCompany") || tp("navAbout"),
       items: [
         { page: "about", label: tp("navAbout") },
         { page: "blog", label: tp("navBlog") },
@@ -139,14 +143,14 @@ export default function Navbar({ activePage, onSelectPage }) {
       ],
     },
     {
-      heading: publicLang === "sw" ? "Msaada" : "Help",
+      heading: tp("navGroupHelp") || tp("navFaq"),
       items: [{ page: "faq", label: tp("navFaq") }],
     },
   ];
 
   const mobileMenuColumns = [
     {
-      heading: publicLang === "sw" ? "Menyu na Vifurushi" : "Menus & Packages",
+      heading: tp("navGroupMenus") || tp("navMenus"),
       items: [
         { page: "menus", label: tp("navMenus") },
         { page: "pricing", label: tp("navPricing") },
@@ -154,7 +158,7 @@ export default function Navbar({ activePage, onSelectPage }) {
       ],
     },
     {
-      heading: publicLang === "sw" ? "Kampuni" : "Company",
+      heading: tp("navGroupCompany") || tp("navAbout"),
       items: [
         { page: "about", label: tp("navAbout") },
         { page: "contact", label: tp("navContact") },
@@ -163,7 +167,7 @@ export default function Navbar({ activePage, onSelectPage }) {
       ],
     },
     {
-      heading: publicLang === "sw" ? "Msaada" : "Help",
+      heading: tp("navGroupHelp") || tp("navFaq"),
       items: [{ page: "faq", label: tp("navFaq") }],
     },
   ];
@@ -210,6 +214,16 @@ export default function Navbar({ activePage, onSelectPage }) {
     if (openPanel === "services") {
       return (
         <div className="max-w-6xl mx-auto px-6 py-8">
+          <div className="mb-5 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => navigateTo("services")}
+              className="text-xs font-bold uppercase tracking-wider underline bg-transparent border-0 p-0 cursor-pointer"
+              style={{ color: "var(--gk-red)" }}
+            >
+              {tp("viewAllServicesLabel") || tp("navServices")}
+            </button>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10">
             {serviceColumns.map((col) => (
               <div key={col.heading}>
@@ -253,7 +267,7 @@ export default function Navbar({ activePage, onSelectPage }) {
               className="text-xs font-bold uppercase tracking-wider mb-4 text-center"
               style={{ color: "var(--gk-red)" }}
             >
-              {publicLang === "sw" ? "Chagua Lugha" : "Choose Language"}
+              {tp("chooseLanguageLabel")}
             </h4>
             <div className="grid grid-cols-2 gap-3">
               {LANGUAGES.map((lang) => {
@@ -291,7 +305,10 @@ export default function Navbar({ activePage, onSelectPage }) {
   };
 
   const hasBackdrop = Boolean(openPanel || mobileOpen);
-  const isDedicatedServiceActive = SERVICE_SLUGS.includes(activePage);
+  const isDedicatedServiceActive =
+    SERVICE_SLUGS.includes(activePage) ||
+    activePage === "services" ||
+    activePage === "service-detail";
   const activeLanguageLabel =
     LANGUAGES.find((l) => l.code === publicLang)?.label || "English";
 
@@ -311,17 +328,16 @@ export default function Navbar({ activePage, onSelectPage }) {
               <button
                 type="button"
                 onClick={() => navigateTo("home")}
-                aria-label="Home"
+                aria-label={tp("navHome")}
                 className="flex items-center bg-transparent border-0 p-0 cursor-pointer shrink-0"
               >
                 <img
                   src={logo}
-                  alt="GistyKitchen logo"
+                  alt={tp("brandName")}
                   className="h-10 md:h-11 w-auto object-contain rounded-lg"
                 />
               </button>
 
-              {/* Menu trigger */}
               <button
                 type="button"
                 onMouseEnter={() => openMenu("menu")}
@@ -341,7 +357,7 @@ export default function Navbar({ activePage, onSelectPage }) {
                   border: "none",
                 }}
               >
-                <span>{publicLang === "sw" ? "Menyu Kuu" : "Menu"}</span>
+                <span>{tp("navMenuLabel")}</span>
                 <span
                   className={`text-xs transition-transform duration-200 ${
                     openPanel === "menu" ? "rotate-180" : ""
@@ -351,7 +367,6 @@ export default function Navbar({ activePage, onSelectPage }) {
                 </span>
               </button>
 
-              {/* Language trigger */}
               <button
                 type="button"
                 onMouseEnter={() => openMenu("language")}
@@ -464,19 +479,18 @@ export default function Navbar({ activePage, onSelectPage }) {
             <div className="flex items-center justify-end gap-1.5 md:gap-2 min-w-0 shrink-0">
               <ThemeToggle />
 
-              {/* Mobile hamburger */}
               <button
                 type="button"
                 onClick={() => {
                   setOpenPanel(null);
                   setMobileOpen((prev) => !prev);
                 }}
-                aria-label={mobileOpen ? "Close menu" : "Open menu"}
+                aria-label={mobileOpen ? tp("closeMenuLabel") : tp("openMenuLabel")}
                 className="md:hidden w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold cursor-pointer"
                 style={{
                   backgroundColor: "var(--gk-surface)",
                   color: "var(--gk-text-body)",
-                  border: "1px solid var(--gk-border)",
+                  border: "1px solid var(--gk-border-subtle)",
                 }}
               >
                 {mobileOpen ? "×" : "☰"}
@@ -485,27 +499,12 @@ export default function Navbar({ activePage, onSelectPage }) {
           </div>
         </div>
 
-        {/* BACKDROP (MOBILE, TABLET & DESKTOP) */}
-        {hasBackdrop && (
-          <div
-            aria-hidden="true"
-            onClick={() => {
-              setOpenPanel(null);
-              setMobileOpen(false);
-            }}
-            className="block fixed inset-x-0 top-16 md:top-[70px] bottom-0 z-30 backdrop-blur-xs transition-colors"
-            style={{
-              backgroundColor: overlayBackground,
-            }}
-          />
-        )}
-
-        {/* DROPDOWN PANEL (MOBILE & DESKTOP) */}
+        {/* DESKTOP DROPDOWN PANEL */}
         {openPanel && (
           <div
             onMouseEnter={cancelClose}
             onMouseLeave={scheduleClose}
-            className="block absolute top-full left-0 right-0 border-t shadow-xl max-h-[calc(100vh-64px)] md:max-h-none overflow-y-auto md:overflow-visible z-40"
+            className="hidden md:block border-t"
             style={{
               background: surfaceBackground,
               borderColor: "var(--gk-border)",
@@ -515,134 +514,127 @@ export default function Navbar({ activePage, onSelectPage }) {
           </div>
         )}
 
-        {/* MOBILE PANEL */}
+        {/* MOBILE DRAWER */}
         {mobileOpen && (
           <div
-            className="md:hidden absolute top-full left-0 right-0 border-t shadow-xl max-h-[calc(100vh-64px)] overflow-y-auto z-40"
+            className="md:hidden border-t max-h-[80vh] overflow-y-auto px-6 py-5 space-y-4"
             style={{
               background: surfaceBackground,
               borderColor: "var(--gk-border)",
             }}
           >
-            <div className="max-w-6xl mx-auto px-6 py-3 space-y-1">
-              <MobileAccordion
-                label={`${
-                  publicLang === "sw" ? "Lugha" : "Language"
-                } · ${activeLanguageLabel}`}
-                open={mobileSection === "language"}
-                onToggle={() => toggleMobileSection("language")}
+            <div>
+              <button
+                type="button"
+                onClick={() => toggleMobileSection("services")}
+                className="w-full flex items-center justify-between py-2 text-sm font-bold bg-transparent border-0 cursor-pointer"
+                style={{ color: "var(--gk-text-body)" }}
               >
-                {LANGUAGES.map((lang) => {
-                  const selected = publicLang === lang.code;
-                  return (
+                <span>{tp("navServices")}</span>
+                <span>{mobileSection === "services" ? "−" : "+"}</span>
+              </button>
+              {mobileSection === "services" && (
+                <ul className="mt-2 space-y-2 pl-3 list-none">
+                  <li>
                     <button
-                      key={lang.code}
                       type="button"
-                      onClick={() => {
-                        setPublicLang(lang.code);
-                        setMobileSection(null);
-                      }}
-                      className="flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-sm font-semibold cursor-pointer border-0 text-left"
-                      style={{
-                        backgroundColor: selected
-                          ? "var(--gk-red-soft)"
-                          : "transparent",
-                        color: selected
-                          ? "var(--gk-red)"
-                          : "var(--gk-text-body)",
-                      }}
+                      onClick={() => navigateTo("services")}
+                      className="text-sm font-bold bg-transparent border-0 p-0 cursor-pointer text-left"
+                      style={{ color: "var(--gk-red)" }}
                     >
-                      <span>{lang.label}</span>
-                      {selected && <span>✓</span>}
+                      {tp("viewAllServicesLabel") || tp("navServices")}
                     </button>
-                  );
-                })}
-              </MobileAccordion>
+                  </li>
+                  {allServiceLinks.map((item) => (
+                    <li key={item.page}>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo(item.page)}
+                        className="text-sm font-medium bg-transparent border-0 p-0 cursor-pointer text-left"
+                        style={{
+                          color:
+                            activePage === item.page
+                              ? "var(--gk-red)"
+                              : "var(--gk-text-body)",
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
 
-              <MobileAccordion
-                label={tp("navServices")}
-                open={mobileSection === "services"}
-                onToggle={() => toggleMobileSection("services")}
-              >
-                {allServiceLinks.map((item) => (
+            {mobileMenuColumns.map((col) => (
+              <div key={col.heading}>
+                <h4
+                  className="text-xs font-bold uppercase tracking-wider mb-2"
+                  style={{ color: "var(--gk-red)" }}
+                >
+                  {col.heading}
+                </h4>
+                <ul className="space-y-2 pl-3 list-none m-0">
+                  {col.items.map((item) => (
+                    <li key={`${col.heading}-${item.page}`}>
+                      <button
+                        type="button"
+                        onClick={() => navigateTo(item.page)}
+                        className="text-sm font-medium bg-transparent border-0 p-0 cursor-pointer text-left"
+                        style={{
+                          color:
+                            activePage === item.page
+                              ? "var(--gk-red)"
+                              : "var(--gk-text-body)",
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+
+            <div className="pt-2 border-t" style={{ borderColor: "var(--gk-border)" }}>
+              <div className="grid grid-cols-2 gap-2">
+                {LANGUAGES.map((lang) => (
                   <button
-                    key={`mobile-${item.page}`}
+                    key={lang.code}
                     type="button"
-                    onClick={() => navigateTo(item.page)}
-                    className="flex items-center w-full px-3 py-2.5 rounded-lg text-sm font-semibold cursor-pointer border-0 text-left"
+                    onClick={() => setPublicLang(lang.code)}
+                    className="py-2 px-3 rounded-lg text-xs font-bold cursor-pointer"
                     style={{
                       backgroundColor:
-                        activePage === item.page
+                        publicLang === lang.code
                           ? "var(--gk-red-soft)"
-                          : "transparent",
+                          : "var(--gk-surface)",
                       color:
-                        activePage === item.page
+                        publicLang === lang.code
                           ? "var(--gk-red)"
                           : "var(--gk-text-body)",
+                      border: "1px solid var(--gk-border-subtle)",
                     }}
                   >
-                    {item.label}
+                    {lang.label}
                   </button>
                 ))}
-              </MobileAccordion>
-
-              {mobileMenuColumns.map((col) => (
-                <MobileAccordion
-                  key={col.heading}
-                  label={col.heading}
-                  open={mobileSection === col.heading}
-                  onToggle={() => toggleMobileSection(col.heading)}
-                >
-                  {col.items.map((item) => (
-                    <button
-                      key={`${col.heading}-${item.page}`}
-                      type="button"
-                      onClick={() => navigateTo(item.page)}
-                      className="flex items-center w-full px-3 py-2.5 rounded-lg text-sm font-semibold cursor-pointer border-0 text-left"
-                      style={{
-                        backgroundColor:
-                          activePage === item.page
-                            ? "var(--gk-red-soft)"
-                            : "transparent",
-                        color:
-                          activePage === item.page
-                            ? "var(--gk-red)"
-                            : "var(--gk-text-body)",
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </MobileAccordion>
-              ))}
+              </div>
             </div>
           </div>
         )}
       </div>
-    </header>
-  );
-}
 
-function MobileAccordion({ label, open, onToggle, children }) {
-  return (
-    <div className="border-b" style={{ borderColor: "var(--gk-border)" }}>
-      <button
-        type="button"
-        onClick={onToggle}
-        className="w-full flex items-center justify-between py-3.5 text-sm font-bold uppercase tracking-wider bg-transparent border-0 cursor-pointer"
-        style={{ color: "var(--gk-text-body)" }}
-      >
-        <span>{label}</span>
-        <span
-          className={`text-xs transition-transform duration-200 ${
-            open ? "rotate-180" : ""
-          }`}
-          style={{ color: open ? "var(--gk-red)" : "var(--gk-text-muted)" }}
-        >
-          ▾
-        </span>
-      </button>
-      {open && <div className="pb-3 space-y-1">{children}</div>}
-    </div>
+      {hasBackdrop && (
+        <div
+          onClick={() => {
+            setOpenPanel(null);
+            setMobileOpen(false);
+          }}
+          className="fixed inset-0 top-16 md:top-[70px] -z-10"
+          style={{ backgroundColor: overlayBackground }}
+        />
+      )}
+    </header>
   );
 }
