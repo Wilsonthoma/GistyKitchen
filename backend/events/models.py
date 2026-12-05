@@ -27,6 +27,7 @@ class EventCategory(models.Model):
 
 class ServiceOffering(models.Model):
     title = models.CharField(max_length=150)
+    slug = models.SlugField(max_length=160, blank=True, default="")
     summary = models.TextField()
     icon_key = models.CharField(max_length=60, blank=True, default="")
     is_active = models.BooleanField(default=True)
@@ -52,6 +53,7 @@ class MenuItem(models.Model):
         choices=Category.choices,
         default=Category.MAIN,
     )
+    service_slug = models.CharField(max_length=80, blank=True, default="")
     description = models.TextField(blank=True, default="")
     price_kes = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     is_available = models.BooleanField(default=True)
@@ -85,6 +87,7 @@ class CateringPackage(models.Model):
 class GalleryItem(models.Model):
     title = models.CharField(max_length=160)
     caption = models.TextField(blank=True, default="")
+    service_slug = models.CharField(max_length=80, blank=True, default="")
     image = models.ImageField(upload_to="gallery/images/", blank=True, null=True)
     video = models.FileField(upload_to="gallery/videos/", blank=True, null=True)
     is_active = models.BooleanField(default=True)
@@ -114,7 +117,12 @@ class Event(models.Model):
 
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="events")
     event_name = models.CharField(max_length=200)
-    event_type = models.CharField(max_length=20, choices=EventType.choices, default=EventType.OTHER)
+    event_type = models.CharField(
+        max_length=20,
+        choices=EventType.choices,
+        default=EventType.OTHER,
+    )
+    service_slug = models.CharField(max_length=80, blank=True, default="")
     event_date = models.DateField()
     guest_count = models.PositiveIntegerField(default=0)
     total_quote = models.DecimalField(max_digits=12, decimal_places=2)
@@ -177,8 +185,11 @@ class Inquiry(models.Model):
 
     name = models.CharField(max_length=200)
     phone = models.CharField(max_length=20)
+    email = models.EmailField(blank=True, default="")
     event_date = models.DateField()
+    estimated_guests = models.PositiveIntegerField(null=True, blank=True)
     package_topic = models.CharField(max_length=150, default="Celebration Buffet")
+    custom_menu_requested = models.BooleanField(default=False)
     message = models.TextField(blank=True, default="")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
     converted_event = models.ForeignKey(

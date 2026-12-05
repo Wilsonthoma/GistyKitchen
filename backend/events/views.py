@@ -69,6 +69,7 @@ class ServiceOfferingViewSet(_PublicReadAdminWriteViewSet):
 
 
 class MenuItemViewSet(_PublicReadAdminWriteViewSet):
+    queryset = MenuItem.objects.order_by("category", "sort_order", "name")
     serializer_class = MenuItemSerializer
 
     def get_queryset(self):
@@ -79,9 +80,12 @@ class MenuItemViewSet(_PublicReadAdminWriteViewSet):
             and (self.request.user.is_staff or self.request.user.is_superuser)
         ):
             qs = qs.filter(is_available=True)
-        category = self.request.query_params.get("category")
+        category = (self.request.query_params.get("category") or "").strip()
         if category:
             qs = qs.filter(category=category)
+        service_slug = (self.request.query_params.get("service_slug") or "").strip()
+        if service_slug:
+            qs = qs.filter(service_slug=service_slug)
         return qs
 
 
@@ -113,6 +117,9 @@ class GalleryItemViewSet(_PublicReadAdminWriteViewSet):
             and (self.request.user.is_staff or self.request.user.is_superuser)
         ):
             return qs.filter(is_active=True)
+        service_slug = (self.request.query_params.get("service_slug") or "").strip()
+        if service_slug:
+            qs = qs.filter(service_slug=service_slug)
         return qs
 
 
@@ -134,7 +141,9 @@ def catalog_overview(request):
                 context=context,
             ).data,
             "menus": MenuItemSerializer(
-                MenuItem.objects.filter(is_available=True).order_by("category", "sort_order", "name"),
+                MenuItem.objects.filter(is_available=True).order_by(
+                    "category", "sort_order", "name"
+                ),
                 many=True,
                 context=context,
             ).data,
@@ -144,7 +153,9 @@ def catalog_overview(request):
                 context=context,
             ).data,
             "gallery": GalleryItemSerializer(
-                GalleryItem.objects.filter(is_active=True).order_by("sort_order", "-created_at", "id"),
+                GalleryItem.objects.filter(is_active=True).order_by(
+                    "sort_order", "-created_at", "id"
+                ),
                 many=True,
                 context=context,
             ).data,
@@ -242,6 +253,7 @@ class InquiryViewSet(viewsets.ModelViewSet):
                 "phone": inquiry.phone,
                 "event_date": inquiry.event_date.isoformat(),
                 "package_topic": inquiry.package_topic,
+                "custom_menu_requested": inquiry.custom_menu_requested,
             },
         )
 
@@ -252,6 +264,11 @@ class InquiryViewSet(viewsets.ModelViewSet):
         if not next_status or next_status not in valid_statuses:
             return Response(
                 {"detail": f"Status must be one of: {', '.join(sorted(valid_statuses))}."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if inquiry.converted_event_id is not None and next_status != Inquiry.Status.CONVERTED:
+            return Response(
+                {"detail": "Converted inquiries cannot be moved to another status."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         inquiry.status = next_status
@@ -281,12 +298,19 @@ class InquiryViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        service_slug = (request.data.get("service_slug") or "").strip().lower()
+        event_type = request.data.get("event_type") or service_slug or Event.EventType.OTHER
+
         payload = {
             "event_name": (
                 request.data.get("event_name") or f"{inquiry.name} - {inquiry.package_topic}"
             ).strip(),
-            "event_type": request.data.get("event_type") or Event.EventType.OTHER,
+            "event_type": event_type,
+            "service_slug": service_slug,
             "event_date": request.data.get("event_date") or inquiry.event_date.isoformat(),
+            "guest_count": request.data.get("guest_count")
+            if request.data.get("guest_count") is not None
+            else (inquiry.estimated_guests or 0),
             "total_quote": request.data.get("total_quote"),
             "deposit_amount": request.data.get("deposit_amount"),
             "agreement_confirmed": bool(request.data.get("agreement_confirmed", True)),
@@ -334,6 +358,18 @@ class InquiryViewSet(viewsets.ModelViewSet):
 def dashboard_summary(request):
     today = timezone.localdate()
 
+    events_qs = Event.objects.exclude(status=Event.Status.CANCELLED)
+    total_events = events_qs.count()
+    total_quoted = sum((ev.total_quote for ev in events_qs), Decimal("0.00"))
+
+    paid_installments = Installment.objects.filter(status=Installment.Status.PAID)
+    total_collected = sum((inst.amount for inst in paid_installments), Decimal("0.00"))
+
+    active_unpaid = Installment.objects.filter(
+        status__in=[Installment.Status.PENDING, Installment.Status.OVERDUE]
+    )
+    pending_balance = sum((inst.amount for inst in active_unpaid), Decimal("0.00"))
+
     unpaid_deposits = Installment.objects.filter(
         label__iexact="Deposit",
         status__in=[Installment.Status.PENDING, Installment.Status.OVERDUE],
@@ -348,18 +384,27 @@ def dashboard_summary(request):
         due_date__lt=today,
     ) | Installment.objects.filter(status=Installment.Status.OVERDUE)
 
-    def sum_amount(qs):
-        total = sum((item.amount for item in qs), Decimal("0.00"))
-        return f"{total:.2f}"
+    def fmt(val: Decimal) -> str:
+        return f"{val:.2f}"
 
     return Response(
         {
             "as_of_date": today.isoformat(),
+            "total_events": total_events,
+            "total_quoted": fmt(total_quoted),
+            "total_collected": fmt(total_collected),
+            "pending_balance": fmt(pending_balance),
             "unpaid_deposits_count": unpaid_deposits.count(),
-            "unpaid_deposits_total": sum_amount(unpaid_deposits),
+            "unpaid_deposits_total": fmt(
+                sum((item.amount for item in unpaid_deposits), Decimal("0.00"))
+            ),
             "upcoming_balances_count": upcoming_balances.count(),
-            "upcoming_balances_total": sum_amount(upcoming_balances),
+            "upcoming_balances_total": fmt(
+                sum((item.amount for item in upcoming_balances), Decimal("0.00"))
+            ),
             "overdue_count": overdue_installments.count(),
-            "overdue_total": sum_amount(overdue_installments),
+            "overdue_total": fmt(
+                sum((item.amount for item in overdue_installments), Decimal("0.00"))
+            ),
         }
     )

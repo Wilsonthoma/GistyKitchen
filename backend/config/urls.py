@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.urls import include, path
 from api_analytics import AdminAnalyticsView
 from api_users import UserDetailUpdateView, UserListView
@@ -15,3 +17,6 @@ urlpatterns = [
     path("api/", include("events.urls")),
     path("api/payments/", include("payments.urls")),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

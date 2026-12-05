@@ -27,25 +27,27 @@ def _user_payload(user):
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def api_root_view(request):
-    return Response({
-        "service": "GistyKitchen API",
-        "status": "ok",
-        "endpoints": {
-            "csrf": "/api/auth/csrf/",
-            "login": "/api/auth/login/",
-            "logout": "/api/auth/logout/",
-            "me": "/api/auth/me/",
-            "catalog": "/api/catalog/",
-            "inquiries": "/api/inquiries/",
-            "dashboard_summary": "/api/dashboard/summary/",
-            "customers": "/api/customers/",
-            "events": "/api/events/",
-            "installments": "/api/installments/",
-            "stk_push": "/api/payments/installments/<id>/request-stk/",
-            "manual_payment": "/api/payments/installments/<id>/record-manual/",
-            "mpesa_callback": "/api/payments/mpesa/callback/",
-        },
-    })
+    return Response(
+        {
+            "service": "GistyKitchen API",
+            "status": "ok",
+            "endpoints": {
+                "csrf": "/api/auth/csrf/",
+                "login": "/api/auth/login/",
+                "logout": "/api/auth/logout/",
+                "me": "/api/auth/me/",
+                "catalog": "/api/catalog/",
+                "inquiries": "/api/inquiries/",
+                "dashboard_summary": "/api/dashboard/summary/",
+                "customers": "/api/customers/",
+                "events": "/api/events/",
+                "installments": "/api/installments/",
+                "stk_push": "/api/payments/installments/<id>/request-stk/",
+                "manual_payment": "/api/payments/installments/<id>/record-manual/",
+                "mpesa_callback": "/api/payments/mpesa/callback/",
+            },
+        }
+    )
 
 
 @ensure_csrf_cookie
@@ -77,7 +79,10 @@ def login_view(request):
             target_id=username,
             details={"reason": "invalid_credentials"},
         )
-        return Response({"detail": "Invalid username or password."}, status=status.HTTP_401_UNAUTHORIZED)
+        return Response(
+            {"detail": "Invalid username or password."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
 
     if not user.is_active or not is_staff_or_admin_user(user):
         record_audit(
@@ -87,7 +92,10 @@ def login_view(request):
             target_id=user.id,
             details={"reason": "missing_staff_or_admin_role"},
         )
-        return Response({"detail": "Staff or Admin access required."}, status=status.HTTP_403_FORBIDDEN)
+        return Response(
+            {"detail": "Staff or Admin access required."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
 
     login(request, user)
     record_audit(
@@ -97,10 +105,12 @@ def login_view(request):
         target_id=user.id,
         details={"username": user.username},
     )
-    return Response({
-        "message": "Logged in successfully.",
-        "user": _user_payload(user),
-    })
+    return Response(
+        {
+            "message": "Logged in successfully.",
+            "user": _user_payload(user),
+        }
+    )
 
 
 @api_view(["POST"])

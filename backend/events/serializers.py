@@ -1,4 +1,3 @@
-
 from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from django.db import transaction
@@ -16,19 +15,19 @@ from .models import (
     PaymentPlan,
     ServiceOffering,
 )
-from .utils import normalize_kenyan_phone
+from .utils import map_service_slug_to_event_type, normalize_kenyan_phone
 
 
 class EventCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = EventCategory
-        fields = ["id", "name", "slug", "description", "sort_order"]
+        fields = ["id", "name", "slug", "description", "is_active", "sort_order"]
 
 
 class ServiceOfferingSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceOffering
-        fields = ["id", "title", "summary", "icon_key", "sort_order"]
+        fields = ["id", "title", "slug", "summary", "icon_key", "is_active", "sort_order"]
 
 
 class MenuItemSerializer(serializers.ModelSerializer):
@@ -41,6 +40,7 @@ class MenuItemSerializer(serializers.ModelSerializer):
             "name",
             "category",
             "category_label",
+            "service_slug",
             "description",
             "price_kes",
             "is_available",
@@ -60,6 +60,7 @@ class CateringPackageSerializer(serializers.ModelSerializer):
             "min_guests",
             "features",
             "is_featured",
+            "is_active",
             "sort_order",
         ]
 
@@ -74,12 +75,16 @@ class GalleryItemSerializer(serializers.ModelSerializer):
             "id",
             "title",
             "caption",
+            "service_slug",
             "image",
             "video",
             "resolved_image_url",
             "resolved_video_url",
+            "is_active",
             "sort_order",
+            "created_at",
         ]
+        read_only_fields = ["created_at"]
 
     def _build_media_url(self, file_field):
         request = self.context.get("request")
@@ -158,6 +163,7 @@ class EventSerializer(serializers.ModelSerializer):
             "id",
             "event_name",
             "event_type",
+            "service_slug",
             "event_date",
             "guest_count",
             "total_quote",
@@ -204,6 +210,17 @@ class EventSerializer(serializers.ModelSerializer):
             Decimal("0.00"),
         )
 
+    def _active_unpaid_sum(self, obj) -> Decimal:
+        unpaid_statuses = {Installment.Status.PENDING, Installment.Status.OVERDUE}
+        return sum(
+            (
+                inst.amount
+                for inst in obj.installments.all()
+                if inst.status in unpaid_statuses
+            ),
+            Decimal("0.00"),
+        )
+
     def get_agreed_deposit(self, obj) -> str:
         if hasattr(obj, "payment_plan") and obj.payment_plan.deposit_amount is not None:
             return f"{obj.payment_plan.deposit_amount:.2f}"
@@ -220,15 +237,7 @@ class EventSerializer(serializers.ModelSerializer):
         return f"{self._paid_sum(obj):.2f}"
 
     def get_balance_due(self, obj) -> str:
-        total = sum(
-            (
-                inst.amount
-                for inst in obj.installments.all()
-                if inst.status != Installment.Status.PAID
-            ),
-            Decimal("0.00"),
-        )
-        return f"{total:.2f}"
+        return f"{self._active_unpaid_sum(obj):.2f}"
 
     def get_initial_payment_received(self, obj) -> bool:
         return self._paid_sum(obj) > Decimal("0.00")
@@ -252,6 +261,15 @@ class EventSerializer(serializers.ModelSerializer):
         else:
             attrs.pop("agreement_signed", None)
 
+        raw_slug = (attrs.get("service_slug") or "").strip().lower()
+        raw_type = (attrs.get("event_type") or "").strip().lower()
+        if raw_slug and not raw_type:
+            attrs["event_type"] = map_service_slug_to_event_type(raw_slug)
+        elif raw_type and raw_type not in dict(Event.EventType.choices):
+            if not raw_slug:
+                attrs["service_slug"] = raw_type
+            attrs["event_type"] = map_service_slug_to_event_type(raw_type)
+
         if self.instance is None:
             name = (attrs.get("client_name") or attrs.get("customer_name") or "").strip()
             phone = (attrs.get("client_phone") or attrs.get("customer_phone") or "").strip()
@@ -259,6 +277,12 @@ class EventSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     "Both client name and phone number are required."
                 )
+
+            try:
+                attrs["_normalized_phone"] = normalize_kenyan_phone(phone)
+                attrs["_customer_name"] = name
+            except ValueError as exc:
+                raise serializers.ValidationError({"client_phone": str(exc)}) from exc
 
             if not attrs.get("agreement_confirmed"):
                 raise serializers.ValidationError(
@@ -291,22 +315,18 @@ class EventSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
-        name = (
-            validated_data.pop("client_name", None)
-            or validated_data.pop("customer_name", "")
-            or ""
-        ).strip()
-        phone_raw = (
-            validated_data.pop("client_phone", None)
-            or validated_data.pop("customer_phone", "")
-            or ""
-        )
+        name = validated_data.pop("_customer_name", "").strip()
+        normalized_phone = validated_data.pop("_normalized_phone")
+        validated_data.pop("client_name", None)
+        validated_data.pop("client_phone", None)
+        validated_data.pop("customer_name", None)
+        validated_data.pop("customer_phone", None)
+
         deposit_amount = validated_data.pop("deposit_amount").quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
         )
         installment_count = validated_data.pop("installment_count", 2)
 
-        normalized_phone = normalize_kenyan_phone(phone_raw)
         customer, created = Customer.objects.get_or_create(
             phone=normalized_phone,
             defaults={"name": name},
@@ -373,6 +393,8 @@ class EventSerializer(serializers.ModelSerializer):
 
 
 class InquirySerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(write_only=True, required=False)
+    package_interest = serializers.CharField(write_only=True, required=False)
     converted_event_name = serializers.CharField(
         source="converted_event.event_name", read_only=True
     )
@@ -382,16 +404,44 @@ class InquirySerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "name",
+            "full_name",
             "phone",
+            "email",
             "event_date",
+            "estimated_guests",
             "package_topic",
+            "package_interest",
+            "custom_menu_requested",
             "message",
             "status",
             "converted_event",
             "converted_event_name",
             "created_at",
         ]
-        read_only_fields = ["status", "converted_event", "converted_event_name", "created_at"]
+        extra_kwargs = {
+            "name": {"required": False},
+        }
+        read_only_fields = [
+            "status",
+            "converted_event",
+            "converted_event_name",
+            "created_at",
+        ]
 
     def validate_phone(self, value):
         return normalize_kenyan_phone(value)
+
+    def validate(self, attrs):
+        if "full_name" in attrs and not attrs.get("name"):
+            attrs["name"] = attrs.pop("full_name").strip()
+        else:
+            attrs.pop("full_name", None)
+
+        if "package_interest" in attrs and not attrs.get("package_topic"):
+            attrs["package_topic"] = attrs.pop("package_interest").strip()
+        else:
+            attrs.pop("package_interest", None)
+
+        if self.instance is None and not (attrs.get("name") or "").strip():
+            raise serializers.ValidationError({"name": "Client name is required."})
+        return attrs
