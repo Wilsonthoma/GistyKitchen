@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from "react";
+﻿import { memo, useEffect, useRef, useState } from "react";
 import { usePublicLanguage } from "../../../context/PublicLanguageContext";
 import { useTheme } from "../../../context/ThemeContext";
 import heroVideo from "../../../assets/video1.mp4";
@@ -54,7 +54,7 @@ const HERO_STYLES = `
   .gk-hero *, .gk-hero *::before, .gk-hero *::after { box-sizing: border-box; }
   .gk-hero h1, .gk-hero p { margin: 0; }
 
-  /* ── MOBILE STACKED VIDEO ───────────────────────────────────── */
+  /* â”€â”€ MOBILE STACKED VIDEO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   .gk-hero-media {
     order: -1;
     position: relative;
@@ -98,7 +98,7 @@ const HERO_STYLES = `
     box-shadow: none;
   }
 
-  /* ── DESKTOP FULL-BLEED VIDEO ──────────────────────────────── */
+  /* â”€â”€ DESKTOP FULL-BLEED VIDEO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   .gk-hero-video-bg {
     display: none;
     position: absolute;
@@ -126,7 +126,7 @@ const HERO_STYLES = `
     );
   }
 
-  /* ── CONTENT ───────────────────────────────────────────────── */
+  /* â”€â”€ CONTENT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   .gk-hero-content {
     display: flex;
     flex-direction: column;
@@ -213,7 +213,7 @@ const HERO_STYLES = `
     .gk-hero-media { height: 30vh; height: 30svh; }
   }
 
-  /* ── DESKTOP / LANDSCAPE ──────────────────────────────────── */
+  /* â”€â”€ DESKTOP / LANDSCAPE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
   @media (min-width: 1024px),
     (orientation: landscape) and (min-width: 768px),
     (orientation: landscape) and (min-width: 540px) and (max-height: 500px) {
@@ -483,7 +483,7 @@ export default function HeroSection({ onNavigate }) {
           </button>
           <button
             type="button"
-            onClick={() => onNavigate("services")}
+            onClick={() => onNavigate("weddings-receptions")}
             className={`gk-btn ${isDark ? "gk-btn-white" : "gk-btn-black"}`}
           >
             {tp("homeServicesCta") || copy.services}

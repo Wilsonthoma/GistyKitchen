@@ -1,4 +1,4 @@
-import { usePublicLanguage } from "../../context/PublicLanguageContext";
+﻿import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import EventCard from "../shared/EventCard";
 import video1 from "../../assets/video1.mp4";
 import image1 from "../../assets/image1.jpg";
@@ -99,7 +99,7 @@ export default function AboutPage({ onNavigate }) {
               </button>
               <button
                 type="button"
-                onClick={() => handleNavigate("services")}
+                onClick={() => handleNavigate("weddings-receptions")}
                 className="gk-btn"
               >
                 {tp("homeServicesCta") !== "homeServicesCta"

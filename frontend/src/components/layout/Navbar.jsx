@@ -183,7 +183,7 @@ export default function Navbar({ activePage, onSelectPage }) {
                 </h4>
                 <ul className="space-y-2.5 list-none p-0 m-0">
                   {col.items.map((item) => (
-                    <li key={col.heading + "-" + colIdx}>
+                    <li key={`${col.heading}-${item.page}`}>
                       <button
                         type="button"
                         onClick={() => navigateTo(item.page)}
@@ -272,7 +272,9 @@ export default function Navbar({ activePage, onSelectPage }) {
                         ? "var(--gk-red-soft)"
                         : "var(--gk-surface)",
                       color: selected ? "var(--gk-red)" : "var(--gk-text-body)",
-                      border: selected ? "1px solid var(--gk-red)" : "1px solid var(--gk-border-subtle)",
+                      border: selected
+                        ? "1px solid var(--gk-red)"
+                        : "1px solid var(--gk-border-subtle)",
                     }}
                   >
                     {lang.label}
@@ -290,6 +292,8 @@ export default function Navbar({ activePage, onSelectPage }) {
 
   const hasBackdrop = Boolean(openPanel || mobileOpen);
   const isDedicatedServiceActive = SERVICE_SLUGS.includes(activePage);
+  const activeLanguageLabel =
+    LANGUAGES.find((l) => l.code === publicLang)?.label || "English";
 
   return (
     <header
@@ -339,7 +343,9 @@ export default function Navbar({ activePage, onSelectPage }) {
               >
                 <span>{publicLang === "sw" ? "Menyu Kuu" : "Menu"}</span>
                 <span
-                  className={	ext-xs transition-transform duration-200 }
+                  className={`text-xs transition-transform duration-200 ${
+                    openPanel === "menu" ? "rotate-180" : ""
+                  }`}
                 >
                   ▾
                 </span>
@@ -369,12 +375,11 @@ export default function Navbar({ activePage, onSelectPage }) {
                   border: "none",
                 }}
               >
-                <span>
-                  {LANGUAGES.find((l) => l.code === publicLang)?.label ||
-                    "English"}
-                </span>
+                <span>{activeLanguageLabel}</span>
                 <span
-                  className={	ext-xs transition-transform duration-200 }
+                  className={`text-xs transition-transform duration-200 ${
+                    openPanel === "language" ? "rotate-180" : ""
+                  }`}
                 >
                   ▾
                 </span>
@@ -408,7 +413,9 @@ export default function Navbar({ activePage, onSelectPage }) {
               >
                 <span>{tp("navServices")}</span>
                 <span
-                  className={	ext-xs transition-transform duration-200 }
+                  className={`text-xs transition-transform duration-200 ${
+                    openPanel === "services" ? "rotate-180" : ""
+                  }`}
                 >
                   ▾
                 </span>
@@ -519,7 +526,9 @@ export default function Navbar({ activePage, onSelectPage }) {
           >
             <div className="max-w-6xl mx-auto px-6 py-3 space-y-1">
               <MobileAccordion
-                label={${publicLang === "sw" ? "Lugha" : "Language"} · }
+                label={`${
+                  publicLang === "sw" ? "Lugha" : "Language"
+                } · ${activeLanguageLabel}`}
                 open={mobileSection === "language"}
                 onToggle={() => toggleMobileSection("language")}
               >
@@ -557,7 +566,7 @@ export default function Navbar({ activePage, onSelectPage }) {
               >
                 {allServiceLinks.map((item) => (
                   <button
-                    key={mobile-}
+                    key={`mobile-${item.page}`}
                     type="button"
                     onClick={() => navigateTo(item.page)}
                     className="flex items-center w-full px-3 py-2.5 rounded-lg text-sm font-semibold cursor-pointer border-0 text-left"
@@ -586,7 +595,7 @@ export default function Navbar({ activePage, onSelectPage }) {
                 >
                   {col.items.map((item) => (
                     <button
-                    <li key={col.heading + "-" + colIdx}>
+                      key={`${col.heading}-${item.page}`}
                       type="button"
                       onClick={() => navigateTo(item.page)}
                       className="flex items-center w-full px-3 py-2.5 rounded-lg text-sm font-semibold cursor-pointer border-0 text-left"
@@ -625,7 +634,9 @@ function MobileAccordion({ label, open, onToggle, children }) {
       >
         <span>{label}</span>
         <span
-          className={	ext-xs transition-transform duration-200 }
+          className={`text-xs transition-transform duration-200 ${
+            open ? "rotate-180" : ""
+          }`}
           style={{ color: open ? "var(--gk-red)" : "var(--gk-text-muted)" }}
         >
           ▾
@@ -635,4 +646,3 @@ function MobileAccordion({ label, open, onToggle, children }) {
     </div>
   );
 }
-

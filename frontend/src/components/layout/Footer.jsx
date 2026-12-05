@@ -9,7 +9,7 @@ const SLOGAN = "Thinking food, think Gisty.";
 
 const EXPLORE_LINKS = [
   { page: "home", labelKey: "navHome" },
-  { page: "services", labelKey: "navServices" },
+  { page: "weddings-receptions", labelKey: "navServices" },
   { page: "menus", labelKey: "navMenus" },
   { page: "pricing", labelKey: "navPricing" },
   { page: "gallery", labelKey: "navGallery" },
@@ -123,5 +123,6 @@ export default function Footer({ onSelectPage }) {
     </footer>
   );
 }
+
 
 
