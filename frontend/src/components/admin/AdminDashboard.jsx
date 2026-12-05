@@ -1,5 +1,5 @@
-import { Suspense, useState } from "react";
-import logo from "../../assets/logo.jpg";
+﻿import { Suspense, useState } from "react";
+import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 import ThemeToggle from "../shared/ThemeToggle";
 import LoadingSpinner from "../shared/LoadingSpinner";
 import SummaryCards from "./SummaryCards";
@@ -164,36 +164,45 @@ function SidebarContent({
   canManageEvents,
   onSelect,
   onLogout,
-  showMobileHeader = false,
-  onCloseMobile,
+  mobileExpanded,
+  onToggleMobileDrawer,
 }) {
   return (
-    <div className="flex flex-col justify-between h-full gap-6">
-      <div className="space-y-4 overflow-y-auto">
-        {showMobileHeader && (
-          <div
-            className="flex items-center justify-between pb-3 border-b"
-            style={{ borderColor: "var(--gk-border)" }}
-          >
+    <div className="flex flex-col justify-between h-full gap-4">
+      <div className="space-y-3 overflow-y-auto">
+        <div
+          className={`md:hidden flex items-center pb-2.5 border-b ${
+            mobileExpanded ? "justify-between" : "justify-end"
+          }`}
+          style={{ borderColor: "var(--gk-border)" }}
+        >
+          {mobileExpanded && (
             <img
               src={logo}
               alt="Logo"
-              className="h-9 w-auto max-w-[140px] object-contain shrink-0"
+              className="h-8 w-auto max-w-[130px] object-contain shrink-0"
             />
-            <button
-              type="button"
-              onClick={onCloseMobile}
-              aria-label="Dismiss navigation drawer"
-              className="p-1.5 rounded-lg border hover:opacity-80"
-              style={{
-                borderColor: "var(--gk-border)",
-                backgroundColor: "var(--gk-surface)",
-              }}
-            >
-              <CloseDrawerIcon />
-            </button>
-          </div>
-        )}
+          )}
+
+          <button
+            type="button"
+            onClick={onToggleMobileDrawer}
+            aria-label={
+              mobileExpanded
+                ? "Collapse navigation drawer"
+                : "Expand navigation drawer"
+            }
+            aria-expanded={mobileExpanded}
+            className="p-2 rounded-lg border hover:opacity-80 shrink-0 cursor-pointer"
+            style={{
+              borderColor: "var(--gk-border)",
+              backgroundColor: "var(--gk-surface)",
+              color: "var(--gk-text-body)",
+            }}
+          >
+            {mobileExpanded ? <CloseDrawerIcon /> : <MenuDrawerIcon />}
+          </button>
+        </div>
 
         <nav className="space-y-1">
           {navItems.map((item) => {
@@ -204,21 +213,45 @@ function SidebarContent({
               <button
                 key={item.key}
                 type="button"
+                title={item.label}
                 onClick={() => onSelect(item.key)}
-                className="w-full flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-left text-xs font-bold transition-colors"
+                className={`w-full flex items-center rounded-lg py-2.5 text-left text-xs font-bold transition-colors cursor-pointer ${
+                  mobileExpanded
+                    ? "justify-between gap-2 px-3.5"
+                    : "justify-center md:justify-between px-2 md:px-3.5 gap-2"
+                }`}
                 style={{
                   backgroundColor: active ? "var(--gk-red)" : "transparent",
                   color: active ? "var(--gk-white)" : "var(--gk-text-body)",
                   opacity: locked && !active ? 0.65 : 1,
                 }}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
+                <span className="relative flex items-center gap-2.5 min-w-0">
                   <NavIcon name={item.key} />
-                  <span className="truncate">{item.label}</span>
+                  <span
+                    className={`truncate ${
+                      mobileExpanded ? "inline" : "hidden md:inline"
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                  {!mobileExpanded && item.badge != null && (
+                    <span
+                      className="md:hidden absolute -top-1.5 -right-1.5 w-2 h-2 rounded-full"
+                      style={{
+                        backgroundColor: active
+                          ? "var(--gk-white)"
+                          : "var(--gk-red)",
+                      }}
+                    />
+                  )}
                 </span>
+
                 {item.badge != null && (
                   <span
-                    className="px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums shrink-0"
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums shrink-0 ${
+                      mobileExpanded ? "inline-flex" : "hidden md:inline-flex"
+                    }`}
                     style={{
                       backgroundColor: active
                         ? "var(--gk-white)"
@@ -241,11 +274,16 @@ function SidebarContent({
       >
         <button
           type="button"
+          title="Sign Out"
           onClick={onLogout}
-          className="gk-btn gk-btn-red w-full flex items-center justify-center gap-2 text-xs py-2.5 px-3.5 rounded-lg"
+          className={`gk-btn gk-btn-red w-full flex items-center justify-center gap-2 text-xs py-2.5 rounded-lg cursor-pointer ${
+            mobileExpanded ? "px-3.5" : "px-2 md:px-3.5"
+          }`}
         >
           <LogoutIcon />
-          <span>Sign Out</span>
+          <span className={mobileExpanded ? "inline" : "hidden md:inline"}>
+            Sign Out
+          </span>
         </button>
       </div>
     </div>
@@ -504,16 +542,6 @@ export default function AdminDashboard({
         }}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => setMobileDrawerOpen((prev) => !prev)}
-            aria-label="Open navigation drawer"
-            aria-expanded={mobileDrawerOpen}
-            className="md:hidden gk-btn gk-btn-black p-2 rounded-lg shrink-0"
-          >
-            <MenuDrawerIcon />
-          </button>
-
           <img
             src={logo}
             alt="Logo"
@@ -545,34 +573,21 @@ export default function AdminDashboard({
           <div
             aria-hidden="true"
             onClick={() => setMobileDrawerOpen(false)}
-            className="md:hidden fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px]"
+            className="md:hidden fixed inset-0 z-30 bg-black/65 backdrop-blur-[2px] transition-opacity"
           />
         )}
 
-        <aside
-          aria-label="Mobile admin navigation"
-          className={`md:hidden fixed inset-y-0 left-0 z-40 w-64 max-w-[82vw] border-r p-4 transition-transform duration-200 ease-out shadow-xl ${
-            mobileDrawerOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-          style={{
-            backgroundColor: "var(--gk-white)",
-            borderColor: "var(--gk-border)",
-          }}
-        >
-          <SidebarContent
-            navItems={navItems}
-            activeKey={currentTab.key}
-            canManageEvents={canManageEvents}
-            onSelect={handleSelectTab}
-            onLogout={onLogout}
-            showMobileHeader
-            onCloseMobile={() => setMobileDrawerOpen(false)}
-          />
-        </aside>
+        {mobileDrawerOpen && (
+          <div aria-hidden="true" className="w-14 shrink-0 md:hidden" />
+        )}
 
         <aside
           aria-label="Admin navigation"
-          className="hidden md:flex md:w-60 lg:w-64 shrink-0 border-r p-4 h-full overflow-y-auto flex-col"
+          className={`shrink-0 border-r transition-all duration-200 ease-out flex flex-col ${
+            mobileDrawerOpen
+              ? "fixed inset-y-0 left-0 z-40 w-64 max-w-[82vw] p-4 shadow-xl md:static md:w-60 lg:w-64 md:shadow-none"
+              : "sticky top-[57px] h-[calc(100vh-57px)] w-14 p-2 md:static md:h-full md:w-60 lg:w-64 md:p-4"
+          } overflow-y-auto`}
           style={{
             backgroundColor: "var(--gk-white)",
             borderColor: "var(--gk-border)",
@@ -584,10 +599,16 @@ export default function AdminDashboard({
             canManageEvents={canManageEvents}
             onSelect={handleSelectTab}
             onLogout={onLogout}
+            mobileExpanded={mobileDrawerOpen}
+            onToggleMobileDrawer={() => setMobileDrawerOpen((prev) => !prev)}
           />
         </aside>
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 md:h-full md:overflow-y-auto">
+        <main
+          className={`flex-1 min-w-0 p-4 sm:p-6 md:p-8 md:h-full md:overflow-y-auto transition-opacity duration-200 ${
+            mobileDrawerOpen ? "opacity-65 md:opacity-100" : "opacity-100"
+          }`}
+        >
           <div className="max-w-6xl mx-auto space-y-6">
             <div
               className="pb-3 border-b flex items-center justify-between gap-3"

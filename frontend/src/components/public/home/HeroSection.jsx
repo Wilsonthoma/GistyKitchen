@@ -60,16 +60,14 @@ const HERO_STYLES = `
     position: relative;
     width: 100%;
     min-width: 0;
-    height: clamp(11rem, 38vh, 28rem);
-    height: clamp(11rem, 38svh, 28rem);
+    height: clamp(12rem, 38vh, 26rem);
+    height: clamp(12rem, 38svh, 26rem);
     pointer-events: none;
     overflow: hidden;
     isolation: isolate;
     z-index: 0;
   }
 
-  /* Mobile: NO gradient at top. Only the BOTTOM edge fades into the
-     content container where they join. */
   .gk-hero-media::after {
     content: "";
     position: absolute;
@@ -79,10 +77,8 @@ const HERO_STYLES = `
     background: linear-gradient(
       to bottom,
       transparent 0%,
-      transparent 58%,
-      color-mix(in srgb, var(--hero-fade-color) 25%, transparent) 72%,
-      color-mix(in srgb, var(--hero-fade-color) 65%, transparent) 86%,
-      color-mix(in srgb, var(--hero-fade-color) 92%, transparent) 96%,
+      transparent 65%,
+      color-mix(in srgb, var(--hero-fade-color) 45%, transparent) 84%,
       var(--hero-fade-color) 100%
     );
   }
@@ -107,19 +103,15 @@ const HERO_STYLES = `
     display: none;
     position: absolute;
     inset: 0;
-    z-index: 0; /* below content */
+    z-index: 0;
     pointer-events: none;
     overflow: hidden;
   }
   .gk-hero-video-bg .gk-hero-video {
     width: 100%;
     height: 100%;
-    object-position: right center;
+    object-position: center;
   }
-  /* Desktop scrim: only the LEFT joining region fades. Vertical extent
-     is full height but stops before the middle so the right side stays
-     sharp. The shield that guarantees readability lives on the content
-     element itself (below), not here. */
   .gk-hero-video-bg::after {
     content: "";
     position: absolute;
@@ -127,11 +119,9 @@ const HERO_STYLES = `
     pointer-events: none;
     background: linear-gradient(
       to right,
-      color-mix(in srgb, var(--hero-fade-color) 70%, transparent) 0%,
-      color-mix(in srgb, var(--hero-fade-color) 55%, transparent) 18%,
-      color-mix(in srgb, var(--hero-fade-color) 32%, transparent) 38%,
-      color-mix(in srgb, var(--hero-fade-color) 12%, transparent) 54%,
-      transparent 66%,
+      color-mix(in srgb, var(--hero-fade-color) 78%, transparent) 0%,
+      color-mix(in srgb, var(--hero-fade-color) 52%, transparent) 42%,
+      color-mix(in srgb, var(--hero-fade-color) 18%, transparent) 72%,
       transparent 100%
     );
   }
@@ -146,7 +136,7 @@ const HERO_STYLES = `
     max-width: 36rem;
     min-width: 0;
     margin: 0 auto;
-    padding: 0.25rem clamp(0.875rem, 5vw, 2rem) clamp(1.5rem, 6vw, 2.5rem);
+    padding: 0.5rem clamp(0.875rem, 5vw, 2rem) clamp(1.5rem, 6vw, 2.5rem);
     text-align: center;
     overflow-wrap: break-word;
     position: relative;
@@ -169,18 +159,19 @@ const HERO_STYLES = `
     font-size: clamp(1rem, 0.8rem + 0.9vw, 1.5rem);
     font-weight: 700;
     line-height: 1.35;
-    color: var(--hero-accent);
   }
   .gk-hero-type > span { grid-area: 1 / 1; }
   .gk-hero-sizer { visibility: hidden; }
   .gk-hero-typed { align-self: center; }
+  .gk-hero-word-red { color: var(--hero-type-red); }
+  .gk-hero-word-black { color: var(--hero-type-black); }
   .gk-hero-cursor {
     display: inline-block;
     width: 2.5px;
     height: 1.1em;
     margin-left: 0.25rem;
     vertical-align: text-bottom;
-    background: currentColor;
+    background: var(--hero-type-red);
     animation: gk-hero-blink 1s steps(2, start) infinite;
   }
   @keyframes gk-hero-blink { to { visibility: hidden; } }
@@ -240,34 +231,17 @@ const HERO_STYLES = `
       border-bottom-right-radius: 1.25rem;
     }
 
-    /* Content is stretched to the section height so the gradient shield
-       is EXACTLY as tall as the section — same vertical extent on every
-       desktop viewport, never taller/shorter than the content column. */
     .gk-hero-content {
       align-self: stretch;
       justify-content: center;
       align-items: flex-start;
-      max-width: 46rem;
+      max-width: 44rem;
       margin: 0;
       justify-self: start;
       padding: 2.5rem clamp(1.5rem, 4vw, 3rem) 2.5rem clamp(1.5rem, 4.5vw, 4rem);
       text-align: left;
       z-index: 3;
-
-      /* Opaque shield tied to the content box. Because the box now spans
-         the full section height, this gradient is always the same
-         vertical height as the content area — consistent across desktop
-         sizes. Fades horizontally only. */
-      background: linear-gradient(
-        to right,
-        var(--hero-fade-color) 0%,
-        color-mix(in srgb, var(--hero-fade-color) 96%, transparent) 45%,
-        color-mix(in srgb, var(--hero-fade-color) 80%, transparent) 68%,
-        color-mix(in srgb, var(--hero-fade-color) 45%, transparent) 84%,
-        color-mix(in srgb, var(--hero-fade-color) 12%, transparent) 94%,
-        transparent 100%
-      );
-      border-radius: 0 1.25rem 1.25rem 0;
+      background: transparent;
     }
 
     .gk-hero .gk-hero-title {
@@ -278,7 +252,6 @@ const HERO_STYLES = `
     .gk-hero .gk-hero-actions > .gk-btn { flex: 0 1 auto; }
   }
 
-  /* Sideways phones */
   @media (orientation: landscape) and (min-width: 540px) and (max-height: 500px) {
     .gk-hero { min-height: min(20rem, 85vh); min-height: min(20rem, 85svh); }
     .gk-hero-content {
@@ -328,35 +301,34 @@ const HeroVideo = memo(function HeroVideo({ src, reducedMotion }) {
     const video = videoRef.current;
     if (!video) return undefined;
 
+    video.defaultMuted = true;
     video.muted = true;
+    video.loop = true;
 
     if (reducedMotion) {
       video.pause();
       return undefined;
     }
 
-    const play = () => {
+    const playVideo = () => {
       if (!document.hidden && video.paused) {
         video.play().catch(() => {});
       }
     };
 
-    play();
-    document.addEventListener("visibilitychange", play);
-    window.addEventListener("pointerdown", play);
+    const handleLoadedData = () => {
+      playVideo();
+    };
+
+    video.addEventListener("loadeddata", handleLoadedData);
+    document.addEventListener("visibilitychange", playVideo);
+    playVideo();
 
     return () => {
-      document.removeEventListener("visibilitychange", play);
-      window.removeEventListener("pointerdown", play);
+      video.removeEventListener("loadeddata", handleLoadedData);
+      document.removeEventListener("visibilitychange", playVideo);
     };
-  }, [reducedMotion]);
-
-  const handleEnded = (event) => {
-    if (reducedMotion) return;
-    const video = event.currentTarget;
-    video.currentTime = 0;
-    video.play().catch(() => {});
-  };
+  }, [src, reducedMotion]);
 
   return (
     <video
@@ -364,15 +336,38 @@ const HeroVideo = memo(function HeroVideo({ src, reducedMotion }) {
       src={src}
       autoPlay={!reducedMotion}
       muted
+      loop
       playsInline
-      preload="auto"
+      preload="metadata"
       disablePictureInPicture
       tabIndex={-1}
-      onEnded={handleEnded}
       className="gk-hero-video"
     />
   );
 });
+
+function renderMixedColorText(text) {
+  const tokens = text.split(/(\s+)/);
+  let wordIndex = 0;
+
+  return tokens.map((token, idx) => {
+    if (/^\s+$/.test(token)) {
+      return <span key={`space-${idx}`}>{token}</span>;
+    }
+
+    const isRed = wordIndex % 2 === 0;
+    wordIndex += 1;
+
+    return (
+      <span
+        key={`word-${idx}`}
+        className={isRed ? "gk-hero-word-red" : "gk-hero-word-black"}
+      >
+        {token}
+      </span>
+    );
+  });
+}
 
 function Typewriter({ phrases, reducedMotion }) {
   const [{ index, length, deleting }, setState] = useState({
@@ -407,6 +402,8 @@ function Typewriter({ phrases, reducedMotion }) {
     return () => clearTimeout(timer);
   }, [length, deleting, phrase, phrases.length, reducedMotion]);
 
+  const visibleText = reducedMotion ? phrase : phrase.slice(0, length);
+
   return (
     <p className="gk-hero-type">
       <span className="gk-hero-sr">{phrases.join(", ")}</span>
@@ -416,7 +413,7 @@ function Typewriter({ phrases, reducedMotion }) {
         </span>
       ))}
       <span aria-hidden="true" className="gk-hero-typed">
-        {reducedMotion ? phrase : phrase.slice(0, length)}
+        {renderMixedColorText(visibleText)}
         {!reducedMotion && <span className="gk-hero-cursor" />}
       </span>
     </p>
@@ -428,6 +425,7 @@ export default function HeroSection({ onNavigate }) {
   const { theme } = useTheme();
   const reducedMotion = usePrefersReducedMotion();
   const isDark = theme === "dark";
+  const isDesktop = useIsDesktopHero();
   const lang = publicLang === "sw" ? "sw" : "en";
   const copy = COPY[lang];
 
@@ -436,21 +434,36 @@ export default function HeroSection({ onNavigate }) {
   }, []);
 
   const colors = isDark
-    ? { heading: "#f8fafc", body: "#d7dde7", accent: "#ff6b6b", fade: "#0b1220" }
-    : { heading: "#0f172a", body: "#334155", accent: "#c4161c", fade: "#ffffff" };
+    ? {
+        heading: "#f8fafc",
+        body: "#e2e8f0",
+        typeRed: "#ff5c5c",
+        typeBlack: "#f8fafc",
+        fade: "#0b1220",
+      }
+    : {
+        heading: "#0f172a",
+        body: "#1e293b",
+        typeRed: "#c4161c",
+        typeBlack: "#0f172a",
+        fade: "#ffffff",
+      };
 
   const themeVars = {
     "--hero-heading": colors.heading,
     "--hero-body": colors.body,
-    "--hero-accent": colors.accent,
+    "--hero-type-red": colors.typeRed,
+    "--hero-type-black": colors.typeBlack,
     "--hero-fade-color": colors.fade,
   };
 
   return (
     <section className="gk-hero" style={themeVars}>
-      <div className="gk-hero-video-bg" aria-hidden="true">
-        <HeroVideo src={heroVideo} reducedMotion={reducedMotion} />
-      </div>
+      {isDesktop && (
+        <div className="gk-hero-video-bg" aria-hidden="true">
+          <HeroVideo src={heroVideo} reducedMotion={reducedMotion} />
+        </div>
+      )}
 
       <div className="gk-hero-content">
         <h1 className="gk-hero-title">{copy.title}</h1>
@@ -478,9 +491,34 @@ export default function HeroSection({ onNavigate }) {
         </div>
       </div>
 
-      <div className="gk-hero-media" aria-hidden="true">
-        <HeroVideo src={heroVideo} reducedMotion={reducedMotion} />
-      </div>
+      {!isDesktop && (
+        <div className="gk-hero-media" aria-hidden="true">
+          <HeroVideo src={heroVideo} reducedMotion={reducedMotion} />
+        </div>
+      )}
     </section>
   );
+}
+
+function useIsDesktopHero() {
+  const getMatch = () => {
+    if (typeof window === "undefined") return true;
+    return window.matchMedia(
+      "(min-width: 1024px), (orientation: landscape) and (min-width: 768px), (orientation: landscape) and (min-width: 540px) and (max-height: 500px)"
+    ).matches;
+  };
+
+  const [isDesktop, setIsDesktop] = useState(getMatch);
+
+  useEffect(() => {
+    const query = window.matchMedia(
+      "(min-width: 1024px), (orientation: landscape) and (min-width: 768px), (orientation: landscape) and (min-width: 540px) and (max-height: 500px)"
+    );
+    const update = () => setIsDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return isDesktop;
 }

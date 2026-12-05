@@ -1,6 +1,6 @@
 ﻿import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { useTheme } from "../../context/ThemeContext";
-import logo from "../../assets/logo.jpg";
+import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 
 const DARK_CARD_GRADIENT =
   "linear-gradient(145deg, rgba(24, 24, 27, 0.98) 0%, rgba(15, 15, 18, 0.98) 100%)";

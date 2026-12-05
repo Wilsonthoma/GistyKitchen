@@ -1,6 +1,6 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { authApi } from "../../api/client";
-import logo from "../../assets/logo.jpg";
+import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 
 export default function LoginView({ onLoginSuccess }) {
   const [username, setUsername] = useState("");

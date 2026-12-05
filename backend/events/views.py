@@ -45,9 +45,9 @@ class EventCategoryViewSet(_PublicReadAdminWriteViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         if self.action in ("list", "retrieve") and not (
-            self.request.user and self.request.user.is_authenticated and (
-                self.request.user.is_staff or self.request.user.is_superuser
-            )
+            self.request.user
+            and self.request.user.is_authenticated
+            and (self.request.user.is_staff or self.request.user.is_superuser)
         ):
             return qs.filter(is_active=True)
         return qs
@@ -60,9 +60,9 @@ class ServiceOfferingViewSet(_PublicReadAdminWriteViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         if self.action in ("list", "retrieve") and not (
-            self.request.user and self.request.user.is_authenticated and (
-                self.request.user.is_staff or self.request.user.is_superuser
-            )
+            self.request.user
+            and self.request.user.is_authenticated
+            and (self.request.user.is_staff or self.request.user.is_superuser)
         ):
             return qs.filter(is_active=True)
         return qs
@@ -72,11 +72,11 @@ class MenuItemViewSet(_PublicReadAdminWriteViewSet):
     serializer_class = MenuItemSerializer
 
     def get_queryset(self):
-        qs = MenuItem.objects.order_by("category", "sort_order", "name")
+        qs = super().get_queryset()
         if self.action in ("list", "retrieve") and not (
-            self.request.user and self.request.user.is_authenticated and (
-                self.request.user.is_staff or self.request.user.is_superuser
-            )
+            self.request.user
+            and self.request.user.is_authenticated
+            and (self.request.user.is_staff or self.request.user.is_superuser)
         ):
             qs = qs.filter(is_available=True)
         category = self.request.query_params.get("category")
@@ -92,9 +92,9 @@ class CateringPackageViewSet(_PublicReadAdminWriteViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         if self.action in ("list", "retrieve") and not (
-            self.request.user and self.request.user.is_authenticated and (
-                self.request.user.is_staff or self.request.user.is_superuser
-            )
+            self.request.user
+            and self.request.user.is_authenticated
+            and (self.request.user.is_staff or self.request.user.is_superuser)
         ):
             return qs.filter(is_active=True)
         return qs
@@ -108,9 +108,9 @@ class GalleryItemViewSet(_PublicReadAdminWriteViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         if self.action in ("list", "retrieve") and not (
-            self.request.user and self.request.user.is_authenticated and (
-                self.request.user.is_staff or self.request.user.is_superuser
-            )
+            self.request.user
+            and self.request.user.is_authenticated
+            and (self.request.user.is_staff or self.request.user.is_superuser)
         ):
             return qs.filter(is_active=True)
         return qs
@@ -191,6 +191,28 @@ class EventViewSet(viewsets.ModelViewSet):
             },
         )
 
+    @action(detail=True, methods=["patch", "post"], url_path="allocation")
+    def update_allocation(self, request, pk=None):
+        event = self.get_object()
+        serializer = self.get_serializer(event, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        record_audit(
+            actor=request.user,
+            action="event.allocation_updated",
+            target_model="Event",
+            target_id=event.id,
+            details={
+                "food_menu": event.food_menu,
+                "asset_kit": event.asset_kit,
+                "staff_count": event.staff_count,
+                "internal_budget": str(event.internal_budget)
+                if event.internal_budget is not None
+                else None,
+            },
+        )
+        return Response(serializer.data)
+
 
 class InstallmentViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Installment.objects.select_related("event", "event__customer").order_by("due_date")
@@ -241,7 +263,7 @@ class InquiryViewSet(viewsets.ModelViewSet):
             target_id=inquiry.id,
             details={"status": inquiry.status},
         )
-        return Response(self.get_selectable_serializer(inquiry).data if hasattr(self, "get_selectable_serializer") else self.get_serializer(inquiry).data)
+        return Response(self.get_serializer(inquiry).data)
 
     @action(detail=True, methods=["post"], url_path="convert")
     @transaction.atomic
@@ -260,12 +282,20 @@ class InquiryViewSet(viewsets.ModelViewSet):
             )
 
         payload = {
-            "event_name": (request.data.get("event_name") or f"{inquiry.name} - {inquiry.package_topic}").strip(),
+            "event_name": (
+                request.data.get("event_name") or f"{inquiry.name} - {inquiry.package_topic}"
+            ).strip(),
             "event_type": request.data.get("event_type") or Event.EventType.OTHER,
             "event_date": request.data.get("event_date") or inquiry.event_date.isoformat(),
             "total_quote": request.data.get("total_quote"),
             "deposit_amount": request.data.get("deposit_amount"),
-            "notes": (request.data.get("notes") if request.data.get("notes") is not None else inquiry.message).strip(),
+            "agreement_confirmed": bool(request.data.get("agreement_confirmed", True)),
+            "agreement_type": request.data.get("agreement_type") or "Signed Catering Contract",
+            "notes": (
+                request.data.get("notes")
+                if request.data.get("notes") is not None
+                else inquiry.message
+            ).strip(),
             "customer_name": inquiry.name,
             "customer_phone": inquiry.phone,
         }
@@ -322,12 +352,14 @@ def dashboard_summary(request):
         total = sum((item.amount for item in qs), Decimal("0.00"))
         return f"{total:.2f}"
 
-    return Response({
-        "as_of_date": today.isoformat(),
-        "unpaid_deposits_count": unpaid_deposits.count(),
-        "unpaid_deposits_total": sum_amount(unpaid_deposits),
-        "upcoming_balances_count": upcoming_balances.count(),
-        "upcoming_balances_total": sum_amount(upcoming_balances),
-        "overdue_count": overdue_installments.count(),
-        "overdue_total": sum_amount(overdue_installments),
-    })
+    return Response(
+        {
+            "as_of_date": today.isoformat(),
+            "unpaid_deposits_count": unpaid_deposits.count(),
+            "unpaid_deposits_total": sum_amount(unpaid_deposits),
+            "upcoming_balances_count": upcoming_balances.count(),
+            "upcoming_balances_total": sum_amount(upcoming_balances),
+            "overdue_count": overdue_installments.count(),
+            "overdue_total": sum_amount(overdue_installments),
+        }
+    )

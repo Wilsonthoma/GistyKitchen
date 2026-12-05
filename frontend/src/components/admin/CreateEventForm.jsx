@@ -13,6 +13,8 @@ const EVENT_TYPES = [
 
 const GUEST_PRESETS = ["50", "100", "150", "200", "300", "500"];
 
+const INSTALLMENT_OPTIONS = ["1", "2", "3", "4"];
+
 const AGREEMENT_TYPES = [
   "Signed Catering Contract",
   "Written Quote & Terms Approved",
@@ -55,7 +57,9 @@ export default function CreateEventForm({ onCreated }) {
     setError("");
 
     if (!form.agreement_signed) {
-      setError("A proper client agreement must be confirmed before creating an event.");
+      setError(
+        "Confirm a client agreement before creating an event booking."
+      );
       return;
     }
     if (totalQuoteNum <= 0) {
@@ -70,10 +74,21 @@ export default function CreateEventForm({ onCreated }) {
     setSubmitting(true);
     try {
       await cateringApi.createEvent({
-        ...form,
+        event_name: form.event_name.trim(),
+        event_type: form.event_type,
+        client_name: form.client_name.trim(),
+        client_phone: form.client_phone.trim(),
+        customer_name: form.client_name.trim(),
+        customer_phone: form.client_phone.trim(),
+        event_date: form.event_date,
         guest_count: Number(form.guest_count || 0),
-        installment_count: Number(form.installment_count || 1),
-        resource_allocation_unlocked: allocationReady,
+        total_quote: form.total_quote,
+        deposit_amount: form.deposit_amount || "0",
+        installment_count: Number(form.installment_count || 2),
+        agreement_confirmed: true,
+        agreement_signed: true,
+        agreement_type: form.agreement_type,
+        notes: form.notes.trim(),
       });
       setFeedback(`Created "${form.event_name.trim()}".`);
       setForm(INITIAL_STATE);
@@ -98,8 +113,9 @@ export default function CreateEventForm({ onCreated }) {
       >
         <div>
           <h3 className="text-lg sm:text-xl font-extrabold">New Event Booking</h3>
-          <p className="text-xs opacity-70">
-            Requires a confirmed agreement to create; food, assets, staff &amp; budget unlock once initial payment is recorded.
+          <p className="text-xs opacity-75">
+            Requires a confirmed agreement to create; food, assets, staff &amp;
+            budget unlock once initial payment is recorded.
           </p>
         </div>
 
@@ -184,21 +200,21 @@ export default function CreateEventForm({ onCreated }) {
             required
             value={form.client_name}
             onChange={(e) => updateField("client_name", e.target.value)}
-            placeholder="Full name"
+            placeholder="Jane Kamau"
             className="w-full rounded-lg border px-3 py-2 text-sm"
             style={inputStyle}
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-xs font-bold">Phone</span>
+          <span className="text-xs font-bold">Client Phone</span>
           <input
             type="tel"
             required
             value={form.client_phone}
             onChange={(e) => updateField("client_phone", e.target.value)}
-            placeholder="0712 345 678"
-            className="w-full rounded-lg border px-3 py-2 text-sm"
+            placeholder="0712345678"
+            className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
             style={inputStyle}
           />
         </label>
@@ -211,9 +227,9 @@ export default function CreateEventForm({ onCreated }) {
             className="w-full rounded-lg border px-3 py-2 text-sm font-semibold tabular-nums"
             style={inputStyle}
           >
-            {GUEST_PRESETS.map((g) => (
-              <option key={g} value={g}>
-                {g} guests
+            {GUEST_PRESETS.map((count) => (
+              <option key={count} value={count}>
+                {count} guests
               </option>
             ))}
           </select>
@@ -224,12 +240,12 @@ export default function CreateEventForm({ onCreated }) {
           <input
             type="number"
             min="1"
-            step="0.01"
+            step="1"
             required
             value={form.total_quote}
             onChange={(e) => updateField("total_quote", e.target.value)}
             placeholder="150000"
-            className="w-full rounded-lg border px-3 py-2 text-sm font-bold tabular-nums"
+            className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
             style={inputStyle}
           />
         </label>
@@ -239,85 +255,102 @@ export default function CreateEventForm({ onCreated }) {
           <input
             type="number"
             min="0"
-            step="0.01"
+            step="1"
             value={form.deposit_amount}
             onChange={(e) => updateField("deposit_amount", e.target.value)}
             placeholder="50000"
-            className="w-full rounded-lg border px-3 py-2 text-sm font-bold tabular-nums"
+            className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
             style={inputStyle}
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-xs font-bold">Installment Plan</span>
+          <span className="text-xs font-bold">Installments</span>
           <select
             value={form.installment_count}
             onChange={(e) => updateField("installment_count", e.target.value)}
-            className="w-full rounded-lg border px-3 py-2 text-sm font-semibold"
+            className="w-full rounded-lg border px-3 py-2 text-sm font-semibold tabular-nums"
             style={inputStyle}
           >
-            <option value="1">1 Payment</option>
-            <option value="2">2 Installments</option>
-            <option value="3">3 Installments</option>
-            <option value="4">4 Installments</option>
-          </select>
-        </label>
-      </div>
-
-      <div
-        className="rounded-xl border p-3.5 grid grid-cols-1 sm:grid-cols-2 items-center gap-3"
-        style={{
-          borderColor: "var(--gk-border)",
-          backgroundColor: "var(--gk-surface)",
-        }}
-      >
-        <label className="inline-flex items-center gap-2.5 text-xs font-extrabold cursor-pointer">
-          <input
-            type="checkbox"
-            required
-            checked={form.agreement_signed}
-            onChange={(e) => updateField("agreement_signed", e.target.checked)}
-          />
-          Proper agreement confirmed (required)
-        </label>
-
-        <label className="block space-y-1">
-          <span className="text-xs font-bold">Agreement Basis</span>
-          <select
-            disabled={!form.agreement_signed}
-            value={form.agreement_type}
-            onChange={(e) => updateField("agreement_type", e.target.value)}
-            className="w-full rounded-lg border px-3 py-1.5 text-xs font-semibold"
-            style={inputStyle}
-          >
-            {AGREEMENT_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {type}
+            {INSTALLMENT_OPTIONS.map((num) => (
+              <option key={num} value={num}>
+                {num} {num === "1" ? "installment" : "installments"}
               </option>
             ))}
           </select>
         </label>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <label className="flex-1 block space-y-1">
-          <span className="text-xs font-bold">Booking Notes</span>
-          <input
-            type="text"
-            value={form.notes}
-            onChange={(e) => updateField("notes", e.target.value)}
-            placeholder="Venue location, preferred menu style, setup time"
-            className="w-full rounded-lg border px-3 py-2 text-sm"
-            style={inputStyle}
-          />
-        </label>
+      <div
+        className="rounded-xl border p-4 space-y-3"
+        style={{
+          backgroundColor: "var(--gk-surface)",
+          borderColor: "var(--gk-border)",
+        }}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <label className="flex items-start gap-2.5 text-xs font-bold cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.agreement_signed}
+              onChange={(e) => updateField("agreement_signed", e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0"
+            />
+            <span>
+              Client agreement confirmed (pricing, dates, and deposit schedule
+              verified).
+            </span>
+          </label>
 
+          <label className="block space-y-1 text-xs">
+            <span className="font-bold">Agreement Basis</span>
+            <select
+              value={form.agreement_type}
+              disabled={!form.agreement_signed}
+              onChange={(e) => updateField("agreement_type", e.target.value)}
+              className="w-full rounded-lg border px-3 py-2 text-xs font-semibold"
+              style={inputStyle}
+            >
+              {AGREEMENT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <p className="text-xs opacity-75">
+          Fulfillment status:{" "}
+          <strong>
+            {allocationReady
+              ? "Ready for food, asset, staff & budget allocation once initial payment is recorded."
+              : form.agreement_signed
+              ? "Agreement confirmed — record initial payment to unlock fulfillment allocation."
+              : "Confirm agreement first to create booking."}
+          </strong>
+        </p>
+      </div>
+
+      <label className="block space-y-1">
+        <span className="text-xs font-bold">Event Notes</span>
+        <textarea
+          rows={2}
+          value={form.notes}
+          onChange={(e) => updateField("notes", e.target.value)}
+          placeholder="Venue access times, dietary notes, or setup instructions"
+          className="w-full rounded-lg border px-3 py-2 text-sm"
+          style={inputStyle}
+        />
+      </label>
+
+      <div className="flex justify-end">
         <button
           type="submit"
           disabled={submitting || !form.agreement_signed}
-          className="gk-btn gk-btn-red px-5 py-2.5 text-xs font-extrabold shrink-0 disabled:opacity-50"
+          className="gk-btn gk-btn-red text-xs py-2.5 px-5"
         >
-          {submitting ? "Saving..." : "Save Booking"}
+          {submitting ? "Creating..." : "Create Event Booking"}
         </button>
       </div>
     </form>

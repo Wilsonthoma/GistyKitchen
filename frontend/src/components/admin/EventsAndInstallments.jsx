@@ -30,8 +30,8 @@ function hasConfirmedAgreement(ev) {
 function hasInitialPayment(ev, paidAmount, installments) {
   if (paidAmount > 0) return true;
   if (
-    ev?.has_initial_payment ||
     ev?.initial_payment_received ||
+    ev?.has_initial_payment ||
     ev?.deposit_paid
   ) {
     return true;
@@ -79,7 +79,8 @@ export default function EventsAndInstallments({
         String(ev.staff_count || STAFF_COUNT_OPTIONS[1]),
       budgetShare: existing.budgetShare ?? String(defaultShare),
       budgetAmount:
-        existing.budgetAmount ?? (computedBudget > 0 ? String(computedBudget) : ""),
+        existing.budgetAmount ??
+        (computedBudget > 0 ? String(computedBudget) : ""),
     };
   }
 
@@ -102,8 +103,10 @@ export default function EventsAndInstallments({
     setMessage("");
     setError("");
     try {
-      await cateringApi.requestStkPush(inst.id, eventObj.client_phone);
-      setMessage(`STK prompt sent to ${eventObj.client_phone}.`);
+      const phone =
+        eventObj.client_phone || eventObj.customer?.phone || "";
+      await cateringApi.requestStkPush(inst.id, phone);
+      setMessage(`STK prompt sent to ${phone}.`);
       if (onActionComplete) await onActionComplete();
     } catch (err) {
       setError(err?.message || "Failed to send STK push.");
@@ -166,20 +169,16 @@ export default function EventsAndInstallments({
     setError("");
 
     try {
+      const payload = {
+        food_menu: draft.foodMenu,
+        asset_kit: draft.assetKit,
+        staff_count: staffCount,
+        internal_budget: budgetAmount,
+      };
       if (typeof cateringApi.updateEventAllocation === "function") {
-        await cateringApi.updateEventAllocation(ev.id, {
-          food_menu: draft.foodMenu,
-          asset_kit: draft.assetKit,
-          staff_count: staffCount,
-          internal_budget: budgetAmount,
-        });
+        await cateringApi.updateEventAllocation(ev.id, payload);
       } else if (typeof cateringApi.updateEvent === "function") {
-        await cateringApi.updateEvent(ev.id, {
-          food_menu: draft.foodMenu,
-          asset_kit: draft.assetKit,
-          staff_count: staffCount,
-          internal_budget: budgetAmount,
-        });
+        await cateringApi.updateEvent(ev.id, payload);
       }
       setMessage(`Saved fulfillment allocation for "${ev.event_name}".`);
       if (onActionComplete) await onActionComplete();
@@ -241,7 +240,9 @@ export default function EventsAndInstallments({
         <div className="space-y-3">
           {safeEvents.map((ev) => {
             const quoted = Number(ev.total_quote || 0);
-            const paid = Number(ev.amount_paid ?? ev.total_paid ?? 0);
+            const paid = Number(
+              ev.amount_paid ?? ev.paid_total ?? ev.total_paid ?? 0
+            );
             const balance = Math.max(
               0,
               Number(ev.balance_due ?? quoted - paid)
@@ -251,6 +252,8 @@ export default function EventsAndInstallments({
               : [];
             const isOpen = expandedId === ev.id;
 
+            const clientName = ev.client_name || ev.customer?.name || "";
+            const clientPhone = ev.client_phone || ev.customer?.phone || "";
             const agreementReady = hasConfirmedAgreement(ev);
             const initialPaymentReady = hasInitialPayment(
               ev,
@@ -300,7 +303,7 @@ export default function EventsAndInstallments({
                       </span>
                     </div>
                     <p className="text-xs opacity-75">
-                      {ev.client_name} &bull; {ev.client_phone} &bull;{" "}
+                      {clientName} &bull; {clientPhone} &bull;{" "}
                       {formatShortDate(ev.event_date)}
                     </p>
                   </div>
@@ -453,7 +456,6 @@ export default function EventsAndInstallments({
                       )}
                     </div>
 
-                    {/* Gated Resource Fulfillment Section */}
                     <form
                       onSubmit={(e) =>
                         handleSaveAllocation(e, ev, fulfillmentUnlocked)
@@ -466,7 +468,8 @@ export default function EventsAndInstallments({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-extrabold uppercase tracking-wider">
-                          Fulfillment Allocation (Food, Assets, Staff &amp; Budget)
+                          Fulfillment Allocation (Food, Assets, Staff &amp;
+                          Budget)
                         </span>
                         {!fulfillmentUnlocked && (
                           <span className="gk-badge-red">
@@ -516,7 +519,9 @@ export default function EventsAndInstallments({
                             </label>
 
                             <label className="block space-y-1 lg:col-span-2">
-                              <span className="font-bold">Equipment &amp; Assets</span>
+                              <span className="font-bold">
+                                Equipment &amp; Assets
+                              </span>
                               <select
                                 value={draft.assetKit}
                                 disabled={!canManageEvents}

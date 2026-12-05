@@ -87,8 +87,6 @@ class GalleryItem(models.Model):
     caption = models.TextField(blank=True, default="")
     image = models.ImageField(upload_to="gallery/images/", blank=True, null=True)
     video = models.FileField(upload_to="gallery/videos/", blank=True, null=True)
-    image_url = models.URLField(blank=True, default="")
-    video_url = models.URLField(blank=True, default="")
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -118,7 +116,19 @@ class Event(models.Model):
     event_name = models.CharField(max_length=200)
     event_type = models.CharField(max_length=20, choices=EventType.choices, default=EventType.OTHER)
     event_date = models.DateField()
+    guest_count = models.PositiveIntegerField(default=0)
     total_quote = models.DecimalField(max_digits=12, decimal_places=2)
+
+    agreement_confirmed = models.BooleanField(default=False)
+    agreement_type = models.CharField(max_length=120, blank=True, default="")
+
+    food_menu = models.CharField(max_length=200, blank=True, default="")
+    asset_kit = models.CharField(max_length=200, blank=True, default="")
+    staff_count = models.PositiveIntegerField(default=0)
+    internal_budget = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True
+    )
+
     notes = models.TextField(blank=True, default="")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     created_at = models.DateTimeField(auto_now_add=True)

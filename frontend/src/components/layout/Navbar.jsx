@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { useTheme } from "../../context/ThemeContext";
 import ThemeToggle from "../shared/ThemeToggle";
-import logo from "../../assets/logo.jpg";
+import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 
 const LANGUAGES = [
   { code: "en", label: "English" },
@@ -24,6 +24,9 @@ export default function Navbar({
   const isDark = theme === "dark";
 
   const surfaceBackground = isDark ? DARK_CARD_GRADIENT : "var(--gk-white)";
+  const overlayBackground = isDark
+    ? "rgba(0, 0, 0, 0.82)"
+    : "rgba(15, 23, 42, 0.68)";
 
   const [openPanel, setOpenPanel] = useState(null); // "menu" | "language" | "account" | null
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -280,6 +283,8 @@ export default function Navbar({
     return null;
   };
 
+  const hasBackdrop = Boolean(openPanel || mobileOpen);
+
   return (
     <header
       className="fixed top-0 left-0 right-0 z-50 border-b"
@@ -306,7 +311,7 @@ export default function Navbar({
                 />
               </button>
 
-              {/* Menu trigger — opens on hover */}
+              {/* Menu trigger */}
               <button
                 type="button"
                 onMouseEnter={() => openMenu("menu")}
@@ -315,7 +320,7 @@ export default function Navbar({
                   setOpenPanel((prev) => (prev === "menu" ? null : "menu"))
                 }
                 aria-expanded={openPanel === "menu"}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors"
                 style={{
                   backgroundColor:
                     openPanel === "menu" ? "var(--gk-surface)" : "transparent",
@@ -336,7 +341,7 @@ export default function Navbar({
                 </span>
               </button>
 
-              {/* Language trigger — opens on hover */}
+              {/* Language trigger */}
               <button
                 type="button"
                 onMouseEnter={() => openMenu("language")}
@@ -473,7 +478,10 @@ export default function Navbar({
               {/* Mobile hamburger */}
               <button
                 type="button"
-                onClick={() => setMobileOpen((prev) => !prev)}
+                onClick={() => {
+                  setOpenPanel(null);
+                  setMobileOpen((prev) => !prev);
+                }}
                 aria-label={mobileOpen ? "Close menu" : "Open menu"}
                 className="md:hidden w-10 h-10 rounded-full flex items-center justify-center text-xl font-bold cursor-pointer"
                 style={{
@@ -488,26 +496,27 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* DESKTOP BACKDROP */}
-        {openPanel && (
+        {/* BACKDROP (MOBILE, TABLET & DESKTOP) */}
+        {hasBackdrop && (
           <div
             aria-hidden="true"
-            onClick={() => setOpenPanel(null)}
-            className="hidden md:block fixed inset-x-0 top-[70px] bottom-0 z-30"
+            onClick={() => {
+              setOpenPanel(null);
+              setMobileOpen(false);
+            }}
+            className="block fixed inset-x-0 top-16 md:top-[70px] bottom-0 z-30 backdrop-blur-xs transition-colors"
             style={{
-              backgroundColor: isDark
-                ? "rgba(0, 0, 0, 0.72)"
-                : "rgba(15, 23, 42, 0.45)",
+              backgroundColor: overlayBackground,
             }}
           />
         )}
 
-        {/* DESKTOP MEGA PANEL */}
+        {/* DROPDOWN PANEL (MOBILE & DESKTOP) */}
         {openPanel && (
           <div
             onMouseEnter={cancelClose}
             onMouseLeave={scheduleClose}
-            className="hidden md:block absolute top-full left-0 right-0 border-t shadow-xl z-40"
+            className="block absolute top-full left-0 right-0 border-t shadow-xl max-h-[calc(100vh-64px)] md:max-h-none overflow-y-auto md:overflow-visible z-40"
             style={{
               background: surfaceBackground,
               borderColor: "var(--gk-border)",
@@ -591,31 +600,6 @@ export default function Navbar({
                   ))}
                 </MobileAccordion>
               ))}
-
-              {user && (
-                <div className="pt-3 pb-2 flex flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      onOpenPortal();
-                    }}
-                    className="gk-btn gk-btn-red w-full"
-                  >
-                    {tp("portal")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      onLogout();
-                    }}
-                    className="gk-btn gk-btn-white w-full"
-                  >
-                    {tp("signOut")}
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -647,4 +631,3 @@ function MobileAccordion({ label, open, onToggle, children }) {
     </div>
   );
 }
-
