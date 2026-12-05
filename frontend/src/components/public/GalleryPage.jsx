@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { usePublicLanguage } from "../../../context/PublicLanguageContext";
+﻿import { useState } from "react";
+import { usePublicLanguage } from "../../context/PublicLanguageContext";
 
 export default function GallerySection({ items = [] }) {
   const { publicLang } = usePublicLanguage();

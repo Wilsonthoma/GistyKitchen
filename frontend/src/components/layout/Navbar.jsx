@@ -183,7 +183,7 @@ export default function Navbar({ activePage, onSelectPage }) {
                 </h4>
                 <ul className="space-y-2.5 list-none p-0 m-0">
                   {col.items.map((item) => (
-                    <li key={${col.heading}-}>
+                    <li key={col.heading + "-" + colIdx}>
                       <button
                         type="button"
                         onClick={() => navigateTo(item.page)}
@@ -586,7 +586,7 @@ export default function Navbar({ activePage, onSelectPage }) {
                 >
                   {col.items.map((item) => (
                     <button
-                      key={${col.heading}-}
+                    <li key={col.heading + "-" + colIdx}>
                       type="button"
                       onClick={() => navigateTo(item.page)}
                       className="flex items-center w-full px-3 py-2.5 rounded-lg text-sm font-semibold cursor-pointer border-0 text-left"
