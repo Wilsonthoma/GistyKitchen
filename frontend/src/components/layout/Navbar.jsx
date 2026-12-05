@@ -272,7 +272,7 @@ export default function Navbar({ activePage, onSelectPage }) {
                         ? "var(--gk-red-soft)"
                         : "var(--gk-surface)",
                       color: selected ? "var(--gk-red)" : "var(--gk-text-body)",
-                      border: 1px solid ,
+                      border: selected ? "1px solid var(--gk-red)" : "1px solid var(--gk-border-subtle)",
                     }}
                   >
                     {lang.label}
@@ -635,3 +635,4 @@ function MobileAccordion({ label, open, onToggle, children }) {
     </div>
   );
 }
+
