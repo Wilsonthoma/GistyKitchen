@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+﻿import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import "./styles/theme.css";
 import { ThemeProvider } from "./context/ThemeContext";
 import { PublicLanguageProvider } from "./context/PublicLanguageContext";
@@ -9,10 +9,12 @@ import LoginView from "./components/shared/LoginView";
 import AdminDashboard from "./components/admin/AdminDashboard";
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
+import { SERVICE_ROUTES } from "./components/public/ServiceDetailPage";
 
 const HomePage = lazy(() => import("./components/public/HomePage"));
 const AboutPage = lazy(() => import("./components/public/AboutPage"));
 const ServicesPage = lazy(() => import("./components/public/ServicesPage"));
+const ServiceDetailPage = lazy(() => import("./components/public/ServiceDetailPage"));
 const MenusPage = lazy(() => import("./components/public/MenusPage"));
 const GalleryPage = lazy(() => import("./components/public/GalleryPage"));
 const PricingPage = lazy(() => import("./components/public/PricingPage"));
@@ -21,10 +23,15 @@ const BlogPage = lazy(() => import("./components/public/BlogPage"));
 const TestimonialsPage = lazy(() => import("./components/public/TestimonialsPage"));
 const ContactPage = lazy(() => import("./components/public/ContactPage"));
 
+const SERVICE_PAGE_BY_SLUG = Object.fromEntries(
+  SERVICE_ROUTES.map((item) => [item.slug, item.index])
+);
+
 const PUBLIC_PAGES = new Set([
   "home",
   "about",
   "services",
+  ...Object.keys(SERVICE_PAGE_BY_SLUG),
   "menus",
   "gallery",
   "pricing",
@@ -59,7 +66,7 @@ function buildRoutePath(nextMode, nextPage = "home") {
     return "/portal";
   }
   const cleanPage = PUBLIC_PAGES.has(nextPage) ? nextPage : "home";
-  return cleanPage === "home" ? "/" : `/${cleanPage}`;
+  return cleanPage === "home" ? "/" : /;
 }
 
 function writePathRoute(nextMode, nextPage = "home", { replace = false } = {}) {
@@ -338,6 +345,8 @@ function GistyKitchenApp() {
     );
   }
 
+  const dedicatedServiceIndex = SERVICE_PAGE_BY_SLUG[publicPage];
+
   return (
     <PublicLanguageProvider>
       <div className="gk-page flex flex-col pt-16 md:pt-[70px]">
@@ -358,7 +367,17 @@ function GistyKitchenApp() {
               <AboutPage onNavigate={handleSelectPublicPage} />
             )}
             {publicPage === "services" && (
-              <ServicesPage onBookInquiry={handleBookPackage} />
+              <ServicesPage
+                onBookInquiry={handleBookPackage}
+                onNavigate={handleSelectPublicPage}
+              />
+            )}
+            {typeof dedicatedServiceIndex === "number" && (
+              <ServiceDetailPage
+                serviceIndex={dedicatedServiceIndex}
+                onBookInquiry={handleBookPackage}
+                onNavigate={handleSelectPublicPage}
+              />
             )}
             {publicPage === "menus" && (
               <MenusPage onBookInquiry={handleBookPackage} />
