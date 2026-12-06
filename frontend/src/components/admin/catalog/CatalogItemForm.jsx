@@ -46,8 +46,19 @@ function TextField({
   rows = 3,
   min,
   step,
+  maxWords,
   className = "",
 }) {
+  const wordCount = String(value ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const handleChange = (nextValue) => {
+    const nextWordCount = nextValue.trim().split(/\s+/).filter(Boolean).length;
+    if (maxWords && nextWordCount > maxWords) return;
+    onChange(nextValue);
+  };
+
   return (
     <label className={`block space-y-1 ${className}`}>
       <span className="text-xs font-bold">{label}</span>
@@ -56,7 +67,7 @@ function TextField({
           rows={rows}
           required={required}
           value={value ?? ""}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => handleChange(e.target.value)}
           className="w-full rounded-xl border px-3.5 py-2 text-sm"
           style={INPUT_STYLE}
         />
@@ -67,12 +78,17 @@ function TextField({
           step={step}
           required={required}
           value={value ?? ""}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => handleChange(e.target.value)}
           className={`w-full rounded-xl border px-3.5 py-2 text-sm ${
             type === "number" ? "tabular-nums" : ""
           }`}
           style={INPUT_STYLE}
         />
+      )}
+      {maxWords && (
+        <span className="block text-right text-[11px] opacity-65">
+          {wordCount}/{maxWords} words
+        </span>
       )}
     </label>
   );
@@ -206,6 +222,7 @@ export default function CatalogItemForm({
   currentTab,
   form,
   previewUrl,
+  videoPreviewUrl,
   editingId,
   saving,
   error,
@@ -266,7 +283,14 @@ export default function CatalogItemForm({
 
   const effectivePreview =
     previewUrl || (form.removeImage ? "" : form.existingImage) || "";
-  const itemLabel = activeTab === "blog" ? "Blog Post" : currentTab.label;
+  const effectiveVideoPreview =
+    videoPreviewUrl || (form.removeVideo ? "" : form.existingVideo) || "";
+  const itemLabel =
+    activeTab === "blog"
+      ? "Blog Post"
+      : activeTab === "gallery"
+        ? "Media"
+        : currentTab.label.replace(/s$/, "");
 
   return (
     <form
@@ -464,11 +488,13 @@ export default function CatalogItemForm({
             label="Overview"
             type="textarea"
             rows={3}
+            maxWords={100}
             value={form.overview}
             onChange={setField("overview")}
           />
           <TextField
             label="Service Area"
+            maxWords={12}
             value={form.where}
             onChange={setField("where")}
           />
@@ -513,7 +539,7 @@ export default function CatalogItemForm({
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <TextField
-              label="Photo Title"
+              label="Media Title"
               required
               value={form.title}
               onChange={setField("title")}
@@ -542,6 +568,7 @@ export default function CatalogItemForm({
           </div>
           <TextField
             label="Caption"
+            maxWords={40}
             value={form.caption}
             onChange={setField("caption")}
           />
@@ -551,11 +578,23 @@ export default function CatalogItemForm({
 
       {MEDIA_TABS.has(activeTab) && (
         <MediaFieldGroup
-          label={activeTab === "blog" ? "Cover Image" : `${currentTab.label} Image`}
+          imageLabel={
+            activeTab === "blog"
+              ? "Cover Image"
+              : activeTab === "gallery"
+                ? "Gallery Image"
+                : `${currentTab.label.replace(/s$/, "")} Image`
+          }
           imageFile={form.imageFile}
           previewUrl={effectivePreview}
           onFileChange={onFileChange}
           onClearFile={onClearFile}
+          allowVideo={activeTab === "services" || activeTab === "gallery"}
+          videoFile={form.videoFile}
+          videoPreviewUrl={effectiveVideoPreview}
+          exclusiveMedia={activeTab === "gallery"}
+          mediaType={form.mediaType}
+          onMediaTypeChange={setField("mediaType")}
         />
       )}
 

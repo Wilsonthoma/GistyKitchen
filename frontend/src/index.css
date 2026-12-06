@@ -5,3 +5,27 @@
     @apply bg-stone-100 text-stone-900 antialiased;
   }
 }
+
+.footer-partner-track {
+  animation: footer-partner-scroll 32s linear infinite;
+}
+
+.footer-partner-carousel:hover .footer-partner-track {
+  animation-play-state: paused;
+}
+
+@keyframes footer-partner-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-partner-track {
+    animation: none;
+  }
+
+  .footer-partner-carousel {
+    overflow-x: auto;
+  }
+}

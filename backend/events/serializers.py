@@ -19,6 +19,15 @@ from .models import (
 from .utils import map_service_slug_to_event_type, normalize_kenyan_phone
 
 
+def validate_word_limit(value, limit):
+    word_count = len(value.split())
+    if word_count > limit:
+        raise serializers.ValidationError(
+            f"Use no more than {limit} words (currently {word_count})."
+        )
+    return value
+
+
 class EventCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = EventCategory
@@ -28,11 +37,16 @@ class EventCategorySerializer(serializers.ModelSerializer):
 class ServiceOfferingSerializer(serializers.ModelSerializer):
     slug = serializers.SlugField(required=True, allow_blank=False)
     resolved_image_url = serializers.SerializerMethodField()
+    resolved_video_url = serializers.SerializerMethodField()
+    remove_image = serializers.BooleanField(write_only=True, required=False)
+    remove_video = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = ServiceOffering
         fields = [
             "id", "title", "slug", "summary", "image", "resolved_image_url",
+            "video", "resolved_video_url",
+            "remove_image", "remove_video",
             "icon_key", "overview", "who_for", "where", "included",
             "pricing_summary", "next_step", "cta_primary", "cta_secondary",
             "is_active", "sort_order",
@@ -44,6 +58,12 @@ class ServiceOfferingSerializer(serializers.ModelSerializer):
             return request.build_absolute_uri(obj.image.url) if request else obj.image.url
         return ""
 
+    def get_resolved_video_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.video and hasattr(obj.video, "url"):
+            return request.build_absolute_uri(obj.video.url) if request else obj.video.url
+        return ""
+
     def validate_slug(self, value):
         matching_services = ServiceOffering.objects.filter(slug=value)
         if self.instance:
@@ -51,6 +71,24 @@ class ServiceOfferingSerializer(serializers.ModelSerializer):
         if matching_services.exists():
             raise serializers.ValidationError("A service with this slug already exists.")
         return value
+
+    def validate_overview(self, value):
+        return validate_word_limit(value, 100)
+
+    def validate_where(self, value):
+        return validate_word_limit(value, 12)
+
+    def create(self, validated_data):
+        validated_data.pop("remove_image", None)
+        validated_data.pop("remove_video", None)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if validated_data.pop("remove_image", False):
+            validated_data["image"] = None
+        if validated_data.pop("remove_video", False):
+            validated_data["video"] = None
+        return super().update(instance, validated_data)
 
 
 class MenuItemSerializer(serializers.ModelSerializer):
@@ -113,6 +151,8 @@ class CateringPackageSerializer(serializers.ModelSerializer):
 class GalleryItemSerializer(serializers.ModelSerializer):
     resolved_image_url = serializers.SerializerMethodField()
     resolved_video_url = serializers.SerializerMethodField()
+    remove_image = serializers.BooleanField(write_only=True, required=False)
+    remove_video = serializers.BooleanField(write_only=True, required=False)
 
     class Meta:
         model = GalleryItem
@@ -129,6 +169,8 @@ class GalleryItemSerializer(serializers.ModelSerializer):
             "video",
             "resolved_image_url",
             "resolved_video_url",
+            "remove_image",
+            "remove_video",
             "is_active",
             "sort_order",
             "created_at",
@@ -146,6 +188,36 @@ class GalleryItemSerializer(serializers.ModelSerializer):
 
     def get_resolved_video_url(self, obj) -> str:
         return self._build_media_url(obj.video)
+
+    def validate_caption(self, value):
+        return validate_word_limit(value, 40)
+
+    def validate(self, attrs):
+        remove_image = attrs.get("remove_image", False)
+        remove_video = attrs.get("remove_video", False)
+        image = attrs.get("image", self.instance.image if self.instance else None)
+        video = attrs.get("video", self.instance.video if self.instance else None)
+        if remove_image:
+            image = None
+        if remove_video:
+            video = None
+        if image and video:
+            raise serializers.ValidationError(
+                {"image": "Choose either a photo or a video for each gallery entry."}
+            )
+        return attrs
+
+    def create(self, validated_data):
+        validated_data.pop("remove_image", None)
+        validated_data.pop("remove_video", None)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        if validated_data.pop("remove_image", False):
+            validated_data["image"] = None
+        if validated_data.pop("remove_video", False):
+            validated_data["video"] = None
+        return super().update(instance, validated_data)
 
 
 class BlogPostSerializer(serializers.ModelSerializer):

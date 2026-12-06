@@ -60,7 +60,7 @@ export default function GalleryPage() {
           backgroundColor: "var(--gk-white)",
         }}
       >
-        <option value="all">{isSw ? "Picha Zote" : "All Photos"}</option>
+        <option value="all">{isSw ? "Picha na Video Zote" : "All Media"}</option>
         {serviceOptions.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -113,7 +113,6 @@ export default function GalleryPage() {
                 caption={caption}
                 imageUrl={hasImage ? imageUrl : ""}
                 videoUrl={photo.resolved_video_url}
-                videoAutoPlay={false}
                 variant="gallery"
                 onSelect={() => setSelectedItem(photo)}
               />
@@ -158,7 +157,10 @@ export default function GalleryPage() {
                   poster={resolveItemImage(selectedItem) || undefined}
                   controls
                   autoPlay
+                  muted
+                  loop
                   playsInline
+                  preload="metadata"
                   className="w-full max-h-[70vh] object-contain mx-auto"
                 />
               ) : resolveItemImage(selectedItem) ? (

@@ -4,6 +4,7 @@ import {
   INPUT_STYLE,
   MENU_CATEGORY_OPTIONS,
   resolveItemImage,
+  resolveItemVideo,
   SERVICE_SLUG_OPTIONS,
 } from "./catalogConfig";
 
@@ -121,6 +122,7 @@ export default function CatalogItemList({
           {filtered.map((item) => {
             const title = item.name || item.title || "Untitled item";
             const thumb = resolveItemImage(item);
+            const videoThumb = resolveItemVideo(item);
             const summaryText =
               item.excerpt ||
               item.summary ||
@@ -163,7 +165,19 @@ export default function CatalogItemList({
                 }}
               >
                 <div className="flex min-w-0 items-start gap-3">
-                  {thumb ? (
+                  {videoThumb ? (
+                    <video
+                      src={videoThumb}
+                      poster={thumb || undefined}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      className="h-14 w-14 shrink-0 rounded-xl border object-cover"
+                      style={{ borderColor: "var(--gk-border)" }}
+                    />
+                  ) : thumb ? (
                     <img
                       src={thumb}
                       alt={title}
@@ -179,7 +193,7 @@ export default function CatalogItemList({
                         backgroundColor: "var(--gk-surface)",
                       }}
                     >
-                      No Photo
+                      No Media
                     </div>
                   )}
 

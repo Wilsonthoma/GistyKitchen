@@ -206,16 +206,23 @@ class PublicCatalogAndInquiryTests(TestCase):
                             image_buffer.getvalue(),
                             content_type="image/png",
                         ),
+                        "video": SimpleUploadedFile(
+                            "wedding.mp4",
+                            b"test video bytes",
+                            content_type="video/mp4",
+                        ),
                     },
                     format="multipart",
                 )
 
                 self.assertEqual(response.status_code, 201, response.data)
                 self.assertTrue(response.data["resolved_image_url"])
+                self.assertTrue(response.data["resolved_video_url"])
                 self.assertEqual(ServiceOffering.objects.count(), 1)
                 service = ServiceOffering.objects.get()
                 self.assertTrue(service.is_active)
                 self.assertTrue(service.image.storage.exists(service.image.name))
+                self.assertTrue(service.video.storage.exists(service.video.name))
 
                 self.client.force_authenticate(user=None)
                 catalog_response = self.client.get(reverse("catalog-overview"))
@@ -227,6 +234,119 @@ class PublicCatalogAndInquiryTests(TestCase):
                     catalog_response.data,
                 )
                 self.assertTrue(catalog_response.data["services"][0]["resolved_image_url"])
+                self.assertTrue(catalog_response.data["services"][0]["resolved_video_url"])
+
+    def test_admin_gallery_video_upload_is_stored_and_visible_to_public(self):
+        from django.contrib.auth import get_user_model
+
+        admin = get_user_model().objects.create_superuser(
+            username="gallery-video-admin",
+            email="gallery-video-admin@example.com",
+            password="test-password",
+        )
+        self.client.force_authenticate(user=admin)
+
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    reverse("gallery-item-list"),
+                    {
+                        "title": "Reception highlights",
+                        "service_slug": "weddings-receptions",
+                        "is_active": True,
+                        "video": SimpleUploadedFile(
+                            "reception.webm",
+                            b"test video bytes",
+                            content_type="video/webm",
+                        ),
+                    },
+                    format="multipart",
+                )
+
+                self.assertEqual(response.status_code, 201, response.data)
+                self.assertTrue(response.data["resolved_video_url"])
+
+                self.client.force_authenticate(user=None)
+                public_response = self.client.get(reverse("catalog-overview"))
+
+                self.assertEqual(public_response.status_code, 200)
+                self.assertEqual(len(public_response.data["gallery"]), 1)
+                self.assertTrue(
+                    public_response.data["gallery"][0]["resolved_video_url"]
+                )
+
+                self.client.force_authenticate(user=admin)
+                remove_response = self.client.patch(
+                    reverse("gallery-item-detail", args=[response.data["id"]]),
+                    {"remove_video": True},
+                    format="json",
+                )
+                self.assertEqual(remove_response.status_code, 200, remove_response.data)
+                self.assertEqual(remove_response.data["resolved_video_url"], "")
+
+    def test_gallery_rejects_two_media_files_and_catalog_enforces_word_limits(self):
+        from django.contrib.auth import get_user_model
+
+        admin = get_user_model().objects.create_superuser(
+            username="catalog-validation-admin",
+            email="catalog-validation-admin@example.com",
+            password="test-password",
+        )
+        self.client.force_authenticate(user=admin)
+
+        image_buffer = BytesIO()
+        Image.new("RGB", (1, 1), color="red").save(image_buffer, format="PNG")
+        gallery_response = self.client.post(
+            reverse("gallery-item-list"),
+            {
+                "title": "Two media files",
+                "image": SimpleUploadedFile(
+                    "photo.png", image_buffer.getvalue(), content_type="image/png"
+                ),
+                "video": SimpleUploadedFile(
+                    "clip.mp4", b"video bytes", content_type="video/mp4"
+                ),
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(gallery_response.status_code, 400)
+        self.assertIn("image", gallery_response.data)
+
+        service_response = self.client.post(
+            reverse("service-offering-list"),
+            {
+                "title": "Long Overview",
+                "slug": "long-overview",
+                "overview": " ".join(["word"] * 101),
+            },
+            format="json",
+        )
+        self.assertEqual(service_response.status_code, 400)
+        self.assertIn("overview", service_response.data)
+
+        service_area_response = self.client.post(
+            reverse("service-offering-list"),
+            {
+                "title": "Long Service Area",
+                "slug": "long-service-area",
+                "where": " ".join(["place"] * 13),
+            },
+            format="json",
+        )
+        self.assertEqual(service_area_response.status_code, 400)
+        self.assertIn("where", service_area_response.data)
+
+        gallery_caption_response = self.client.post(
+            reverse("gallery-item-list"),
+            {
+                "title": "Long Caption",
+                "caption": " ".join(["word"] * 41),
+            },
+            format="json",
+        )
+        self.assertEqual(gallery_caption_response.status_code, 400)
+        self.assertIn("caption", gallery_caption_response.data)
 
 
 class BlogPostFlowTests(TestCase):

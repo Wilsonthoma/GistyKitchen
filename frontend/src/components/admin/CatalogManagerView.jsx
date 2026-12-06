@@ -62,6 +62,7 @@ export default function CatalogManagerView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [form, setForm] = useState(EMPTY_FORMS.packages);
   const [previewUrl, setPreviewUrl] = useState("");
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -83,7 +84,7 @@ export default function CatalogManagerView() {
     activeTab === "blog"
       ? "Blog Post"
       : activeTab === "gallery"
-      ? "Photo"
+      ? "Media"
       : activeTab === "menus"
       ? "Menu Item"
       : currentTab.label.replace(/s$/, "");
@@ -92,6 +93,7 @@ export default function CatalogManagerView() {
     (tabKey = activeTab) => {
       setForm({ ...(EMPTY_FORMS[tabKey] || EMPTY_FORMS.packages) });
       setPreviewUrl("");
+      setVideoPreviewUrl("");
       setEditingId(null);
       setFormError("");
     },
@@ -151,24 +153,44 @@ export default function CatalogManagerView() {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleFileChange = (file, objectUrl) => {
-    setForm((prev) => ({ ...prev, imageFile: file, removeImage: false }));
-    setPreviewUrl(objectUrl || "");
-  };
-
-  const handleClearFile = () => {
+  const handleFileChange = (file, objectUrl, mediaType) => {
+    const fileKey = mediaType === "video" ? "videoFile" : "imageFile";
+    const removeKey = mediaType === "video" ? "removeVideo" : "removeImage";
     setForm((prev) => ({
       ...prev,
-      imageFile: null,
-      removeImage: Boolean(prev.existingImage),
+      [fileKey]: file,
+      [removeKey]: false,
+      ...(activeTab === "gallery" ? { mediaType } : {}),
     }));
-    setPreviewUrl("");
+    if (mediaType === "video") {
+      setVideoPreviewUrl(objectUrl || "");
+    } else {
+      setPreviewUrl(objectUrl || "");
+    }
+  };
+
+  const handleClearFile = (mediaType) => {
+    const isVideo = mediaType === "video";
+    const fileKey = isVideo ? "videoFile" : "imageFile";
+    const existingKey = isVideo ? "existingVideo" : "existingImage";
+    const removeKey = isVideo ? "removeVideo" : "removeImage";
+    setForm((prev) => ({
+      ...prev,
+      [fileKey]: null,
+      [removeKey]: Boolean(prev[existingKey]),
+    }));
+    if (isVideo) {
+      setVideoPreviewUrl("");
+    } else {
+      setPreviewUrl("");
+    }
   };
 
   const handleEdit = (item) => {
     setEditingId(item.id);
     setForm(itemToForm(activeTab, item));
     setPreviewUrl("");
+    setVideoPreviewUrl("");
     setFormError("");
     setFormOpen(true);
   };
@@ -246,6 +268,17 @@ export default function CatalogManagerView() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (activeTab === "gallery") {
+      const hasSelectedMedia =
+        form.mediaType === "video"
+          ? Boolean(form.videoFile || (form.existingVideo && !form.removeVideo))
+          : Boolean(form.imageFile || (form.existingImage && !form.removeImage));
+      if (!hasSelectedMedia) {
+        setFormError(`Select a ${form.mediaType === "video" ? "video" : "photo"} before saving.`);
+        return;
+      }
+    }
+
     setSaving(true);
     setFormError("");
     const itemLabel = activeTab === "blog" ? "Blog post" : currentTab.label;
@@ -370,6 +403,7 @@ export default function CatalogManagerView() {
               currentTab={currentTab}
               form={form}
               previewUrl={previewUrl}
+              videoPreviewUrl={videoPreviewUrl}
               editingId={editingId}
               saving={saving}
               error={formError}

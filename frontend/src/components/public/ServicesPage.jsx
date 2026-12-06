@@ -5,6 +5,10 @@ import supportImage from "../../assets/site.jpg";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { GENERAL_SERVICE_GROUPS } from "../../config/publicServices";
 import { useCatalog } from "../../hooks/useCatalog";
+import {
+  resolveItemImage,
+  resolveItemVideo,
+} from "../admin/catalog/catalogConfig";
 import EventCard from "../shared/EventCard";
 
 const GROUP_IMAGES = {
@@ -170,12 +174,22 @@ export default function ServiceDirectoryPage({
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {GENERAL_SERVICE_GROUPS.map((group) => {
           const text = copy[group.key];
+          const serviceMedia = group.serviceSlugs
+            .map((slug) => publishedBySlug.get(slug))
+            .find(
+              (service) =>
+                service &&
+                (resolveItemImage(service) || resolveItemVideo(service))
+            );
           return (
             <div key={group.key} className="flex flex-col gap-3">
               <EventCard
                 title={text.title}
                 caption={text.summary}
-                imageUrl={GROUP_IMAGES[group.key]}
+                imageUrl={
+                  resolveItemImage(serviceMedia) || GROUP_IMAGES[group.key]
+                }
+                videoUrl={resolveItemVideo(serviceMedia)}
                 variant="partner"
               />
               <div className="flex flex-wrap gap-2">

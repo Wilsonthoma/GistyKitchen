@@ -1,3 +1,4 @@
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.utils.text import slugify
 
@@ -31,6 +32,12 @@ class ServiceOffering(models.Model):
     slug = models.SlugField(max_length=160, blank=True, default="")
     summary = models.TextField(blank=True, default="")
     image = models.ImageField(upload_to="catalog/services/", blank=True, null=True)
+    video = models.FileField(
+        upload_to="catalog/services/videos/",
+        blank=True,
+        null=True,
+        validators=[FileExtensionValidator(["mp4", "webm", "mov", "m4v"])],
+    )
     icon_key = models.CharField(max_length=60, blank=True, default="")
     overview = models.TextField(blank=True, default="")
     who_for = models.CharField(max_length=200, blank=True, default="")
@@ -116,7 +123,12 @@ class GalleryItem(models.Model):
     event_date = models.DateField(null=True, blank=True)
     is_featured = models.BooleanField(default=False)
     image = models.ImageField(upload_to="gallery/images/", blank=True, null=True)
-    video = models.FileField(upload_to="gallery/videos/", blank=True, null=True)
+    video = models.FileField(
+        upload_to="gallery/videos/",
+        blank=True,
+        null=True,
+        validators=[FileExtensionValidator(["mp4", "webm", "mov", "m4v"])],
+    )
     is_active = models.BooleanField(default=True)
     sort_order = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -139,6 +139,11 @@ export function resolveItemImage(item) {
   );
 }
 
+export function resolveItemVideo(item) {
+  if (!item || typeof item !== "object") return "";
+  return item.resolved_video_url || item.video_url || item.video || "";
+}
+
 export const EMPTY_FORMS = {
   packages: {
     name: "",
@@ -180,6 +185,9 @@ export const EMPTY_FORMS = {
     cta_secondary: "",
     imageFile: null,
     existingImage: "",
+    videoFile: null,
+    existingVideo: "",
+    mediaType: "image",
     is_active: true,
     sort_order: 0,
   },
@@ -191,6 +199,9 @@ export const EMPTY_FORMS = {
     event_date: "",
     imageFile: null,
     existingImage: "",
+    videoFile: null,
+    existingVideo: "",
+    mediaType: "image",
     is_featured: false,
     is_active: true,
     sort_order: 0,
@@ -215,6 +226,13 @@ export function itemToForm(tabKey, item) {
     imageFile: null,
     existingImage: resolveItemImage(item),
     removeImage: false,
+    videoFile: null,
+    existingVideo: resolveItemVideo(item),
+    removeVideo: false,
+    mediaType:
+      (tabKey === "services" || tabKey === "gallery") && resolveItemVideo(item)
+        ? "video"
+        : "image",
     is_active: item.is_active !== false,
     sort_order: item.sort_order ?? 0,
   };
@@ -363,8 +381,23 @@ function serializeFields(tabKey, form) {
 
 export function buildCatalogPayload(tabKey, form) {
   const payload = serializeFields(tabKey, form);
+  const supportsVideo = tabKey === "services" || tabKey === "gallery";
+  const exclusiveMedia = tabKey === "gallery";
+  const hasImageFile =
+    (!exclusiveMedia || form.mediaType === "image") &&
+    typeof File !== "undefined" &&
+    form.imageFile instanceof File;
+  const hasVideoFile =
+    supportsVideo &&
+    (!exclusiveMedia || form.mediaType === "video") &&
+    typeof File !== "undefined" &&
+    form.videoFile instanceof File;
+  const removeImage =
+    Boolean(form.removeImage) || (exclusiveMedia && form.mediaType === "video");
+  const removeVideo =
+    Boolean(form.removeVideo) || (exclusiveMedia && form.mediaType === "image");
 
-  if (typeof File !== "undefined" && form.imageFile instanceof File) {
+  if (hasImageFile || hasVideoFile) {
     const fd = new FormData();
     Object.entries(payload).forEach(([key, value]) => {
       if (value === null || value === undefined) return;
@@ -373,13 +406,21 @@ export function buildCatalogPayload(tabKey, form) {
         typeof value === "object" ? JSON.stringify(value) : String(value)
       );
     });
-    fd.append("image", form.imageFile, form.imageFile.name);
+    if (removeImage) fd.append("remove_image", "true");
+    if (supportsVideo && removeVideo) {
+      fd.append("remove_video", "true");
+    }
+    if (hasImageFile) {
+      fd.append("image", form.imageFile, form.imageFile.name);
+    }
+    if (hasVideoFile) {
+      fd.append("video", form.videoFile, form.videoFile.name);
+    }
     return fd;
   }
 
-  if (form.removeImage) {
-    return { ...payload, image: null };
-  }
+  if (removeImage) payload.image = null;
+  if (supportsVideo && removeVideo) payload.video = null;
 
   return payload;
 }

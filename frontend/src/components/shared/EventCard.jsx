@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 
 const API_BASE =
@@ -50,6 +50,7 @@ export default function EventCard({
   bookLabel = "Book Now",
   featuredLabel = "Featured",
   className = "",
+  compact = false,
 }) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -57,10 +58,44 @@ export default function EventCard({
   const resolvedImageUrl = resolveMediaUrl(imageUrl);
   const resolvedVideoUrl = resolveMediaUrl(videoUrl);
   const [failedImage, setFailedImage] = useState("");
+  const [videoInView, setVideoInView] = useState(false);
+  const videoRef = useRef(null);
+  const supportsIntersectionObserver = typeof IntersectionObserver !== "undefined";
   const imgFailed =
     Boolean(resolvedImageUrl) && failedImage === resolvedImageUrl;
   const showImage = Boolean(resolvedImageUrl) && !imgFailed;
   const displayCaption = caption ?? category ?? "";
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!resolvedVideoUrl || !video) return undefined;
+    if (!supportsIntersectionObserver) return undefined;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setVideoInView(entry.isIntersecting),
+      { rootMargin: "120px" }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [resolvedVideoUrl, supportsIntersectionObserver]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const shouldPlay =
+      videoAutoPlay && (videoInView || !supportsIntersectionObserver);
+    if (!shouldPlay) {
+      video.pause();
+      return;
+    }
+
+    video.play().catch(() => {});
+  }, [
+    resolvedVideoUrl,
+    supportsIntersectionObserver,
+    videoAutoPlay,
+    videoInView,
+  ]);
 
   const showMeta = variant !== "gallery" && variant !== "partner";
   const showPrice =
@@ -111,20 +146,23 @@ export default function EventCard({
       } ${className}`}
     >
       <div
-        className="relative z-[1] h-36 w-full shrink-0 overflow-hidden sm:h-40 md:h-44"
+        className={`relative z-[1] w-full shrink-0 overflow-hidden ${
+          compact ? "h-28 sm:h-32 md:h-36" : "h-36 sm:h-40 md:h-44"
+        }`}
         style={{
           backgroundColor: isDark ? "#2B2B2B" : "#f1f5f9",
         }}
       >
         {resolvedVideoUrl ? (
           <video
+            ref={videoRef}
             src={resolvedVideoUrl}
             poster={showImage ? resolvedImageUrl : undefined}
-            autoPlay={videoAutoPlay}
+            autoPlay={videoAutoPlay && videoInView}
             muted
             loop
             playsInline
-            preload="metadata"
+            preload="none"
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         ) : showImage ? (
@@ -196,7 +234,9 @@ export default function EventCard({
           style={{
             color: isDark ? "#f8fafc" : "#1e293b",
           }}
-          className="text-sm leading-snug font-bold whitespace-normal break-words transition-colors duration-200 group-hover:text-[#f59e0b] sm:text-base"
+          className={`text-sm leading-snug font-bold whitespace-normal break-words transition-colors duration-200 group-hover:text-[#f59e0b] sm:text-base ${
+            compact ? "line-clamp-2" : ""
+          }`}
         >
           {href ? (
             <a
@@ -222,7 +262,9 @@ export default function EventCard({
             style={{
               color: isDark ? "#cbd5e1" : "#475569",
             }}
-            className="text-xs leading-relaxed whitespace-normal break-words transition-colors duration-300"
+            className={`text-xs leading-relaxed whitespace-normal break-words transition-colors duration-300 ${
+              compact ? "line-clamp-2" : ""
+            }`}
           >
             {displayCaption}
           </p>
@@ -233,7 +275,9 @@ export default function EventCard({
             style={{
               color: isDark ? "#94a3b8" : "#64748b",
             }}
-            className="mt-0.5 flex flex-col gap-1 text-[0.7rem] whitespace-normal break-words transition-colors duration-300"
+            className={`mt-0.5 flex flex-col gap-1 text-[0.7rem] whitespace-normal break-words transition-colors duration-300 ${
+              compact ? "line-clamp-1" : ""
+            }`}
           >
             {venue && <span className="break-words">{venue}</span>}
             {county && <span className="break-words">{county}</span>}

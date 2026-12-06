@@ -1,4 +1,4 @@
-import { usePublicLanguage } from "../../../context/PublicLanguageContext";
+﻿import { usePublicLanguage } from "../../../context/PublicLanguageContext";
 import { useCatalog } from "../../../hooks/useCatalog";
 import { resolveItemImage } from "../../admin/catalog/catalogConfig";
 import EventCard from "../../shared/EventCard";
