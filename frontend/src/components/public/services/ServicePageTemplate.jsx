@@ -1,6 +1,9 @@
 ﻿import { usePublicLanguage } from "../../../context/PublicLanguageContext";
 import { useCatalog } from "../../../hooks/useCatalog";
-import { resolveItemImage } from "../../admin/catalog/catalogConfig";
+import {
+  resolveItemImage,
+  resolveItemVideo,
+} from "../../admin/catalog/catalogConfig";
 import EventCard from "../../shared/EventCard";
 
 function matchesServiceSlug(item, slug) {
@@ -30,7 +33,9 @@ export default function ServicePageTemplate({
     slug.replace(/-/g, " ");
   const imageUrl =
     publishedService?.resolved_image_url ||
-    (typeof publishedService?.image === "string" ? publishedService.image : "");
+    resolveItemImage(publishedService);
+  const videoUrl =
+    publishedService?.resolved_video_url || resolveItemVideo(publishedService);
   const subtitle =
     publishedService?.summary ||
     serviceMeta.subtitle ||
@@ -77,13 +82,30 @@ export default function ServicePageTemplate({
           {title}
         </h1>
 
-        {imageUrl && (
-          <img
-            src={imageUrl}
-            alt={title}
-            className="w-full max-h-96 rounded-xl object-cover"
-            loading="lazy"
-          />
+        {(videoUrl || imageUrl) && (
+          <div className="mx-auto aspect-video w-full max-w-2xl overflow-hidden rounded-xl bg-black/10">
+            {videoUrl ? (
+              <video
+                src={videoUrl}
+                poster={imageUrl || undefined}
+                aria-label={title}
+                autoPlay
+                muted
+                loop
+                playsInline
+                controls
+                preload="metadata"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <img
+                src={imageUrl}
+                alt={title}
+                className="h-full w-full object-cover"
+                loading="lazy"
+              />
+            )}
+          </div>
         )}
 
         {subtitle && (

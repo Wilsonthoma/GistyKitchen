@@ -31,13 +31,71 @@ const PUBLIC_CONTENT = {
     navPricing: "Pricing",
     navGallery: "Gallery",
     navAbout: "About",
+    aboutTitle: "Good food. Thoughtful hosting.",
+    aboutSubtitle:
+      "GistyKitchen brings catering, live stations, and custom menus together for gatherings across Nairobi and the Rift Valley.",
+    aboutStoryHeading: "Catering made for your occasion",
+    aboutStoryText:
+      "From family celebrations and milestones to weddings and business meetings, we help hosts plan food and service around their guests, preferences, and budget.",
+    aboutApproachHeading: "A thoughtful approach to every event",
+    aboutApproachText:
+      "We keep planning personal and practical, from the first menu conversation through service on the day.",
+    aboutValues: [
+      {
+        title: "Menus for your guests",
+        description:
+          "Choose from catering menus and live stations, or discuss custom and dietary options with our team.",
+      },
+      {
+        title: "Clear planning",
+        description:
+          "We confirm the event details, discuss guest numbers and preferences, and prepare a clear KES quote.",
+      },
+      {
+        title: "Support on the day",
+        description:
+          "Our team coordinates preparation, delivery, setup, and serving support according to your selected service.",
+      },
+    ],
+    aboutMediaLabel: "GistyKitchen catering in action",
+    aboutContactCta: "Plan an event with us",
+    aboutServicesCta: "Explore our services",
+    notFoundHeading: "We couldn't find that page",
+    notFoundMessage:
+      "The link may be outdated, or the page may have moved. Choose a destination below to continue.",
+    notFoundHomeCta: "Go to homepage",
+    notFoundServicesCta: "Explore services",
     navBlog: "Blog",
     blogTitle: "Planning Tips & Catering Stories",
     navTestimonials: "Testimonials",
+    testimonialsTitle: "What our clients say",
+    testimonialsSubtitle:
+      "A look at the experiences clients share after planning events with GistyKitchen.",
+    testimonialsEmptyHeading: "Client stories are coming soon",
+    testimonialsEmptyMessage:
+      "We are preparing stories from our clients. In the meantime, tell us about the event you are planning and our team will be happy to help.",
+    testimonialsCtaHeading: "Planning an event?",
+    testimonialsCtaMessage:
+      "Share your plans with our team and we will help you work out the next steps.",
+    testimonialsContactCta: "Talk to our team",
     navFaq: "FAQ",
+    navPrivacy: "Privacy",
+    navTerms: "Terms",
     navContact: "Contact",
     contactHeading: "Let's plan your event",
     contactSubtitle:
+      "Share a few details about your event and our catering team will help you plan the next steps.",
+    contactMenuHeading: "Let's plan your menu",
+    contactMenuSubtitle:
+      "Tell us what you have in mind for your menu and our catering team will help you shape the right options.",
+    contactPackageHeading: "Let's find the right catering package",
+    contactPackageSubtitle:
+      "Share a few details about your event and the package you are considering so we can recommend the next steps.",
+    contactServiceHeading: "Let's plan your catering service",
+    contactServiceSubtitle:
+      "Tell us about your event and the service you are interested in so our catering team can help you plan.",
+    contactEventHeading: "Let's plan your event",
+    contactEventSubtitle:
       "Share a few details about your event and our catering team will help you plan the next steps.",
     customMenuConsultationHeading: "Plan a custom menu",
     customMenuConsultationSubtitle:
@@ -350,13 +408,71 @@ const PUBLIC_CONTENT = {
     navPricing: "Bei",
     navGallery: "Picha",
     navAbout: "Kuhusu",
+    aboutTitle: "Chakula kizuri. Ukarimu wa kipekee.",
+    aboutSubtitle:
+      "GistyKitchen huandaa upishi, vituo vya chakula, na menyu maalum kwa hafla za Nairobi na Bonde la Ufa.",
+    aboutStoryHeading: "Upishi unaolingana na hafla yako",
+    aboutStoryText:
+      "Kuanzia sherehe za familia na maadhimisho hadi harusi na mikutano ya kikazi, tunakusaidia kupanga chakula na huduma kulingana na wageni, mapendeleo, na bajeti yako.",
+    aboutApproachHeading: "Tunazingatia kila hafla kwa makini",
+    aboutApproachText:
+      "Tunafanya mipango iwe rahisi na ya kibinafsi, kuanzia mazungumzo ya menyu hadi huduma siku ya hafla.",
+    aboutValues: [
+      {
+        title: "Menyu kwa wageni wako",
+        description:
+          "Chagua menyu na vituo vya chakula, au jadili nasi mahitaji maalum ya lishe.",
+      },
+      {
+        title: "Mipango iliyo wazi",
+        description:
+          "Tunathibitisha maelezo ya hafla, idadi ya wageni na mapendeleo, kisha tunaandaa makadirio ya KES yaliyo wazi.",
+      },
+      {
+        title: "Usaidizi siku ya hafla",
+        description:
+          "Timu yetu huratibu maandalizi, usafirishaji, mpangilio, na huduma kulingana na huduma uliyochagua.",
+      },
+    ],
+    aboutMediaLabel: "Huduma za upishi za GistyKitchen",
+    aboutContactCta: "Panga hafla nasi",
+    aboutServicesCta: "Chunguza huduma zetu",
+    notFoundHeading: "Ukurasa huu haujapatikana",
+    notFoundMessage:
+      "Kiungo hiki kinaweza kuwa cha zamani au ukurasa umehamishwa. Chagua sehemu nyingine ili kuendelea.",
+    notFoundHomeCta: "Nenda mwanzo",
+    notFoundServicesCta: "Chunguza huduma",
     navBlog: "Blogu",
     blogTitle: "Vidokezo vya Upangaji na Hadithi za Upishi",
     navTestimonials: "Shuhuda",
+    testimonialsTitle: "Maoni ya wateja wetu",
+    testimonialsSubtitle:
+      "Soma kuhusu uzoefu ambao wateja hushiriki baada ya kupanga hafla na GistyKitchen.",
+    testimonialsEmptyHeading: "Hadithi za wateja zinakuja hivi karibuni",
+    testimonialsEmptyMessage:
+      "Tunaandaa hadithi kutoka kwa wateja wetu. Kwa sasa, tuambie kuhusu hafla unayopanga na timu yetu itafurahi kukusaidia.",
+    testimonialsCtaHeading: "Unapanga hafla?",
+    testimonialsCtaMessage:
+      "Shiriki mipango yako na timu yetu ili tukusaidie kupanga hatua zinazofuata.",
+    testimonialsContactCta: "Wasiliana na timu yetu",
     navFaq: "Maswali",
+    navPrivacy: "Faragha",
+    navTerms: "Masharti",
     navContact: "Wasiliana",
     contactHeading: "Hebu tupange hafla yako",
     contactSubtitle:
+      "Tuambie machache kuhusu hafla yako ili timu yetu ya upishi ikusaidie kupanga hatua zinazofuata.",
+    contactMenuHeading: "Hebu tupange menyu yako",
+    contactMenuSubtitle:
+      "Tuambie ungependa menyu iweje ili timu yetu ikusaidie kuchagua vyakula vinavyofaa.",
+    contactPackageHeading: "Hebu tutafute kifurushi kinachokufaa",
+    contactPackageSubtitle:
+      "Tuambie kuhusu hafla yako na kifurushi unachokifikiria ili tukushauri hatua zinazofuata.",
+    contactServiceHeading: "Hebu tupange huduma yako ya upishi",
+    contactServiceSubtitle:
+      "Tuambie kuhusu hafla yako na huduma unayohitaji ili timu yetu ikusaidie kupanga.",
+    contactEventHeading: "Hebu tupange hafla yako",
+    contactEventSubtitle:
       "Tuambie machache kuhusu hafla yako ili timu yetu ya upishi ikusaidie kupanga hatua zinazofuata.",
     customMenuConsultationHeading: "Panga menyu maalum",
     customMenuConsultationSubtitle:

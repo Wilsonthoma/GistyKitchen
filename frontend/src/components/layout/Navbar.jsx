@@ -143,6 +143,8 @@ function NavbarContent({ activePage, onSelectPage }) {
     { page: "blog", label: tp("navBlog") },
     { page: "testimonials", label: tp("navTestimonials") },
     { page: "faq", label: tp("navFaq") },
+    { page: "privacy", label: tp("navPrivacy") },
+    { page: "terms", label: tp("navTerms") },
   ];
 
   const renderLinkGrid = (items, className) => (
@@ -277,7 +279,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                   <img
                     src={logo}
                     alt={tp("brandName")}
-                    className="h-9 sm:h-10 md:h-11 w-auto object-contain rounded-lg"
+                    className="h-12 sm:h-13 md:h-14 w-auto object-contain rounded-lg"
                   />
                 </button>
 

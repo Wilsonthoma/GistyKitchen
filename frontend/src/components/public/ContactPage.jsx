@@ -33,6 +33,7 @@ function createInitialForm(preselectedPackage, customMenuConsultation) {
 export default function ContactPage({
   preselectedPackage = "",
   customMenuConsultation = false,
+  sourcePage = "home",
 }) {
   const { tp } = usePublicLanguage();
   const {
@@ -48,6 +49,23 @@ export default function ContactPage({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const sourceCategory =
+    sourcePage === "menus"
+      ? "menu"
+      : sourcePage === "pricing"
+        ? "package"
+        : sourcePage === "services" ||
+            sourcePage.includes("-")
+          ? "service"
+          : "event";
+  const contactHeading = tp(
+    `contact${sourceCategory[0].toUpperCase()}${sourceCategory.slice(1)}Heading`,
+    tp("contactHeading")
+  );
+  const contactSubtitle = tp(
+    `contact${sourceCategory[0].toUpperCase()}${sourceCategory.slice(1)}Subtitle`,
+    tp("contactSubtitle")
+  );
 
   const controlStyle = {
     backgroundColor: "var(--gk-input-bg)",
@@ -154,86 +172,27 @@ export default function ContactPage({
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-8 md:px-6 md:py-12">
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10">
-        <header className="space-y-5 lg:sticky lg:top-24">
-          <div className="space-y-3">
-            <h1
-              className="text-2xl font-extrabold md:text-3xl"
-              style={{ color: "var(--gk-text-heading)" }}
-            >
-              {formData.is_custom_menu
-                ? tp("customMenuConsultationHeading")
-                : tp("contactHeading")}
-            </h1>
-            <p
-              className="max-w-xl text-sm leading-relaxed md:text-base"
-              style={{ color: "var(--gk-text-body)" }}
-            >
-              {formData.is_custom_menu
-                ? tp("customMenuConsultationSubtitle")
-                : tp("contactSubtitle")}
-            </p>
-          </div>
+      <header className="mb-7 max-w-3xl space-y-3">
+        <h1
+          id="contact-page-heading"
+          className="text-2xl font-extrabold md:text-3xl"
+          style={{ color: "var(--gk-text-heading)" }}
+        >
+          {formData.is_custom_menu
+            ? tp("customMenuConsultationHeading")
+            : contactHeading}
+        </h1>
+        <p
+          className="text-sm leading-relaxed md:text-base"
+          style={{ color: "var(--gk-text-body)" }}
+        >
+          {formData.is_custom_menu
+            ? tp("customMenuConsultationSubtitle")
+            : contactSubtitle}
+        </p>
+      </header>
 
-          <aside
-            className="space-y-4 rounded-2xl border p-5 transition-colors duration-200 md:p-6"
-            style={{
-              backgroundColor: "var(--gk-surface)",
-              borderColor: "var(--gk-border-subtle)",
-            }}
-          >
-            <div className="space-y-1">
-              <h2
-                className="text-base font-bold"
-                style={{ color: "var(--gk-text-heading)" }}
-              >
-                {tp("contactSupportHeading")}
-              </h2>
-              <p
-                className="text-sm leading-relaxed"
-                style={{ color: "var(--gk-text-body)" }}
-              >
-                {tp("contactSupportText")}
-              </p>
-            </div>
-
-            <address className="not-italic">
-              <ul className="space-y-3">
-                <li className="flex flex-col gap-0.5">
-                  <span
-                    className="text-xs font-semibold uppercase tracking-wide"
-                    style={{ color: "var(--gk-text-muted)" }}
-                  >
-                    {tp("contactEmailLabel")}
-                  </span>
-                  <a
-                    href="mailto:bookings@gistykitchen.co.ke"
-                    className="break-all text-sm font-semibold underline underline-offset-2"
-                    style={{ color: "var(--gk-text-heading)" }}
-                  >
-                    bookings@gistykitchen.co.ke
-                  </a>
-                </li>
-                <li className="flex flex-col gap-0.5">
-                  <span
-                    className="text-xs font-semibold uppercase tracking-wide"
-                    style={{ color: "var(--gk-text-muted)" }}
-                  >
-                    {tp("contactPhoneLabel")}
-                  </span>
-                  <a
-                    href="tel:+254700000000"
-                    className="text-sm font-semibold underline underline-offset-2"
-                    style={{ color: "var(--gk-text-heading)" }}
-                  >
-                    +254 700 000 000
-                  </a>
-                </li>
-              </ul>
-            </address>
-          </aside>
-        </header>
-
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(16rem,0.8fr)]">
         {submitted ? (
           <section
             role="status"
@@ -277,6 +236,7 @@ export default function ContactPage({
         ) : (
           <form
             onSubmit={handleSubmit}
+            aria-labelledby="contact-page-heading"
             className="space-y-6 rounded-2xl border p-5 transition-colors duration-200 sm:p-7 md:p-8"
             style={{
               backgroundColor: "var(--gk-surface)",
@@ -566,6 +526,66 @@ export default function ContactPage({
             </button>
           </form>
         )}
+
+        <aside
+          aria-labelledby="contact-support-heading"
+          className="space-y-4 rounded-2xl border p-5 transition-colors duration-200 md:p-6"
+          style={{
+            backgroundColor: "var(--gk-surface)",
+            borderColor: "var(--gk-border-subtle)",
+          }}
+        >
+          <div className="space-y-1">
+            <h2
+              id="contact-support-heading"
+              className="text-base font-bold"
+              style={{ color: "var(--gk-text-heading)" }}
+            >
+              {tp("contactSupportHeading")}
+            </h2>
+            <p
+              className="text-sm leading-relaxed"
+              style={{ color: "var(--gk-text-body)" }}
+            >
+              {tp("contactSupportText")}
+            </p>
+          </div>
+
+          <address className="not-italic">
+            <ul className="space-y-3">
+              <li className="flex flex-col gap-0.5">
+                <span
+                  className="text-xs font-semibold uppercase tracking-wide"
+                  style={{ color: "var(--gk-text-muted)" }}
+                >
+                  {tp("contactEmailLabel")}
+                </span>
+                <a
+                  href="mailto:bookings@gistykitchen.co.ke"
+                  className="break-all text-sm font-semibold underline underline-offset-2"
+                  style={{ color: "var(--gk-text-heading)" }}
+                >
+                  bookings@gistykitchen.co.ke
+                </a>
+              </li>
+              <li className="flex flex-col gap-0.5">
+                <span
+                  className="text-xs font-semibold uppercase tracking-wide"
+                  style={{ color: "var(--gk-text-muted)" }}
+                >
+                  {tp("contactPhoneLabel")}
+                </span>
+                <a
+                  href="tel:+254700000000"
+                  className="text-sm font-semibold underline underline-offset-2"
+                  style={{ color: "var(--gk-text-heading)" }}
+                >
+                  +254 700 000 000
+                </a>
+              </li>
+            </ul>
+          </address>
+        </aside>
       </div>
     </section>
   );

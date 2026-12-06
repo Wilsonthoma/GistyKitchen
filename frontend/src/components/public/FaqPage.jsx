@@ -1,163 +1,171 @@
 import { useState } from "react";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
-import EventCard from "../shared/EventCard";
-import video1 from "../../assets/video1.mp4";
-import image1 from "../../assets/image1.jpg";
-import image2 from "../../assets/image2.jpg";
-import image3 from "../../assets/image3.jpg";
-import image4 from "../../assets/image4.jpg";
 
-const FAQ_MEDIA = [
-  { id: "faq-1", videoUrl: video1, imageUrl: image1 },
-  { id: "faq-2", imageUrl: image2 },
-  { id: "faq-3", imageUrl: image3 },
-  { id: "faq-4", imageUrl: image4 },
-];
-
-const EXTRA_FAQ_ITEMS = {
-  en: [
-    {
-      q: "Can guest counts or menu dishes be adjusted after booking?",
-      a: "Yes. Adjustments to guest counts, dishes, or serving times can be updated with the team ahead of event preparation so your KES quote and balance schedule stay accurate.",
-    },
-  ],
-  sw: [
-    {
-      q: "Je, idadi ya wageni au vyakula vinaweza kubadilishwa baada ya kuhifadhi?",
-      a: "Ndiyo. Mabadiliko ya idadi ya wageni, menyu, au muda wa huduma yanaweza kupangwa na timu kabla ya maandalizi ya tukio ili makadirio ya KES na salio vibaki sahihi.",
-    },
-  ],
+const FAQ_COPY = {
+  en: {
+    title: "Frequently asked questions",
+    subtitle:
+      "Helpful information for planning catering with GistyKitchen. If you have a question about your event, contact our team.",
+    items: [
+      {
+        question: "What should I include when requesting a quote?",
+        answer:
+          "Share your event date, estimated guest count, the service or menu you are interested in, and any budget or dietary preferences you already know.",
+      },
+      {
+        question: "Does sending an inquiry confirm my booking?",
+        answer:
+          "No. An inquiry starts a conversation and does not by itself reserve a date. Wait for the team to confirm availability and provide the quote and booking terms for your event.",
+      },
+      {
+        question: "Can you accommodate dietary needs or a custom menu?",
+        answer:
+          "Use the custom-menu option on the Contact page to tell us about dietary needs and preferences. Our team will discuss available options with you before confirming the menu.",
+      },
+      {
+        question: "Can I change guest numbers or menu details?",
+        answer:
+          "Contact the team as early as possible. Changes depend on timing and availability and may affect the final quote, so confirm any updated details with us.",
+      },
+      {
+        question: "What are the deposit, payment, and cancellation terms?",
+        answer:
+          "These details should be confirmed for your specific event. Review the written quote and booking terms with our team before making a payment.",
+      },
+      {
+        question: "How can I speak with the catering team?",
+        answer:
+          "Email bookings@gistykitchen.co.ke or call +254 700 000 000. You can also send an inquiry through our Contact page.",
+      },
+    ],
+    ctaTitle: "Still have a question?",
+    ctaText:
+      "Tell us what you are planning and our team will help with the details.",
+    cta: "Contact our team",
+  },
+  sw: {
+    title: "Maswali yanayoulizwa mara kwa mara",
+    subtitle:
+      "Maelezo ya kukusaidia kupanga upishi na GistyKitchen. Ukiwa na swali kuhusu hafla yako, wasiliana na timu yetu.",
+    items: [
+      {
+        question: "Nijumuishe maelezo gani ninapoomba makadirio?",
+        answer:
+          "Tuma tarehe ya hafla, idadi inayokadiriwa ya wageni, huduma au menyu unayovutiwa nayo, pamoja na bajeti au mahitaji ya lishe unayoyajua.",
+      },
+      {
+        question: "Kutuma ombi kunathibitisha nafasi yangu?",
+        answer:
+          "Hapana. Ombi huanzisha mazungumzo na halihifadhi tarehe lenyewe. Subiri timu ithibitishe upatikanaji na ikutumie makadirio pamoja na masharti ya hafla yako.",
+      },
+      {
+        question: "Mnaweza kuzingatia mahitaji ya lishe au menyu maalum?",
+        answer:
+          "Tumia chaguo la menyu maalum kwenye ukurasa wa Mawasiliano kueleza mahitaji ya lishe na mapendeleo yako. Timu yetu itajadili chaguo zinazopatikana kabla ya kuthibitisha menyu.",
+      },
+      {
+        question: "Naweza kubadilisha idadi ya wageni au maelezo ya menyu?",
+        answer:
+          "Wasiliana na timu mapema iwezekanavyo. Mabadiliko hutegemea muda na upatikanaji na yanaweza kubadilisha makadirio ya mwisho; thibitisha maelezo mapya nasi.",
+      },
+      {
+        question: "Masharti ya amana, malipo na kughairi ni yapi?",
+        answer:
+          "Maelezo haya yanapaswa kuthibitishwa kulingana na hafla yako. Pitia makadirio yaliyoandikwa na masharti ya nafasi pamoja na timu yetu kabla ya kulipa.",
+      },
+      {
+        question: "Ninawezaje kuzungumza na timu ya upishi?",
+        answer:
+          "Tuma barua pepe bookings@gistykitchen.co.ke au piga simu +254 700 000 000. Unaweza pia kutuma ombi kupitia ukurasa wa Mawasiliano.",
+      },
+    ],
+    ctaTitle: "Bado una swali?",
+    ctaText:
+      "Tuambie unachopanga na timu yetu itakusaidia kupata maelezo zaidi.",
+    cta: "Wasiliana na timu yetu",
+  },
 };
 
 export default function FaqPage({ onBookInquiry, onNavigate }) {
-  const { publicLang, tp } = usePublicLanguage();
+  const { publicLang } = usePublicLanguage();
+  const copy = FAQ_COPY[publicLang] || FAQ_COPY.en;
   const [openIndex, setOpenIndex] = useState(0);
 
-  const heading = tp("faqTitle");
-  const baseItems = Array.isArray(tp("faqItems")) ? tp("faqItems") : [];
-  const extraItems = EXTRA_FAQ_ITEMS[publicLang] || EXTRA_FAQ_ITEMS.en;
-  const faqItems = [...baseItems, ...extraItems];
-
-  const activeMedia = FAQ_MEDIA[openIndex % FAQ_MEDIA.length] || FAQ_MEDIA[0];
-  const activeFaq = faqItems[openIndex] || faqItems[0];
-
-  function handleOpenInquiry(topicLabel) {
+  function contactTeam() {
     if (typeof onBookInquiry === "function") {
-      onBookInquiry(topicLabel);
-      return;
-    }
-    if (typeof onNavigate === "function") {
-      onNavigate("contact");
+      onBookInquiry("FAQ inquiry");
+    } else {
+      onNavigate?.("contact");
     }
   }
 
   return (
-    <main
-      className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-8 sm:py-10"
-      style={{ backgroundColor: "var(--gk-surface)" }}
-    >
-      <div className="mx-auto max-w-7xl space-y-8">
-        <header className="min-w-0 max-w-full space-y-2">
-          <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
-            {heading && heading !== "faqTitle"
-              ? heading
-              : "Frequently Asked Questions"}
-          </h1>
+    <section className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-5xl space-y-8">
+        <header className="max-w-3xl space-y-3">
+          <h1 className="gk-page-title">{copy.title}</h1>
+          <p className="text-sm leading-relaxed md:text-base">
+            {copy.subtitle}
+          </p>
         </header>
 
-        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="min-w-0 max-w-full space-y-4 lg:col-span-7">
-            {faqItems.map((item, idx) => {
-              const isOpen = openIndex === idx;
-              return (
-                <article
-                  key={`${idx}-${item.q}`}
-                  className="gk-surface-card min-w-0 max-w-full p-5"
-                >
+        <section aria-label={copy.title} className="space-y-3">
+          {copy.items.map((item, index) => {
+            const isOpen = openIndex === index;
+            const answerId = `faq-answer-${index}`;
+            return (
+              <article
+                key={item.question}
+                className="gk-surface-card rounded-2xl border"
+                style={{ borderColor: "var(--gk-border-subtle)" }}
+              >
+                <h2>
                   <button
                     type="button"
                     aria-expanded={isOpen}
-                    onClick={() => setOpenIndex(isOpen ? -1 : idx)}
-                    className="flex w-full min-w-0 items-center justify-between gap-4 text-left"
+                    aria-controls={answerId}
+                    onClick={() => setOpenIndex(isOpen ? -1 : index)}
+                    className="flex w-full items-center justify-between gap-4 rounded-2xl p-4 text-left sm:p-5"
                   >
-                    <h2 className="text-base font-bold leading-snug sm:text-lg break-words">
-                      {item.q}
-                    </h2>
-                    <span className="shrink-0 text-lg font-bold">
-                      {isOpen ? "-" : "+"}
+                    <span className="text-sm font-bold leading-relaxed sm:text-base">
+                      {item.question}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="shrink-0 text-xl font-semibold"
+                      style={{ color: "var(--gk-red)" }}
+                    >
+                      {isOpen ? "−" : "+"}
                     </span>
                   </button>
-
-                  {isOpen && (
-                    <div className="mt-3 space-y-3">
-                      <p className="text-sm leading-relaxed break-words">
-                        {item.a}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenInquiry(item.q)}
-                        className="gk-btn gk-btn-red"
-                      >
-                        {tp("homeRequestQuote") !== "homeRequestQuote"
-                          ? tp("homeRequestQuote")
-                          : "Request Quote"}
-                      </button>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-
-          <aside className="flex min-w-0 max-w-full flex-col gap-5 lg:col-span-5">
-            {activeMedia && (
-              <EventCard
-                id={activeMedia.id}
-                variant="event"
-                title={activeFaq?.q || tp("faqTitle")}
-                caption={activeFaq?.a || tp("homeFaqText")}
-                imageUrl={activeMedia.imageUrl}
-                videoUrl={activeMedia.videoUrl}
-              />
-            )}
-
-            <div className="gk-surface-card min-w-0 max-w-full space-y-3 p-6">
-              <h2 className="text-lg font-bold break-words">
-                {tp("homeFaqHeading") !== "homeFaqHeading"
-                  ? tp("homeFaqHeading")
-                  : "Booking & Payment FAQ"}
-              </h2>
-              <p className="text-sm leading-relaxed break-words">
-                {tp("homeFaqText") !== "homeFaqText"
-                  ? tp("homeFaqText")
-                  : "Lock your date with an agreed deposit, settle the balance before the event, and pay in KES via M-Pesa."}
-              </p>
-              <div className="flex flex-wrap gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => handleOpenInquiry("Booking & Payment Inquiry")}
-                  className="gk-btn gk-btn-red"
-                >
-                  {tp("homeBookCta") !== "homeBookCta"
-                    ? tp("homeBookCta")
-                    : "Book Your Event"}
-                </button>
-                {typeof onNavigate === "function" && (
-                  <button
-                    type="button"
-                    onClick={() => onNavigate("pricing")}
-                    className="gk-btn"
-                  >
-                    {tp("navPricing") !== "navPricing"
-                      ? tp("navPricing")
-                      : "Pricing"}
-                  </button>
+                </h2>
+                {isOpen && (
+                  <div id={answerId} className="px-4 pb-5 sm:px-5">
+                    <p className="text-sm leading-relaxed">{item.answer}</p>
+                  </div>
                 )}
-              </div>
-            </div>
-          </aside>
+              </article>
+            );
+          })}
         </section>
+
+        <footer
+          className="flex flex-col items-start justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:p-6"
+          style={{ borderColor: "var(--gk-border-subtle)" }}
+        >
+          <div className="space-y-1">
+            <h2 className="text-base font-bold">{copy.ctaTitle}</h2>
+            <p className="text-sm leading-relaxed">{copy.ctaText}</p>
+          </div>
+          <button
+            type="button"
+            onClick={contactTeam}
+            className="gk-btn gk-btn-red w-full sm:w-auto"
+          >
+            {copy.cta}
+          </button>
+        </footer>
       </div>
-    </main>
+    </section>
   );
 }

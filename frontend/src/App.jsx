@@ -57,6 +57,8 @@ const FaqPage = lazy(() => import("./components/public/FaqPage"));
 const BlogPage = lazy(() => import("./components/public/BlogPage"));
 const TestimonialsPage = lazy(() => import("./components/public/TestimonialsPage"));
 const ContactPage = lazy(() => import("./components/public/ContactPage"));
+const NotFoundPage = lazy(() => import("./components/public/NotFoundPage"));
+const LegalPage = lazy(() => import("./components/public/LegalPage"));
 
 const SERVICE_SLUGS = new Set(STANDARD_SERVICE_SLUGS);
 const AOS_DIRECTIONS = ["fade-up", "fade-right", "fade-down", "fade-left"];
@@ -74,6 +76,9 @@ const PUBLIC_PAGES = new Set([
   "blog",
   "testimonials",
   "contact",
+  "privacy",
+  "terms",
+  "not-found",
 ]);
 
 function normalizePathRoute(
@@ -100,7 +105,7 @@ function normalizePathRoute(
     return { mode: "public", page: cleaned, serviceSlug };
   }
 
-  return { mode: "public", page: "home" };
+  return { mode: "public", page: "not-found" };
 }
 
 function buildRoutePath(nextMode, nextPage = "home") {
@@ -177,6 +182,7 @@ function GistyKitchenApp() {
   );
   const [selectedPackage, setSelectedPackage] = useState("");
   const [consultationMode, setConsultationMode] = useState(false);
+  const [contactSourcePage, setContactSourcePage] = useState("home");
   const [summary, setSummary] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [events, setEvents] = useState([]);
@@ -428,6 +434,9 @@ function GistyKitchenApp() {
     setMode("public");
     setShowLogin(false);
     setPublicPage(targetPage);
+    if (targetPage === "contact") {
+      setContactSourcePage(publicPage);
+    }
     if (SERVICE_SLUGS.has(targetPage)) {
       setSelectedServiceSlug(targetPage);
     }
@@ -435,7 +444,7 @@ function GistyKitchenApp() {
     setConsultationMode(false);
     writePathRoute("public", targetPage);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+  }, [publicPage]);
 
   const handleOpenServicePage = useCallback(
     (serviceSlug) => {
@@ -468,12 +477,13 @@ function GistyKitchenApp() {
   const handleBookPackage = useCallback((pkgName, options = {}) => {
     setSelectedPackage(pkgName || "");
     setConsultationMode(Boolean(options?.customMenu));
+    setContactSourcePage(publicPage);
     setMode("public");
     setShowLogin(false);
     setPublicPage("contact");
     writePathRoute("public", "contact");
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, []);
+  }, [publicPage]);
 
   async function handleOpenPortal() {
     setMode("portal");
@@ -550,6 +560,9 @@ function GistyKitchenApp() {
             {publicPage === "about" && (
               <AboutPage onNavigate={handleSelectPublicPage} />
             )}
+            {publicPage === "not-found" && (
+              <NotFoundPage onNavigate={handleSelectPublicPage} />
+            )}
             {publicPage === "services" && (
               <ServicesPage {...sharedServiceProps} />
             )}
@@ -606,10 +619,14 @@ function GistyKitchenApp() {
             )}
             {publicPage === "contact" && (
               <ContactPage
-                key={`${selectedPackage}:${consultationMode}`}
+                key={`${selectedPackage}:${consultationMode}:${contactSourcePage}`}
                 preselectedPackage={selectedPackage}
                 customMenuConsultation={consultationMode}
+                sourcePage={contactSourcePage}
               />
+            )}
+            {(publicPage === "privacy" || publicPage === "terms") && (
+              <LegalPage page={publicPage} />
             )}
           </Suspense>
         </div>

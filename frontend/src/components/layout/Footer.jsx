@@ -185,7 +185,10 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
     { page: "gallery", label: tp("navGallery", "Gallery") },
     { page: "blog", label: tp("navBlog", "Blog") },
     { page: "about", label: tp("navAbout", "About") },
+    { page: "faq", label: tp("navFaq", "FAQ") },
     { page: "contact", label: tp("navContact", "Contact") },
+    { page: "privacy", label: tp("navPrivacy", "Privacy") },
+    { page: "terms", label: tp("navTerms", "Terms") },
   ];
 
   const brandName = tp("brandName", "GistyKitchen");
