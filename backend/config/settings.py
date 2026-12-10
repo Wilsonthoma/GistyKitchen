@@ -14,16 +14,20 @@ elif root_env.exists():
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
     os.environ.get("SECRET_KEY", "unsafe-dev-key-change-in-env"),
-)
+).strip()
 
 _debug_raw = os.environ.get("DJANGO_DEBUG", os.environ.get("DEBUG", "false"))
-DEBUG = str(_debug_raw).strip().lower() == "true"
+DEBUG = str(_debug_raw).strip().lower() in {"1", "true", "yes", "on"}
 
 _hosts_raw = os.environ.get(
     "DJANGO_ALLOWED_HOSTS",
     os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1"),
 )
-ALLOWED_HOSTS = [host.strip() for host in str(_hosts_raw).split(",") if host.strip()]
+ALLOWED_HOSTS = [
+    host.strip().strip('"').strip("'")
+    for host in str(_hosts_raw).split(",")
+    if host.strip()
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -74,12 +78,12 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": os.environ.get("DB_ENGINE", "django.db.backends.postgresql"),
-        "NAME": os.environ.get("DB_NAME", "gisty_kitchen_db"),
-        "USER": os.environ.get("DB_USER", "postgres"),
+        "ENGINE": os.environ.get("DB_ENGINE", "django.db.backends.postgresql").strip(),
+        "NAME": os.environ.get("DB_NAME", "gisty_kitchen_db").strip(),
+        "USER": os.environ.get("DB_USER", "postgres").strip(),
         "PASSWORD": os.environ.get("DB_PASSWORD", ""),
-        "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
-        "PORT": os.environ.get("DB_PORT", "5432"),
+        "HOST": os.environ.get("DB_HOST", "127.0.0.1").strip(),
+        "PORT": os.environ.get("DB_PORT", "5432").strip(),
     }
 }
 
@@ -91,7 +95,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = os.environ.get("TIME_ZONE", "Africa/Nairobi")
+TIME_ZONE = os.environ.get("TIME_ZONE", "Africa/Nairobi").strip()
 USE_I18N = True
 USE_TZ = True
 
@@ -103,7 +107,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # CORS & CSRF for custom React frontend
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = [
-    origin.strip()
+    origin.strip().strip('"').strip("'")
     for origin in os.environ.get(
         "CORS_ALLOWED_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000",
@@ -112,7 +116,7 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
+    origin.strip().strip('"').strip("'")
     for origin in os.environ.get(
         "CSRF_TRUSTED_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000",
@@ -121,7 +125,9 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 # Enable cross-site HTTPS cookies when deployed (e.g., Vercel frontend + Render backend)
-CROSS_SITE_COOKIES = os.environ.get("DJANGO_CROSS_SITE_COOKIES", "false").lower() == "true"
+CROSS_SITE_COOKIES = (
+    os.environ.get("DJANGO_CROSS_SITE_COOKIES", "false").strip().lower() in {"1", "true", "yes", "on"}
+)
 if CROSS_SITE_COOKIES:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
@@ -137,13 +143,14 @@ REST_FRAMEWORK = {
     ],
 }
 
-DEFAULT_CURRENCY = os.environ.get("DEFAULT_CURRENCY", "KES")
+DEFAULT_CURRENCY = os.environ.get("DEFAULT_CURRENCY", "KES").strip()
 
 # Business & M-Pesa Daraja configuration
-BUSINESS_NAME = os.environ.get("BUSINESS_NAME", "GistyKitchen")
-MPESA_ENV = os.environ.get("MPESA_ENV", "sandbox")
-MPESA_CONSUMER_KEY = os.environ.get("MPESA_CONSUMER_KEY", "")
-MPESA_CONSUMER_SECRET = os.environ.get("MPESA_CONSUMER_SECRET", "")
-MPESA_SHORTCODE = os.environ.get("MPESA_SHORTCODE", "174379")
-MPESA_PASSKEY = os.environ.get("MPESA_PASSKEY", "")
-MPESA_CALLBACK_URL = os.environ.get("MPESA_CALLBACK_URL", "")
+BUSINESS_NAME = os.environ.get("BUSINESS_NAME", "GistyKitchen").strip()
+MPESA_ENV = os.environ.get("MPESA_ENV", "sandbox").strip()
+MPESA_CONSUMER_KEY = os.environ.get("MPESA_CONSUMER_KEY", "").strip()
+MPESA_CONSUMER_SECRET = os.environ.get("MPESA_CONSUMER_SECRET", "").strip()
+MPESA_SHORTCODE = os.environ.get("MPESA_SHORTCODE", "174379").strip()
+MPESA_PASSKEY = os.environ.get("MPESA_PASSKEY", "").strip()
+MPESA_TRANSACTION_TYPE = os.environ.get("MPESA_TRANSACTION_TYPE", "CustomerPayBillOnline").strip()
+MPESA_CALLBACK_URL = os.environ.get("MPESA_CALLBACK_URL", "").strip()

@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cateringApi } from "../../api/client";
-import { formatKes } from "../../utils/formatters";
+import { formatKes, formatShortDate } from "../../utils/formatters";
+
+const STORAGE_KEY = "gk_last_partial_booking_summary";
 
 const SERVICE_OPTIONS = [
   {
@@ -74,6 +76,27 @@ const labelTextClass =
 const fieldClass =
   "w-full min-w-0 rounded-lg border px-3 py-2 text-sm font-medium outline-none transition-colors";
 
+function readSavedSummary() {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedSummary(summary) {
+  try {
+    if (summary) {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(summary));
+    } else {
+      sessionStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota/access errors
+  }
+}
+
 function extractFirstInstallment(createdEvent, allEventsRows) {
   if (
     Array.isArray(createdEvent?.installments) &&
@@ -104,8 +127,14 @@ function extractFirstInstallment(createdEvent, allEventsRows) {
 export default function CreateEventForm({ onCreated, onGoToInstallments }) {
   const [form, setForm] = useState(INITIAL_STATE);
   const [submitting, setSubmitting] = useState(false);
-  const [createdBookingInfo, setCreatedBookingInfo] = useState(null);
+  const [submittedSummary, setSubmittedSummary] = useState(() =>
+    readSavedSummary()
+  );
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    writeSavedSummary(submittedSummary);
+  }, [submittedSummary]);
 
   const totalQuoteNum = Number(form.total_quote || 0);
   const depositNum = Number(form.deposit_amount || 0);
@@ -115,9 +144,21 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
+  function handleDismissSummary() {
+    setSubmittedSummary(null);
+    writeSavedSummary(null);
+  }
+
+  function handleProceedClick() {
+    if (!submittedSummary || !onGoToInstallments) return;
+    const payload = submittedSummary.paymentPayload;
+    writeSavedSummary(null);
+    onGoToInstallments(payload);
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
-    setCreatedBookingInfo(null);
+    e.stopPropagation();
     setError("");
 
     if (!form.agreement_signed) {
@@ -141,6 +182,7 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
     const clientName = form.client_name.trim();
     const clientPhone = form.client_phone.trim();
     const installmentCount = Number(form.installment_count || 1);
+    const notesTrimmed = form.notes.trim();
 
     const initialAmount =
       depositNum > 0
@@ -165,7 +207,7 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         agreement_confirmed: true,
         agreement_signed: true,
         agreement_type: form.agreement_type,
-        notes: form.notes.trim(),
+        notes: notesTrimmed,
       });
 
       let firstInst = extractFirstInstallment(created, null);
@@ -184,6 +226,7 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
       const instAmount = Number(
         firstInst?.balance_due ?? firstInst?.amount ?? initialAmount
       );
+      const resolvedInitialAmount = instAmount > 0 ? instAmount : initialAmount;
 
       const initialPaymentPayload = {
         eventId: created?.id ?? firstInst?.event ?? null,
@@ -191,17 +234,34 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         clientName,
         phone: clientPhone,
         installmentId: firstInst?.id ?? null,
-        amount: instAmount > 0 ? instAmount : initialAmount,
+        amount: resolvedInitialAmount,
         installmentCount,
       };
 
-      setCreatedBookingInfo({
+      const nextSummary = {
         eventName,
+        categoryLabel: selectedService.label,
+        eventDate: form.event_date,
         clientName,
+        clientPhone,
+        guestCount: Number(form.guest_count || 0),
+        totalQuote: totalQuoteNum,
+        depositAmount: depositNum,
+        balanceDue: Math.max(0, totalQuoteNum - depositNum),
+        initialInstallmentAmount: resolvedInitialAmount,
+        installmentCount,
+        agreementType: form.agreement_type,
+        notes: notesTrimmed,
         paymentPayload: initialPaymentPayload,
-      });
+      };
+
+      writeSavedSummary(nextSummary);
+      setSubmittedSummary(nextSummary);
       setForm(INITIAL_STATE);
-      if (onCreated) await onCreated(initialPaymentPayload);
+
+      if (onCreated) {
+        await onCreated(initialPaymentPayload);
+      }
     } catch (err) {
       setError(err?.message || "Could not create event.");
     } finally {
@@ -235,33 +295,150 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         </div>
       </div>
 
-      {createdBookingInfo && (
-        <div
+      {submittedSummary && (
+        <section
           role="status"
-          className="rounded-lg border px-3.5 py-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          aria-label="Submitted booking summary"
+          className="rounded-xl border p-3.5 sm:p-4 space-y-3 min-w-0"
           style={{
             backgroundColor: "var(--gk-surface)",
-            borderColor: "var(--gk-black)",
+            borderColor: "var(--gk-red)",
           }}
         >
-          <span className="font-semibold break-words">
-            Booking saved for <strong>{createdBookingInfo.eventName}</strong> (
-            {createdBookingInfo.clientName}). Open{" "}
-            <strong>Events &amp; Installments</strong> to manage payments and
-            schedules.
-          </span>
-          {onGoToInstallments && (
-            <button
-              type="button"
-              onClick={() =>
-                onGoToInstallments(createdBookingInfo.paymentPayload)
-              }
-              className="gk-btn gk-btn-black text-xs py-1.5 px-3.5 shrink-0 cursor-pointer"
-            >
-              Go to Events &amp; Installments
-            </button>
-          )}
-        </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="space-y-0.5 min-w-0">
+              <p
+                className="text-xs font-extrabold"
+                style={{ color: "var(--gk-red)" }}
+              >
+                Event created partially — proceed to payment
+              </p>
+              <p className="text-xs opacity-75 break-words">
+                Initial installment due:{" "}
+                <strong className="tabular-nums">
+                  {formatKes(submittedSummary.initialInstallmentAmount)}
+                </strong>{" "}
+                in <strong>Events &amp; Installments</strong>.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleDismissSummary}
+                className="gk-btn gk-btn-white text-xs py-1.5 px-3 cursor-pointer"
+              >
+                Dismiss
+              </button>
+              <button
+                type="button"
+                onClick={handleProceedClick}
+                className="gk-btn gk-btn-red text-xs py-1.5 px-3.5 cursor-pointer"
+              >
+                Proceed to Payment
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="rounded-lg border p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 text-xs tabular-nums"
+            style={{
+              backgroundColor: "var(--gk-white)",
+              borderColor: "var(--gk-border)",
+            }}
+          >
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Event
+              </span>
+              <strong className="block font-extrabold truncate">
+                {submittedSummary.eventName}
+              </strong>
+            </div>
+
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Category
+              </span>
+              <span className="block font-bold truncate">
+                {submittedSummary.categoryLabel}
+              </span>
+            </div>
+
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Date
+              </span>
+              <span className="block font-bold truncate">
+                {formatShortDate(submittedSummary.eventDate)}
+              </span>
+            </div>
+
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Guests
+              </span>
+              <span className="block font-bold truncate">
+                {submittedSummary.guestCount} guests
+              </span>
+            </div>
+
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Client
+              </span>
+              <span className="block font-bold truncate">
+                {submittedSummary.clientName}
+              </span>
+            </div>
+
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Phone
+              </span>
+              <span className="block font-bold truncate">
+                {submittedSummary.clientPhone}
+              </span>
+            </div>
+
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Quote
+              </span>
+              <strong className="block font-extrabold truncate">
+                {formatKes(submittedSummary.totalQuote)}
+              </strong>
+            </div>
+
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Deposit / Installments
+              </span>
+              <span className="block font-bold truncate">
+                {formatKes(submittedSummary.depositAmount)} &bull;{" "}
+                {submittedSummary.installmentCount}x
+              </span>
+            </div>
+
+            <div className="col-span-2 sm:col-span-2 min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Agreement
+              </span>
+              <span className="block font-bold truncate">
+                {submittedSummary.agreementType}
+              </span>
+            </div>
+
+            <div className="col-span-2 min-w-0">
+              <span className="block text-[10px] font-semibold uppercase opacity-60">
+                Notes
+              </span>
+              <span className="block font-medium opacity-80 truncate">
+                {submittedSummary.notes || "None"}
+              </span>
+            </div>
+          </div>
+        </section>
       )}
 
       {error && (

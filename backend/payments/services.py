@@ -2,8 +2,10 @@ import base64
 from decimal import Decimal
 import json
 import logging
+import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -19,11 +21,33 @@ class MpesaServiceError(Exception):
     pass
 
 
-def _base_url() -> str:
-    env = getattr(settings, "MPESA_ENV", "sandbox").lower()
+def _daraja_base_url() -> str:
+    env = str(getattr(settings, "MPESA_ENV", "sandbox")).strip().lower()
     if env == "production":
         return "https://api.safaricom.co.ke"
     return "https://sandbox.safaricom.co.ke"
+
+
+def _validate_callback_url(raw_url: str) -> str:
+    url = (raw_url or "").strip().strip('"').strip("'")
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme != "https"
+        or not host
+        or host in {"localhost", "127.0.0.1", "0.0.0.0"}
+        or host.endswith(".local")
+    ):
+        raise MpesaServiceError(
+            "Invalid CallBackURL: MPESA_CALLBACK_URL must be a public https:// URL "
+            "(such as an active ngrok tunnel)."
+        )
+    return url
+
+
+def _sanitize_account_ref(value: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9-]", "", value or "")
+    return (cleaned or "GISTYKITCHEN")[:12]
 
 
 def _http_json(
@@ -36,51 +60,55 @@ def _http_json(
     req_headers = {"Content-Type": "application/json"}
     if headers:
         req_headers.update(headers)
-    data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
+    body_bytes = json.dumps(payload).encode("utf-8") if payload is not None else None
+    request = urllib.request.Request(url, data=body_bytes, headers=req_headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            return json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise MpesaServiceError(f"Daraja HTTP {exc.code}: {body}") from exc
+        err_body = exc.read().decode("utf-8", errors="replace")
+        raise MpesaServiceError(f"Daraja HTTP {exc.code}: {err_body}") from exc
     except Exception as exc:
         raise MpesaServiceError(f"Daraja request failed: {exc}") from exc
 
 
-def get_daraja_access_token() -> str:
-    key = getattr(settings, "MPESA_CONSUMER_KEY", "")
-    secret = getattr(settings, "MPESA_CONSUMER_SECRET", "")
-    if not key or not secret:
-        raise MpesaServiceError("MPESA_CONSUMER_KEY and MPESA_CONSUMER_SECRET must be configured.")
+# Step 1: OAuth Token
+def request_access_token() -> str:
+    consumer_key = str(getattr(settings, "MPESA_CONSUMER_KEY", "")).strip()
+    consumer_secret = str(getattr(settings, "MPESA_CONSUMER_SECRET", "")).strip()
+    if not consumer_key or not consumer_secret:
+        raise MpesaServiceError("MPESA_CONSUMER_KEY and MPESA_CONSUMER_SECRET are required.")
 
-    raw_auth = f"{key}:{secret}".encode("utf-8")
-    encoded = base64.b64encode(raw_auth).decode("ascii")
-    url = f"{_base_url()}/oauth/v1/generate?grant_type=client_credentials"
-    data = _http_json(url, method="GET", headers={"Authorization": f"Basic {encoded}"})
-    token = data.get("access_token")
-    if not token:
-        raise MpesaServiceError("Daraja did not return an access_token.")
-    return token
+    credentials = base64.b64encode(f"{consumer_key}:{consumer_secret}".encode("utf-8")).decode("ascii")
+    token_url = f"{_daraja_base_url()}/oauth/v1/generate?grant_type=client_credentials"
+    data = _http_json(token_url, method="GET", headers={"Authorization": f"Basic {credentials}"})
+    access_token = data.get("access_token")
+    if not access_token:
+        raise MpesaServiceError("Daraja OAuth did not return an access_token.")
+    return access_token
 
 
-def _stk_password_and_timestamp() -> tuple[str, str]:
-    shortcode = getattr(settings, "MPESA_SHORTCODE", "174379")
-    passkey = getattr(settings, "MPESA_PASSKEY", "")
+# Step 2: Timestamp & Password
+def build_stk_password_and_timestamp() -> tuple[str, str]:
+    shortcode = str(getattr(settings, "MPESA_SHORTCODE", "")).strip()
+    passkey = str(getattr(settings, "MPESA_PASSKEY", "")).strip()
     if not shortcode or not passkey:
-        raise MpesaServiceError("MPESA_SHORTCODE and MPESA_PASSKEY must be configured.")
+        raise MpesaServiceError("MPESA_SHORTCODE and MPESA_PASSKEY are required.")
+
     timestamp = timezone.localtime(timezone.now()).strftime("%Y%m%d%H%M%S")
-    raw = f"{shortcode}{passkey}{timestamp}".encode("utf-8")
-    password = base64.b64encode(raw).decode("ascii")
+    raw_password = f"{shortcode}{passkey}{timestamp}".encode("utf-8")
+    password = base64.b64encode(raw_password).decode("ascii")
     return password, timestamp
 
 
+# Steps 3 & 4: Initiate STK Push & Persist CheckoutRequestID
 def initiate_stk_push(*, installment_id: int, phone_override: str | None = None) -> Payment:
-    callback_url = getattr(settings, "MPESA_CALLBACK_URL", "")
-    shortcode = getattr(settings, "MPESA_SHORTCODE", "174379")
-    business_name = getattr(settings, "BUSINESS_NAME", "GistyKitchen")
-    if not callback_url:
-        raise MpesaServiceError("MPESA_CALLBACK_URL must be configured.")
+    callback_url = _validate_callback_url(getattr(settings, "MPESA_CALLBACK_URL", ""))
+    shortcode = str(getattr(settings, "MPESA_SHORTCODE", "")).strip()
+    transaction_type = str(
+        getattr(settings, "MPESA_TRANSACTION_TYPE", "CustomerPayBillOnline")
+    ).strip()
+    party_b = str(getattr(settings, "MPESA_PARTY_B", shortcode)).strip()
 
     with transaction.atomic():
         installment = (
@@ -105,39 +133,46 @@ def initiate_stk_push(*, installment_id: int, phone_override: str | None = None)
         if amount_int < 1:
             raise MpesaServiceError("Installment amount must be at least KES 1.")
 
-        password, timestamp = _stk_password_and_timestamp()
-        token = get_daraja_access_token()
+        access_token = request_access_token()
+        password, timestamp = build_stk_password_and_timestamp()
+
+        account_ref = _sanitize_account_ref(f"E{installment.event.id}-I{installment.id}")
+        txn_desc = f"Event {installment.event.id} payment"[:13]
 
         stk_payload = {
-            "BusinessShortCode": shortcode,
+            "BusinessShortCode": int(shortcode) if shortcode.isdigit() else shortcode,
             "Password": password,
             "Timestamp": timestamp,
-            "TransactionType": "CustomerPayBillOnline",
+            "TransactionType": transaction_type,
             "Amount": amount_int,
             "PartyA": phone,
-            "PartyB": shortcode,
+            "PartyB": int(party_b) if party_b.isdigit() else party_b,
             "PhoneNumber": phone,
             "CallBackURL": callback_url,
-            "AccountReference": f"{business_name}-E{installment.event.id}"[:12],
-            "TransactionDesc": f"{business_name} {installment.label}"[:100],
+            "AccountReference": account_ref,
+            "TransactionDesc": txn_desc,
         }
 
+        stk_url = f"{_daraja_base_url()}/mpesa/stkpush/v1/processrequest"
         resp = _http_json(
-            f"{_base_url()}/mpesa/stkpush/v1/processrequest",
+            stk_url,
             method="POST",
-            headers={"Authorization": f"Bearer {token}"},
+            headers={"Authorization": f"Bearer {access_token}"},
             payload=stk_payload,
         )
 
+        if str(resp.get("ResponseCode", "")) != "0":
+            raise MpesaServiceError(f"STK Push rejected: {resp}")
+
         checkout_request_id = resp.get("CheckoutRequestID")
         if not checkout_request_id:
-            raise MpesaServiceError(f"STK Push rejected: {resp}")
+            raise MpesaServiceError(f"Missing CheckoutRequestID in Daraja response: {resp}")
 
         installment.checkout_request_id = checkout_request_id
         installment.status = Installment.Status.PENDING
         installment.save(update_fields=["checkout_request_id", "status"])
 
-        payment = Payment.objects.create(
+        return Payment.objects.create(
             installment=installment,
             method=Payment.Method.MPESA_STK,
             amount=installment.amount,
@@ -145,34 +180,28 @@ def initiate_stk_push(*, installment_id: int, phone_override: str | None = None)
             checkout_request_id=checkout_request_id,
             status=Payment.Status.PENDING,
         )
-        return payment
 
 
 def query_stk_status(checkout_request_id: str) -> dict:
-    shortcode = getattr(settings, "MPESA_SHORTCODE", "174379")
-    password, timestamp = _stk_password_and_timestamp()
-    token = get_daraja_access_token()
+    shortcode = str(getattr(settings, "MPESA_SHORTCODE", "")).strip()
+    access_token = request_access_token()
+    password, timestamp = build_stk_password_and_timestamp()
     payload = {
-        "BusinessShortCode": shortcode,
+        "BusinessShortCode": int(shortcode) if shortcode.isdigit() else shortcode,
         "Password": password,
         "Timestamp": timestamp,
         "CheckoutRequestID": checkout_request_id,
     }
     return _http_json(
-        f"{_base_url()}/mpesa/stkpushquery/v1/query",
+        f"{_daraja_base_url()}/mpesa/stkpushquery/v1/query",
         method="POST",
-        headers={"Authorization": f"Bearer {token}"},
+        headers={"Authorization": f"Bearer {access_token}"},
         payload=payload,
     )
 
 
 def _extract_callback_fields(data: dict) -> dict:
     stk = (data.get("Body") or {}).get("stkCallback") or {}
-    checkout_id = stk.get("CheckoutRequestID") or ""
-    merchant_id = stk.get("MerchantRequestID") or ""
-    result_code = stk.get("ResultCode")
-    result_desc = stk.get("ResultDesc") or ""
-
     meta_items = ((stk.get("CallbackMetadata") or {}).get("Item")) or []
     meta_map = {
         item.get("Name"): item.get("Value")
@@ -183,12 +212,13 @@ def _extract_callback_fields(data: dict) -> dict:
     receipt = str(meta_map.get("MpesaReceiptNumber") or "").strip()
     amount_val = meta_map.get("Amount")
     paid_amount = Decimal(str(amount_val)) if amount_val is not None else None
+    result_code_raw = stk.get("ResultCode")
 
     return {
-        "checkout_request_id": checkout_id,
-        "merchant_request_id": merchant_id,
-        "result_code": int(result_code) if result_code is not None else None,
-        "result_desc": result_desc,
+        "checkout_request_id": stk.get("CheckoutRequestID") or "",
+        "merchant_request_id": stk.get("MerchantRequestID") or "",
+        "result_code": int(result_code_raw) if result_code_raw is not None else None,
+        "result_desc": stk.get("ResultDesc") or "",
         "receipt": receipt,
         "paid_amount": paid_amount,
     }
@@ -206,11 +236,12 @@ def _schedule_receipt_sms(installment_id: int, receipt_code: str, amount: Decima
                 amount=amount,
             )
         except Exception:
-            logger.exception("Failed to send payment receipt SMS for installment #%s", installment_id)
+            logger.exception("Failed to send receipt SMS for installment #%s", installment_id)
 
     transaction.on_commit(_send)
 
 
+# Step 5: Callback Processing
 def process_mpesa_callback(raw_body: str) -> MpesaCallback:
     parsed = json.loads(raw_body)
     fields = _extract_callback_fields(parsed)
@@ -234,7 +265,7 @@ def process_mpesa_callback(raw_body: str) -> MpesaCallback:
             checkout_request_id=checkout_id
         )
     except Installment.DoesNotExist:
-        logger.warning("Callback received for unknown CheckoutRequestID=%s", checkout_id)
+        logger.warning("Callback for unknown CheckoutRequestID=%s", checkout_id)
         return callback_record
 
     if installment.status == Installment.Status.PAID:
@@ -243,24 +274,6 @@ def process_mpesa_callback(raw_body: str) -> MpesaCallback:
         return callback_record
 
     if fields["result_code"] == 0:
-        query_confirmed = False
-        try:
-            query_resp = query_stk_status(checkout_id)
-            query_code_raw = query_resp.get("ResultCode")
-            query_code = int(query_code_raw) if query_code_raw is not None else None
-            query_confirmed = query_code == 0
-            if not query_confirmed:
-                logger.warning(
-                    "STK Query did not immediately confirm CheckoutRequestID=%s: %s",
-                    checkout_id,
-                    query_resp,
-                )
-        except Exception:
-            logger.exception("STK Query failed during callback for CheckoutRequestID=%s", checkout_id)
-
-        if not query_confirmed:
-            return callback_record
-
         try:
             with transaction.atomic():
                 locked_inst = (
@@ -297,6 +310,7 @@ def process_mpesa_callback(raw_body: str) -> MpesaCallback:
 
                 receipt_code = fields["receipt"] or f"STK-{checkout_id[-8:]}"
                 now = timezone.now()
+
                 locked_inst.status = Installment.Status.PAID
                 locked_inst.mpesa_receipt = receipt_code
                 locked_inst.paid_at = now
@@ -313,7 +327,7 @@ def process_mpesa_callback(raw_body: str) -> MpesaCallback:
 
                 _schedule_receipt_sms(locked_inst.id, receipt_code, locked_inst.amount)
         except IntegrityError:
-            logger.exception("IntegrityError while settling CheckoutRequestID=%s", checkout_id)
+            logger.exception("IntegrityError settling CheckoutRequestID=%s", checkout_id)
     else:
         with transaction.atomic():
             payment = (
