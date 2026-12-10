@@ -3,12 +3,15 @@ const DEFAULT_API_BASE =
   ["localhost", "127.0.0.1"].includes(window.location.hostname)
     ? `http://${window.location.hostname}:8000`
     : "";
+
 const API_BASE = (
   import.meta.env.VITE_API_URL ||
   import.meta.env.VITE_API_BASE ||
   import.meta.env.VITE_API_BASE_URL ||
   DEFAULT_API_BASE
 ).replace(/\/+$/, "");
+
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 function getCsrfToken() {
   if (typeof document === "undefined") return "";
@@ -28,7 +31,7 @@ export async function ensureCsrfCookie() {
   if (!response.ok) {
     throw new Error("Could not initialize CSRF token.");
   }
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
   return data.csrftoken || getCsrfToken();
 }
 
@@ -62,22 +65,23 @@ export function invalidateCatalogCache() {
 
 export async function apiRequest(
   path,
-  { method = "GET", body, headers = {} } = {}
+  { method = "GET", body, headers = {}, _retriedCsrf = false } = {}
 ) {
   const upperMethod = String(method || "GET").toUpperCase();
   const url = resolveApiUrl(path);
   const requestHeaders = { ...headers };
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const isMutating = MUTATING_METHODS.has(upperMethod);
 
   if (body !== undefined && !isFormData && !requestHeaders["Content-Type"]) {
     requestHeaders["Content-Type"] = "application/json";
   }
 
-  if (
-    ["POST", "PUT", "PATCH", "DELETE"].includes(upperMethod) &&
-    !requestHeaders["X-CSRFToken"]
-  ) {
-    const csrfToken = getCsrfToken();
+  if (isMutating && !requestHeaders["X-CSRFToken"]) {
+    let csrfToken = getCsrfToken();
+    if (!csrfToken) {
+      csrfToken = await ensureCsrfCookie();
+    }
     if (csrfToken) {
       requestHeaders["X-CSRFToken"] = csrfToken;
     }
@@ -97,6 +101,16 @@ export async function apiRequest(
         }
       : {}),
   });
+
+  if (response.status === 403 && isMutating && !_retriedCsrf) {
+    await ensureCsrfCookie();
+    return apiRequest(path, {
+      method: upperMethod,
+      body,
+      headers,
+      _retriedCsrf: true,
+    });
+  }
 
   if (response.status === 204) {
     return null;
@@ -131,10 +145,15 @@ export async function apiRequest(
               `${field}: ${Array.isArray(val) ? val.join(", ") : String(val)}`
           )
           .join(" | ");
-      throw new Error(message || `Request failed (${response.status})`);
+      const err = new Error(message || `Request failed (${response.status})`);
+      err.status = response.status;
+      err.data = data;
+      throw err;
     }
 
-    throw new Error(`Request failed (${response.status}) for ${url}`);
+    const err = new Error(`Request failed (${response.status}) for ${url}`);
+    err.status = response.status;
+    throw err;
   }
 
   if (rawText && !isJson) {
@@ -143,3 +162,112 @@ export async function apiRequest(
 
   return data;
 }
+
+export const authApi = {
+  csrf: ensureCsrfCookie,
+  async me() {
+    try {
+      return await apiRequest("/auth/me/");
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403) {
+        return null;
+      }
+      throw err;
+    }
+  },
+  login: async (username, password) => {
+    await ensureCsrfCookie();
+    return apiRequest("/auth/login/", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    });
+  },
+  logout: async () => {
+    try {
+      return await apiRequest("/auth/logout/", {
+        method: "POST",
+      });
+    } catch {
+      return null;
+    }
+  },
+};
+
+export const cateringApi = {
+  dashboardSummary: () => apiRequest("/dashboard/summary/"),
+  analytics: () => apiRequest("/analytics/"),
+  catalog: () => apiRequest("/catalog/"),
+  listEvents: () => apiRequest("/events/"),
+  listMenuItems: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.category) query.set("category", params.category);
+    if (params.service_slug) query.set("service_slug", params.service_slug);
+    const suffix = query.toString() ? `?${query}` : "";
+    return apiRequest(`/menu-items/${suffix}`);
+  },
+  listPackages: () => apiRequest("/packages/"),
+  listServices: () => apiRequest("/services/"),
+  listBlogPosts: () => apiRequest("/blog-posts/"),
+  listGallery: (params = {}) => {
+    const query = new URLSearchParams();
+    if (params.service_slug) query.set("service_slug", params.service_slug);
+    const suffix = query.toString() ? `?${query}` : "";
+    return apiRequest(`/gallery-items/${suffix}`);
+  },
+  createEvent: (data) =>
+    apiRequest("/events/", {
+      method: "POST",
+      body: data,
+    }),
+  updateEvent: (eventId, data) =>
+    apiRequest(`/events/${eventId}/`, {
+      method: "PATCH",
+      body: data,
+    }),
+  updateEventAllocation: (eventId, data) =>
+    apiRequest(`/events/${eventId}/allocation/`, {
+      method: "PATCH",
+      body: data,
+    }),
+  listInstallments: () => apiRequest("/installments/"),
+  listInquiries: () => apiRequest("/inquiries/"),
+  submitInquiry: (data) =>
+    apiRequest("/inquiries/", {
+      method: "POST",
+      body: data,
+    }),
+  updateInquiryStatus: (inquiryId, status) =>
+    apiRequest(`/inquiries/${inquiryId}/`, {
+      method: "PATCH",
+      body: { status },
+    }),
+  convertInquiry: (inquiryId, payload) =>
+    apiRequest(`/inquiries/${inquiryId}/convert/`, {
+      method: "POST",
+      body: payload,
+    }),
+  requestStkPush: (installmentId, phone) =>
+    apiRequest(`/payments/installments/${installmentId}/request-stk/`, {
+      method: "POST",
+      body: phone ? { phone } : {},
+    }),
+  recordManualPayment: (installmentId, payload) =>
+    apiRequest(`/payments/installments/${installmentId}/record-manual/`, {
+      method: "POST",
+      body: payload,
+    }),
+};
+
+export const usersApi = {
+  list: () => apiRequest("/users/"),
+  create: (payload) =>
+    apiRequest("/users/", {
+      method: "POST",
+      body: payload,
+    }),
+  updateRole: (userId, payload) =>
+    apiRequest(`/users/${userId}/`, {
+      method: "PATCH",
+      body: payload,
+    }),
+};

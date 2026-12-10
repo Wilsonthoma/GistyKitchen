@@ -4,6 +4,7 @@ import ThemeToggle from "../shared/ThemeToggle";
 import LoadingSpinner from "../shared/LoadingSpinner";
 import SummaryCards from "./SummaryCards";
 import CreateEventForm from "./CreateEventForm";
+import InitialPaymentForm from "./InitialPaymentForm";
 import EventsAndInstallments from "./EventsAndInstallments";
 import InquiriesView from "./InquiriesView";
 import CatalogManagerView from "./CatalogManagerView";
@@ -60,24 +61,6 @@ function CloseDrawerIcon() {
   );
 }
 
-function UserIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="w-4 h-4 shrink-0"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M20 21a8 8 0 0 0-16 0" />
-      <circle cx="12" cy="8" r="4" />
-    </svg>
-  );
-}
-
 function LogoutIcon() {
   return (
     <svg
@@ -120,6 +103,7 @@ function NavIcon({ name }) {
         </svg>
       );
     case "events":
+    case "installments":
       return (
         <svg {...props}>
           <rect x="3" y="4" width="18" height="18" rx="2" />
@@ -179,10 +163,10 @@ function SidebarContent({
   onToggleMobileDrawer,
 }) {
   return (
-    <div className="flex flex-col justify-between h-full gap-4">
-      <div className="space-y-3 overflow-y-auto">
+    <div className="flex flex-col justify-between h-full gap-3">
+      <div className="space-y-2.5 overflow-y-auto">
         <div
-          className={`md:hidden flex items-center pb-2.5 ${
+          className={`md:hidden flex items-center pb-2 ${
             mobileExpanded ? "justify-between" : "justify-end"
           }`}
         >
@@ -190,7 +174,7 @@ function SidebarContent({
             <img
               src={logo}
               alt="Logo"
-              className="h-8 w-auto max-w-[130px] object-contain shrink-0"
+              className="h-7 w-auto max-w-[120px] object-contain shrink-0"
             />
           )}
 
@@ -203,7 +187,7 @@ function SidebarContent({
                 : "Expand navigation drawer"
             }
             aria-expanded={mobileExpanded}
-            className="p-2 rounded-lg border hover:opacity-80 shrink-0 cursor-pointer"
+            className="p-1.5 rounded-lg border hover:opacity-80 shrink-0 cursor-pointer"
             style={{
               borderColor: "var(--gk-border)",
               backgroundColor: "var(--gk-surface)",
@@ -225,10 +209,10 @@ function SidebarContent({
                 type="button"
                 title={item.label}
                 onClick={() => onSelect(item.key)}
-                className={`w-full flex items-center rounded-lg py-2.5 text-left text-xs font-bold transition-colors cursor-pointer ${
+                className={`w-full flex items-center rounded-lg py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
                   mobileExpanded
-                    ? "justify-between gap-2 px-3.5"
-                    : "justify-center md:justify-between px-2 md:px-3.5 gap-2"
+                    ? "justify-between gap-2 px-3"
+                    : "justify-center md:justify-between px-1.5 md:px-3.5 gap-2"
                 }`}
                 style={{
                   backgroundColor: active ? "var(--gk-red)" : "transparent",
@@ -236,7 +220,7 @@ function SidebarContent({
                   opacity: locked && !active ? 0.65 : 1,
                 }}
               >
-                <span className="relative flex items-center gap-2.5 min-w-0">
+                <span className="relative flex items-center gap-2 min-w-0">
                   <NavIcon name={item.key} />
                   <span
                     className={`truncate ${
@@ -247,7 +231,7 @@ function SidebarContent({
                   </span>
                   {!mobileExpanded && item.badge != null && (
                     <span
-                      className="md:hidden absolute -top-1.5 -right-1.5 w-2 h-2 rounded-full"
+                      className="md:hidden absolute -top-1 -right-1 w-2 h-2 rounded-full"
                       style={{
                         backgroundColor: active
                           ? "var(--gk-white)"
@@ -259,7 +243,7 @@ function SidebarContent({
 
                 {item.badge != null && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums shrink-0 ${
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums shrink-0 ${
                       mobileExpanded ? "inline-flex" : "hidden md:inline-flex"
                     }`}
                     style={{
@@ -278,15 +262,13 @@ function SidebarContent({
         </nav>
       </div>
 
-      <div
-        className="pt-3 shrink-0"
-      >
+      <div className="pt-2 shrink-0">
         <button
           type="button"
           title="Sign Out"
           onClick={onLogout}
-          className={`gk-btn gk-btn-red w-full flex items-center justify-center gap-2 text-xs py-2.5 rounded-lg cursor-pointer ${
-            mobileExpanded ? "px-3.5" : "px-2 md:px-3.5"
+          className={`gk-btn gk-btn-red w-full flex items-center justify-center gap-1.5 text-xs py-2 rounded-lg cursor-pointer ${
+            mobileExpanded ? "px-3" : "px-1.5 md:px-3.5"
           }`}
         >
           <LogoutIcon />
@@ -324,15 +306,15 @@ function DashboardOverview({
   ).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 min-w-0">
       <SummaryCards summary={summary} />
 
-      <section className="gk-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-0.5">
-          <h3 className="text-sm font-extrabold uppercase tracking-wider">
+      <section className="gk-card p-3 sm:p-5 flex flex-row flex-wrap items-center justify-between gap-2.5 sm:gap-4 min-w-0">
+        <div className="space-y-0.5 min-w-0 flex-1">
+          <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider">
             Operations Overview
           </h3>
-          <p className="text-xs opacity-75">
+          <p className="text-[11px] sm:text-xs opacity-75 break-words">
             {safeEvents.length} active{" "}
             {safeEvents.length === 1 ? "event" : "events"} ({pendingEventsCount}{" "}
             with balance due) &bull; {newInquiriesCount} new{" "}
@@ -342,43 +324,41 @@ function DashboardOverview({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onNavigate("events")}
-            className="gk-btn gk-btn-red text-xs py-2 px-3.5"
+            className="gk-btn gk-btn-red text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3.5"
           >
-            {canManageEvents ? "Manage & Book Events" : "View Events"}
+            {canManageEvents ? "Book Event" : "View Events"}
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate("installments")}
+            className="gk-btn gk-btn-black text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3.5"
+          >
+            Events &amp; Installments
           </button>
           <button
             type="button"
             onClick={() => onNavigate("inquiries")}
-            className="gk-btn gk-btn-black text-xs py-2 px-3.5"
+            className="gk-btn gk-btn-white text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3.5"
           >
             Review Inquiries
           </button>
-          {canManageEvents && (
-            <button
-              type="button"
-              onClick={() => onNavigate("catalog")}
-              className="gk-btn gk-btn-white text-xs py-2 px-3.5"
-            >
-              Catalog &amp; Gallery
-            </button>
-          )}
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="gk-card p-4 sm:p-5 space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-3.5 sm:gap-6 min-w-0">
+        <section className="gk-card p-3 sm:p-5 space-y-3 sm:space-y-4 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-extrabold">
+            <h3 className="text-xs sm:text-base font-extrabold">
               Upcoming &amp; Recent Events
             </h3>
             <button
               type="button"
-              onClick={() => onNavigate("events")}
-              className="text-xs font-extrabold underline shrink-0"
+              onClick={() => onNavigate("installments")}
+              className="text-[11px] sm:text-xs font-extrabold underline shrink-0"
               style={{ color: "var(--gk-red)" }}
             >
               View all
@@ -387,13 +367,13 @@ function DashboardOverview({
 
           {recentEvents.length === 0 ? (
             <div
-              className="rounded-xl border border-dashed p-6 text-center text-xs opacity-75"
+              className="rounded-xl border border-dashed p-4 sm:p-6 text-center text-xs opacity-75"
               style={{ borderColor: "var(--gk-border)" }}
             >
               No events scheduled yet.
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {recentEvents.map((ev) => {
                 const quoted = Number(ev.total_quote || 0);
                 const paid = Number(ev.amount_paid ?? ev.total_paid ?? 0);
@@ -411,7 +391,7 @@ function DashboardOverview({
                 return (
                   <div
                     key={ev.id}
-                    className="rounded-xl border p-3.5 flex items-center justify-between gap-3 text-xs"
+                    className="rounded-lg sm:rounded-xl border p-2.5 sm:p-3.5 flex items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs min-w-0"
                     style={{
                       backgroundColor: "var(--gk-surface)",
                       borderColor: "var(--gk-border)",
@@ -445,13 +425,15 @@ function DashboardOverview({
           )}
         </section>
 
-        <section className="gk-card p-4 sm:p-5 space-y-4">
+        <section className="gk-card p-3 sm:p-5 space-y-3 sm:space-y-4 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-base font-extrabold">Recent Inquiries</h3>
+            <h3 className="text-xs sm:text-base font-extrabold">
+              Recent Inquiries
+            </h3>
             <button
               type="button"
               onClick={() => onNavigate("inquiries")}
-              className="text-xs font-extrabold underline shrink-0"
+              className="text-[11px] sm:text-xs font-extrabold underline shrink-0"
               style={{ color: "var(--gk-red)" }}
             >
               View all
@@ -460,13 +442,13 @@ function DashboardOverview({
 
           {recentInquiries.length === 0 ? (
             <div
-              className="rounded-xl border border-dashed p-6 text-center text-xs opacity-75"
+              className="rounded-xl border border-dashed p-4 sm:p-6 text-center text-xs opacity-75"
               style={{ borderColor: "var(--gk-border)" }}
             >
               No client inquiries yet.
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {recentInquiries.map((inq) => {
                 const topic =
                   inq.package_interest ||
@@ -478,7 +460,7 @@ function DashboardOverview({
                 return (
                   <div
                     key={inq.id}
-                    className="rounded-xl border p-3.5 flex items-center justify-between gap-3 text-xs"
+                    className="rounded-lg sm:rounded-xl border p-2.5 sm:p-3.5 flex items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs min-w-0"
                     style={{
                       backgroundColor: "var(--gk-surface)",
                       borderColor: "var(--gk-border)",
@@ -529,6 +511,7 @@ export default function AdminDashboard({
 }) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [activeInitialPayment, setActiveInitialPayment] = useState(null);
 
   const safeInquiries = Array.isArray(inquiries) ? inquiries : [];
   const newInquiriesCount = safeInquiries.filter(
@@ -537,7 +520,12 @@ export default function AdminDashboard({
 
   const navItems = [
     { key: "dashboard", label: "Dashboard", requiresManage: false },
-    { key: "events", label: "Events & Payments", requiresManage: false },
+    { key: "events", label: "Event Booking", requiresManage: false },
+    {
+      key: "installments",
+      label: "Events & Installments",
+      requiresManage: false,
+    },
     {
       key: "inquiries",
       label: "Inquiries",
@@ -567,37 +555,53 @@ export default function AdminDashboard({
     setMobileDrawerOpen(false);
   }
 
+  async function handleEventCreated(initialPaymentPayload) {
+    if (initialPaymentPayload) {
+      setActiveInitialPayment(initialPaymentPayload);
+    }
+    if (onWorkspaceChanged) {
+      await onWorkspaceChanged();
+    }
+  }
+
+  function handleGoToInstallments(paymentPayload) {
+    if (paymentPayload) {
+      setActiveInitialPayment(paymentPayload);
+    }
+    setActiveTab("installments");
+    setMobileDrawerOpen(false);
+  }
+
   return (
     <div className="gk-page min-h-screen md:h-screen md:overflow-hidden flex flex-col">
       <header
-        className="sticky top-0 z-30 shrink-0 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3"
+        className="sticky top-0 z-30 shrink-0 px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-3"
         style={{
           backgroundColor: "var(--gk-surface)",
           color: "var(--gk-text-body)",
         }}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <img
             src={logo}
             alt="Logo"
-            className="h-9 sm:h-10 w-auto max-w-[140px] sm:max-w-[170px] object-contain shrink-0"
+            className="h-7 sm:h-10 w-auto max-w-[115px] sm:max-w-[170px] object-contain shrink-0"
           />
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <ThemeToggle />
 
           <div
             aria-label="Admin profile"
-            className="flex items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-1.5"
+            className="flex items-center gap-1.5 rounded-full border px-2 sm:px-3 py-1"
             style={{
               backgroundColor: "var(--gk-white)",
               borderColor: "var(--gk-border)",
             }}
           >
-            <UserIcon />
-            <span className="text-xs font-extrabold hidden sm:inline">
-              Admin
+            <span className="text-[11px] sm:text-xs font-extrabold">
+              {roleText}
             </span>
           </div>
         </div>
@@ -612,16 +616,12 @@ export default function AdminDashboard({
           />
         )}
 
-        {mobileDrawerOpen && (
-          <div aria-hidden="true" className="w-14 shrink-0 md:hidden" />
-        )}
-
         <aside
           aria-label="Admin navigation"
           className={`shrink-0 border-r transition-all duration-200 ease-out flex flex-col ${
             mobileDrawerOpen
-              ? "fixed inset-y-0 left-0 z-40 w-64 max-w-[82vw] p-4 shadow-xl md:static md:w-60 lg:w-64 md:shadow-none"
-              : "sticky top-[57px] h-[calc(100vh-57px)] w-14 p-2 md:static md:h-full md:w-60 lg:w-64 md:p-4"
+              ? "fixed inset-y-0 left-0 z-40 w-60 max-w-[80vw] p-3 shadow-xl md:static md:w-60 lg:w-64 md:p-4 md:shadow-none"
+              : "sticky top-[49px] h-[calc(100vh-49px)] w-11 p-1.5 md:static md:h-full md:w-60 lg:w-64 md:p-4"
           } overflow-y-auto`}
           style={{
             backgroundColor: "var(--gk-white)",
@@ -640,15 +640,13 @@ export default function AdminDashboard({
         </aside>
 
         <main
-          className={`flex-1 min-w-0 p-4 sm:p-6 md:p-8 md:h-full md:overflow-y-auto transition-opacity duration-200 ${
+          className={`flex-1 min-w-0 overflow-x-hidden p-3 sm:p-6 md:p-8 md:h-full md:overflow-y-auto transition-opacity duration-200 ${
             mobileDrawerOpen ? "opacity-65 md:opacity-100" : "opacity-100"
           }`}
         >
-          <div className="max-w-6xl mx-auto space-y-6">
-            <div
-              className="pb-3 flex items-center justify-between gap-3"
-            >
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+          <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 min-w-0">
+            <div className="pb-1 sm:pb-3 flex items-center justify-between gap-2 sm:gap-3">
+              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight">
                 {currentTab.label}
               </h1>
             </div>
@@ -656,7 +654,7 @@ export default function AdminDashboard({
             {workspaceError && (
               <div
                 role="alert"
-                className="rounded-lg border p-3.5 text-sm font-bold"
+                className="rounded-lg border p-2.5 sm:p-3.5 text-xs sm:text-sm font-bold break-words"
                 style={{
                   backgroundColor: "var(--gk-red-soft)",
                   borderColor: "var(--gk-red)",
@@ -671,7 +669,7 @@ export default function AdminDashboard({
               <LoadingSpinner label="Loading data..." />
             ) : isRestricted ? (
               <div
-                className="rounded-xl border p-6 text-sm font-bold"
+                className="rounded-xl border p-4 sm:p-6 text-xs sm:text-sm font-bold"
                 style={{
                   backgroundColor: "var(--gk-white)",
                   borderColor: "var(--gk-border)",
@@ -682,9 +680,36 @@ export default function AdminDashboard({
             ) : (
               <Suspense fallback={<LoadingSpinner label="Loading view..." />}>
                 {activeTab === "events" ? (
-                  <div className="space-y-6">
-                    {canManageEvents && (
-                      <CreateEventForm onCreated={onWorkspaceChanged} />
+                  <div className="space-y-4 sm:space-y-6 min-w-0">
+                    {canManageEvents ? (
+                      <CreateEventForm
+                        onCreated={handleEventCreated}
+                        onGoToInstallments={handleGoToInstallments}
+                      />
+                    ) : (
+                      <div className="gk-card p-4 sm:p-5 flex items-center justify-between gap-3 text-xs">
+                        <span className="opacity-75">
+                          Event booking creation requires event management
+                          permissions.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectTab("installments")}
+                          className="gk-btn gk-btn-black text-xs py-1.5 px-3.5 shrink-0 cursor-pointer"
+                        >
+                          Go to Events &amp; Installments
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : activeTab === "installments" ? (
+                  <div className="space-y-4 sm:space-y-6 min-w-0">
+                    {canManageEvents && activeInitialPayment && (
+                      <InitialPaymentForm
+                        payment={activeInitialPayment}
+                        onDismiss={() => setActiveInitialPayment(null)}
+                        onPaymentConfirmed={onWorkspaceChanged}
+                      />
                     )}
                     <EventsAndInstallments
                       events={events}

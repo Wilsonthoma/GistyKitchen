@@ -1,74 +1,166 @@
 ﻿const DEFAULT_API_BASE =
   typeof window !== "undefined" &&
   ["localhost", "127.0.0.1"].includes(window.location.hostname)
-    ? `http://${window.location.hostname}:8000/api`
+    ? `http://${window.location.hostname}:8000`
     : "";
 
-const API_BASE =
+const API_BASE = (
+  import.meta.env.VITE_API_URL ||
   import.meta.env.VITE_API_BASE ||
   import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_API_URL ||
-  DEFAULT_API_BASE;
+  DEFAULT_API_BASE
+).replace(/\/+$/, "");
 
-function getCookie(name) {
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function getCsrfToken() {
+  if (typeof document === "undefined") return "";
   const match = document.cookie
     .split("; ")
-    .find((row) => row.startsWith(`${name}=`));
+    .find((row) => row.startsWith("csrftoken="));
   return match ? decodeURIComponent(match.split("=")[1]) : "";
 }
 
 export async function ensureCsrfCookie() {
-  const res = await fetch(`${API_BASE}/auth/csrf/`, {
+  const csrfUrl = API_BASE.endsWith("/api")
+    ? `${API_BASE}/auth/csrf/`
+    : `${API_BASE}/api/auth/csrf/`;
+  const response = await fetch(csrfUrl, {
     credentials: "include",
   });
-  if (!res.ok) {
-    throw new Error("Could not initialize CSRF token from backend.");
+  if (!response.ok) {
+    throw new Error("Could not initialize CSRF token.");
   }
-  const data = await res.json();
-  return data.csrftoken || getCookie("csrftoken");
+  const data = await response.json().catch(() => ({}));
+  return data.csrftoken || getCsrfToken();
 }
 
-export async function apiRequest(path, options = {}) {
-  const method = (options.method || "GET").toUpperCase();
-  const needsCsrf = !["GET", "HEAD", "OPTIONS"].includes(method);
+function resolveApiUrl(path) {
+  const cleanPath = path.startsWith("/api/")
+    ? path
+    : `/api/${String(path || "").replace(/^\/+/, "")}`;
 
-  let csrfToken = getCookie("csrftoken");
-  if (needsCsrf && !csrfToken) {
-    csrfToken = await ensureCsrfCookie();
+  if (!API_BASE) {
+    return cleanPath;
   }
 
-  const headers = {
-    "Content-Type": "application/json",
-    ...(options.headers || {}),
-  };
-
-  if (needsCsrf && csrfToken) {
-    headers["X-CSRFToken"] = csrfToken;
+  if (API_BASE.endsWith("/api") && cleanPath.startsWith("/api/")) {
+    return `${API_BASE}${cleanPath.slice(4)}`;
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
+  return `${API_BASE}${cleanPath}`;
+}
+
+export function invalidateCatalogCache() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("gk:catalog-invalidated"));
+  try {
+    Object.keys(sessionStorage)
+      .filter((key) => key.startsWith("gk_catalog_"))
+      .forEach((key) => sessionStorage.removeItem(key));
+  } catch {
+    // Ignore storage access restrictions
+  }
+}
+
+export async function apiRequest(
+  path,
+  { method = "GET", body, headers = {}, _retriedCsrf = false } = {}
+) {
+  const upperMethod = String(method || "GET").toUpperCase();
+  const url = resolveApiUrl(path);
+  const requestHeaders = { ...headers };
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  const isMutating = MUTATING_METHODS.has(upperMethod);
+
+  if (body !== undefined && !isFormData && !requestHeaders["Content-Type"]) {
+    requestHeaders["Content-Type"] = "application/json";
+  }
+
+  if (isMutating && !requestHeaders["X-CSRFToken"]) {
+    let csrfToken = getCsrfToken();
+    if (!csrfToken) {
+      csrfToken = await ensureCsrfCookie();
+    }
+    if (csrfToken) {
+      requestHeaders["X-CSRFToken"] = csrfToken;
+    }
+  }
+
+  const response = await fetch(url, {
+    method: upperMethod,
     credentials: "include",
-    headers,
+    headers: requestHeaders,
+    ...(body !== undefined
+      ? {
+          body: isFormData
+            ? body
+            : typeof body === "string"
+            ? body
+            : JSON.stringify(body),
+        }
+      : {}),
   });
+
+  if (response.status === 403 && isMutating && !_retriedCsrf) {
+    await ensureCsrfCookie();
+    return apiRequest(path, {
+      method: upperMethod,
+      body,
+      headers,
+      _retriedCsrf: true,
+    });
+  }
 
   if (response.status === 204) {
     return null;
   }
 
-  const payload = await response.json().catch(() => ({}));
+  const contentType = response.headers.get("content-type") || "";
+  const isJson = contentType.toLowerCase().includes("application/json");
+  const rawText = await response.text();
+
+  let data = null;
+  if (rawText) {
+    if (isJson) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(`Invalid JSON response from ${url}`);
+      }
+    } else {
+      data = rawText;
+    }
+  }
+
   if (!response.ok) {
-    const message =
-      payload.detail ||
-      (typeof payload === "object"
-        ? JSON.stringify(payload)
-        : `Request failed (${response.status})`);
-    const err = new Error(message);
+    if (data && typeof data === "object") {
+      const message =
+        data.detail ||
+        data.error ||
+        data.message ||
+        Object.entries(data)
+          .map(
+            ([field, val]) =>
+              `${field}: ${Array.isArray(val) ? val.join(", ") : String(val)}`
+          )
+          .join(" | ");
+      const err = new Error(message || `Request failed (${response.status})`);
+      err.status = response.status;
+      err.data = data;
+      throw err;
+    }
+
+    const err = new Error(`Request failed (${response.status}) for ${url}`);
     err.status = response.status;
     throw err;
   }
 
-  return payload;
+  if (rawText && !isJson) {
+    throw new Error(`Expected a JSON response from ${url}.`);
+  }
+
+  return data;
 }
 
 export const authApi = {
@@ -125,44 +217,44 @@ export const cateringApi = {
   createEvent: (data) =>
     apiRequest("/events/", {
       method: "POST",
-      body: JSON.stringify(data),
+      body: data,
     }),
   updateEvent: (eventId, data) =>
     apiRequest(`/events/${eventId}/`, {
       method: "PATCH",
-      body: JSON.stringify(data),
+      body: data,
     }),
   updateEventAllocation: (eventId, data) =>
     apiRequest(`/events/${eventId}/allocation/`, {
       method: "PATCH",
-      body: JSON.stringify(data),
+      body: data,
     }),
   listInstallments: () => apiRequest("/installments/"),
   listInquiries: () => apiRequest("/inquiries/"),
   submitInquiry: (data) =>
     apiRequest("/inquiries/", {
       method: "POST",
-      body: JSON.stringify(data),
+      body: data,
     }),
   updateInquiryStatus: (inquiryId, status) =>
     apiRequest(`/inquiries/${inquiryId}/`, {
       method: "PATCH",
-      body: JSON.stringify({ status }),
+      body: { status },
     }),
   convertInquiry: (inquiryId, payload) =>
     apiRequest(`/inquiries/${inquiryId}/convert/`, {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: payload,
     }),
   requestStkPush: (installmentId, phone) =>
     apiRequest(`/payments/installments/${installmentId}/request-stk/`, {
       method: "POST",
-      body: JSON.stringify(phone ? { phone } : {}),
+      body: phone ? { phone } : {},
     }),
   recordManualPayment: (installmentId, payload) =>
     apiRequest(`/payments/installments/${installmentId}/record-manual/`, {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: payload,
     }),
 };
 
@@ -171,11 +263,11 @@ export const usersApi = {
   create: (payload) =>
     apiRequest("/users/", {
       method: "POST",
-      body: JSON.stringify(payload),
+      body: payload,
     }),
   updateRole: (userId, payload) =>
     apiRequest(`/users/${userId}/`, {
       method: "PATCH",
-      body: JSON.stringify(payload),
+      body: payload,
     }),
 };
