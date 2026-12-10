@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+﻿import { useEffect, useRef } from "react";
 import { INPUT_STYLE } from "./catalogConfig";
 
 function MediaUploadField({
@@ -33,14 +33,16 @@ function MediaUploadField({
   };
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold">{label}</span>
+    <div className="space-y-2 sm:space-y-2.5 min-w-0">
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <span className="text-[10px] sm:text-xs font-bold break-words">
+          {label}
+        </span>
         {(file || previewUrl) && (
           <button
             type="button"
             onClick={handleRemoveSelected}
-            className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-bold underline opacity-80 hover:opacity-100"
+            className="cursor-pointer border-0 bg-transparent p-0 text-[10px] sm:text-[11px] font-bold underline opacity-80 hover:opacity-100 shrink-0"
           >
             Remove
           </button>
@@ -53,12 +55,12 @@ function MediaUploadField({
         accept={accept}
         aria-label={label}
         onChange={handleFileInput}
-        className="w-full rounded-lg border px-3 py-2 text-xs file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-xs file:font-bold"
+        className="w-full min-w-0 rounded-lg border px-2 sm:px-3 py-1.5 sm:py-2 text-[10px] sm:text-xs file:mr-2 sm:file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:px-2 sm:file:px-3 file:py-1 sm:file:py-1.5 file:text-[10px] sm:file:text-xs file:font-bold"
         style={INPUT_STYLE}
       />
 
       {file && (
-        <p className="truncate text-[11px] font-semibold opacity-75">
+        <p className="truncate text-[10px] sm:text-[11px] font-semibold opacity-75">
           {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
         </p>
       )}
@@ -78,13 +80,13 @@ function MediaUploadField({
               muted
               playsInline
               preload="metadata"
-              className="block h-40 w-full object-contain"
+              className="block h-32 sm:h-40 w-full object-contain"
             />
           ) : (
             <img
               src={previewUrl}
               alt="Image preview"
-              className="block h-40 w-full object-cover"
+              className="block h-32 sm:h-40 w-full object-cover"
             />
           )}
         </div>
@@ -131,31 +133,39 @@ export default function MediaFieldGroup({
 
   return (
     <div
-      className="space-y-4 rounded-xl border p-3.5"
+      className="space-y-3 sm:space-y-4 rounded-xl border p-2.5 sm:p-3.5 min-w-0"
       style={{
         borderColor: "var(--gk-border)",
         backgroundColor: "var(--gk-surface)",
       }}
     >
       {exclusiveMedia && (
-        <fieldset className="flex flex-wrap gap-4 text-xs font-semibold">
-          <legend className="mb-2 text-xs font-bold">Gallery media type</legend>
-          {[
-            ["image", "Photo"],
-            ["video", "Video"],
-          ].map(([value, label]) => (
-            <label key={value} className="inline-flex cursor-pointer items-center gap-2">
-              <input
-                type="radio"
-                name="gallery-media-type"
-                value={value}
-                checked={mediaType === value}
-                onChange={() => onMediaTypeChange(value)}
-              />
-              {label}
-            </label>
-          ))}
-          <p className="basis-full text-[11px] opacity-70">
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-[10px] sm:text-xs font-bold">
+            Gallery media type
+          </legend>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:gap-4 gap-2 text-[11px] sm:text-xs font-semibold min-w-0">
+            {[
+              ["image", "Photo"],
+              ["video", "Video"],
+            ].map(([value, label]) => (
+              <label
+                key={value}
+                className="inline-flex cursor-pointer items-center gap-1.5 sm:gap-2 min-w-0"
+              >
+                <input
+                  type="radio"
+                  name="gallery-media-type"
+                  value={value}
+                  checked={mediaType === value}
+                  onChange={() => onMediaTypeChange(value)}
+                  className="shrink-0"
+                />
+                <span className="break-words">{label}</span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-[10px] sm:text-[11px] opacity-70 break-words">
             Each gallery entry can contain one photo or one video.
           </p>
         </fieldset>

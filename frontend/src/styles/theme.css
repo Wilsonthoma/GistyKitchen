@@ -1,59 +1,105 @@
 @import url("https://fonts.googleapis.com/css2?family=Kaushan+Script&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Varela+Round&display=swap");
+
+/* ─── Coddy Round (local, optional) ─────────────────────────────────
+   If the font files exist in src/assets/fonts, they're used.
+   If not, the browser falls back to Varela Round from Google Fonts.
+   Download from: https://coddy.tech/brand/typography               */
+@font-face {
+  font-family: "Coddy Round";
+  src: url("../assets/fonts/CoddyRound-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Coddy Round";
+  src: url("../assets/fonts/CoddyRound-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root,
 [data-theme="light"] {
+  /* ─── Typography ────────────────────────────────────────────────── */
   --gk-font-heading: "Kaushan Script", cursive;
+  --gk-font-h2: "Coddy Round", "Varela Round", "Helvetica Neue", Helvetica,
+    Arial, sans-serif;
   --gk-font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
+  /* ─── Brand colors ──────────────────────────────────────────────── */
   --gk-red: #e4002b;
   --gk-red-dark: #c4122f;
   --gk-red-soft: #fff1f3;
   --gk-black: #000000;
   --gk-black-soft: #1a1a1a;
   --gk-white: #ffffff;
+
+  /* ─── Surfaces & borders ────────────────────────────────────────── */
   --gk-surface: #f7f7f7;
   --gk-border: #e5e5e5;
   --gk-border-subtle: #e5e5e5;
+
+  /* ─── Text ──────────────────────────────────────────────────────── */
   --gk-text-body: #000000;
   --gk-text-heading: #000000;
   --gk-text-muted: #404040;
+
+  /* ─── Inputs ────────────────────────────────────────────────────── */
   --gk-input-bg: #ffffff;
   --gk-input-border: #a3a3a3;
 
-  /* Content-area secondary button tokens (Light) */
+  /* ─── Neutral button tokens (Light) ────────────────────────────── */
   --gk-btn-surface: #f1f5f9;
   --gk-btn-surface-hover: #e2e8f0;
   --gk-btn-surface-text: #0f172a;
   --gk-btn-surface-border: #cbd5e1;
 
+  /* ─── Button press shadow (Coddy-style) ─────────────────────────── */
+  --gk-btn-shadow: rgba(0, 0, 0, 0.18);
+
+  /* ─── Radii ─────────────────────────────────────────────────────── */
   --gk-radius-md: 0.5rem;
   --gk-radius-lg: 0.75rem;
   --gk-radius-xl: 1rem;
   --gk-radius-pill: 9999px;
+
   color-scheme: light;
 }
 
 [data-theme="dark"] {
+  /* ─── Brand (brighter red for dark backgrounds) ─────────────────── */
   --gk-red: #ff1e42;
   --gk-red-dark: #d60f30;
   --gk-red-soft: rgba(255, 30, 66, 0.16);
   --gk-black: #ffffff;
   --gk-black-soft: #141417;
-  --gk-white: #050506;
-  --gk-surface: #0b0b0d;
-  --gk-border: #222227;
-  --gk-border-subtle: #2c2c33;
+  --gk-white: #141416;
+
+  /* ─── Warm charcoal surfaces (Coddy-style, not pure black) ──────── */
+  --gk-surface: #1a1a1c;
+  --gk-border: #2a2a2e;
+  --gk-border-subtle: #333338;
+
+  /* ─── Text ──────────────────────────────────────────────────────── */
   --gk-text-body: #f5f5f7;
   --gk-text-heading: #ffffff;
   --gk-text-muted: #a1a1aa;
-  --gk-input-bg: #17171b;
+
+  /* ─── Inputs ────────────────────────────────────────────────────── */
+  --gk-input-bg: #242428;
   --gk-input-border: #54545e;
 
-  /* Content-area secondary button tokens (True Black) */
-  --gk-btn-surface: #141418;
-  --gk-btn-surface-hover: #1f1f24;
+  /* ─── Neutral button tokens (True Black) ────────────────────────── */
+  --gk-btn-surface: #242428;
+  --gk-btn-surface-hover: #2e2e34;
   --gk-btn-surface-text: #ffffff;
-  --gk-btn-surface-border: #2c2c33;
+  --gk-btn-surface-border: #3a3a40;
+
+  /* ─── Button press shadow (heavier for dark) ───────────────────── */
+  --gk-btn-shadow: rgba(0, 0, 0, 0.55);
 
   color-scheme: dark;
 }
@@ -65,7 +111,8 @@ body {
   background-color: var(--gk-surface);
   color: var(--gk-text-body);
   font-family: var(--gk-font-body);
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 button {
@@ -81,7 +128,8 @@ textarea {
   color: var(--gk-text-body);
   border-color: var(--gk-input-border);
   font-family: var(--gk-font-body);
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 input:focus-visible,
@@ -104,6 +152,18 @@ textarea::placeholder {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* ─── Typographic hierarchy ────────────────────────────────────────
+   h1 = Kaushan Script, brand red, once per page (page title)
+   h2 = Coddy Round, brand red, section titles
+   h3 = Coddy Round, heading color, sub-sections
+   h4 = body font, bold black, card titles / form sections
+   h5 = body font, heading color, inline labels
+   h6 = body font, uppercase muted, tiny captions
+   body = default 400 weight, body color
+   muted = softer color, hints and helpers
+   ─────────────────────────────────────────────────────────────── */
+
+/* H1 — Kaushan Script, brand red */
 .gk-page h1,
 h1.gk-page-title {
   text-align: left;
@@ -115,7 +175,7 @@ h1.gk-page-title {
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
-  color: var(--gk-black);
+  color: var(--gk-red);
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
@@ -135,28 +195,90 @@ h1.gk-home-section-title {
   font-size: clamp(2.15rem, 1.45rem + 2.8vw, 3.85rem);
 }
 
-.gk-page h2,
-.gk-page h3,
-.gk-heading {
-  font-family: var(--gk-font-heading);
-  color: var(--gk-black);
-  font-weight: 400;
+/* H2 — Coddy Round, brand red, section titles */
+.gk-page h2 {
+  font-family: var(--gk-font-h2);
+  color: var(--gk-red);
+  font-weight: 700;
   line-height: 1.2;
+  font-size: clamp(1.35rem, 1.15rem + 1vw, 2rem);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
+/* .gk-heading utility stays on the same h2 font */
+.gk-heading {
+  font-family: var(--gk-font-h2);
+  color: var(--gk-red);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* H3 — Coddy Round, heading color, sub-sections */
+.gk-page h3 {
+  font-family: var(--gk-font-h2);
+  color: var(--gk-text-heading);
+  font-weight: 600;
+  line-height: 1.25;
+  font-size: clamp(1.15rem, 1rem + 0.65vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+
+/* H4 — body font, bold black, card titles / form sections */
+.gk-page h4 {
+  font-family: var(--gk-font-body);
+  color: var(--gk-black);
+  font-weight: 800;
+  line-height: 1.3;
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.25rem);
+  overflow-wrap: anywhere;
+}
+
+/* H5 — body font, heading color, inline labels */
+.gk-page h5 {
+  font-family: var(--gk-font-body);
+  color: var(--gk-text-heading);
+  font-weight: 700;
+  line-height: 1.35;
+  font-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1.0625rem);
+  overflow-wrap: anywhere;
+}
+
+/* H6 — body font, uppercase, muted, tiny captions */
+.gk-page h6 {
+  font-family: var(--gk-font-body);
+  color: var(--gk-text-muted);
+  font-weight: 700;
+  line-height: 1.4;
+  font-size: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+/* Body + lists */
 .gk-page p,
 .gk-page li,
 .gk-page span,
 .gk-body-text {
   font-family: var(--gk-font-body);
   color: var(--gk-text-body);
+  font-weight: 400;
+  line-height: 1.6;
 }
 
+/* Muted body copy */
 .gk-muted-text {
   font-family: var(--gk-font-body);
   color: var(--gk-text-muted);
+  font-weight: 400;
+  line-height: 1.5;
+  font-size: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
 }
 
+/* ─── Cards ──────────────────────────────────────────────────────── */
 .gk-card {
   background-color: var(--gk-surface);
   border-radius: var(--gk-radius-xl);
@@ -169,6 +291,9 @@ h1.gk-home-section-title {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+/* ─── Buttons — Coddy-style press effect ────────────────────────────
+   Buttons sit on a darker shadow that compresses on :active.
+   Mobile-first sizing (32px mobile / 38px sm+).                    */
 .gk-btn {
   box-sizing: border-box;
   display: inline-flex;
@@ -176,27 +301,31 @@ h1.gk-home-section-title {
   flex: 0 1 auto;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
+  gap: 0.3rem;
   max-width: 100%;
   min-width: 0;
-  min-height: 2.375rem;
+  min-height: 2rem;
   border-radius: var(--gk-radius-md);
   font-family: var(--gk-font-body);
-  font-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.875rem);
+  font-size: 0.6875rem;
   font-weight: 700;
-  line-height: 1.25;
-  padding: 0.45rem 0.8rem;
+  line-height: 1.15;
+  padding: 0.375rem 0.75rem;
   text-align: center;
   overflow-wrap: anywhere;
   cursor: pointer;
   user-select: none;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  box-shadow: 0 3px 0 var(--gk-btn-shadow);
+  transition: background-color 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease, box-shadow 0.1s ease, transform 0.1s ease;
 }
 
-@media (max-width: 639px) {
+@media (min-width: 640px) {
   .gk-btn {
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
+    gap: 0.45rem;
+    min-height: 2.375rem;
+    font-size: 0.75rem;
+    padding: 0.5rem 1.1rem;
   }
 }
 
@@ -208,12 +337,21 @@ h1.gk-home-section-title {
 .gk-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
+.gk-btn:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--gk-btn-shadow);
+  transform: translateY(3px);
+}
+
+/* Red primary */
 .gk-btn-red {
   background-color: var(--gk-red);
   color: #ffffff;
   border: 1px solid var(--gk-red);
+  box-shadow: 0 3px 0 var(--gk-red-dark);
 }
 
 .gk-btn-red:hover:not(:disabled) {
@@ -221,12 +359,19 @@ h1.gk-home-section-title {
   border-color: var(--gk-red-dark);
 }
 
+.gk-btn-red:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--gk-red-dark);
+  transform: translateY(3px);
+}
+
+/* Neutral variants */
 .gk-btn-surface,
 .gk-btn-black,
 .gk-btn-white {
   background-color: var(--gk-btn-surface);
   color: var(--gk-btn-surface-text);
   border: 1px solid var(--gk-btn-surface-border);
+  box-shadow: 0 3px 0 var(--gk-btn-shadow);
 }
 
 .gk-btn-surface:hover:not(:disabled),
@@ -236,29 +381,43 @@ h1.gk-home-section-title {
   border-color: var(--gk-btn-surface-text);
 }
 
-.gk-badge-red {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  background-color: var(--gk-red);
-  color: #ffffff;
-  border-radius: var(--gk-radius-pill);
-  font-family: var(--gk-font-body);
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.25rem 0.75rem;
+.gk-btn-surface:active:not(:disabled),
+.gk-btn-black:active:not(:disabled),
+.gk-btn-white:active:not(:disabled) {
+  box-shadow: 0 0 0 var(--gk-btn-shadow);
+  transform: translateY(3px);
 }
 
+/* ─── Badges — micro on mobile ────────────────────────────────────── */
+.gk-badge-red,
 .gk-badge-black {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
+  border-radius: var(--gk-radius-pill);
+  font-family: var(--gk-font-body);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0.125rem 0.4rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 640px) {
+  .gk-badge-red,
+  .gk-badge-black {
+    font-size: 0.6875rem;
+    padding: 0.1875rem 0.55rem;
+  }
+}
+
+.gk-badge-red {
+  background-color: var(--gk-red);
+  color: #ffffff;
+}
+
+.gk-badge-black {
   background-color: var(--gk-btn-surface);
   color: var(--gk-btn-surface-text);
   border: 1px solid var(--gk-btn-surface-border);
-  border-radius: var(--gk-radius-pill);
-  font-family: var(--gk-font-body);
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.25rem 0.75rem;
 }

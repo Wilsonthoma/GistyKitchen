@@ -3,8 +3,9 @@ import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { useTheme } from "../../context/ThemeContext";
 import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 
+// Warm charcoal gradient matching --gk-surface / --gk-white in the new theme
 const DARK_SURFACE_GRADIENT =
-  "linear-gradient(180deg, rgba(18, 18, 22, 0.98) 0%, rgba(12, 12, 15, 1) 100%)";
+  "linear-gradient(180deg, rgba(30, 30, 34, 0.98) 0%, rgba(22, 22, 26, 1) 100%)";
 
 const SPONSOR_BADGES = [
   {
@@ -350,9 +351,10 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
                         title={badge.name}
                         className="flex w-56 shrink-0 items-center justify-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left"
                         style={{
+                          // Warm-charcoal surface in dark mode — matches --gk-surface
                           backgroundColor:
                             theme === "dark"
-                              ? "rgba(255, 255, 255, 0.04)"
+                              ? "rgba(255, 255, 255, 0.06)"
                               : "var(--gk-surface)",
                         }}
                         role="listitem"

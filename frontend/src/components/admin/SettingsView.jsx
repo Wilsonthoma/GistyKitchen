@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import {
   DEFAULT_WORKSPACE_SETTINGS,
   WORKSPACE_SETTING_DEFINITIONS,
@@ -21,7 +20,6 @@ export default function SettingsView({
   onSaveSettings,
   onSettingsChange,
 }) {
-  const { tp } = usePublicLanguage();
   const [settings, setSettings] = useState(() =>
     buildSettingsState(initialSettings, settingDefinitions)
   );
@@ -50,9 +48,9 @@ export default function SettingsView({
       if (typeof onSaveSettings === "function") {
         await onSaveSettings(settings);
       }
-      setNotice(tp("Settings saved."));
+      setNotice("Settings saved.");
     } catch (err) {
-      setError(err?.message || tp("Could not save settings."));
+      setError(err?.message || "Could not save settings.");
     } finally {
       setSaving(false);
     }
@@ -69,21 +67,26 @@ export default function SettingsView({
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
-      <section className="gk-card p-6 space-y-5">
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 pb-3"
-        >
-          <h2 className="text-lg sm:text-xl font-extrabold">
-            {tp("Settings")}
+    <form
+      onSubmit={handleSave}
+      className="space-y-4 sm:space-y-6 min-w-0"
+    >
+      <section className="gk-card p-3 sm:p-6 space-y-3 sm:space-y-5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 sm:pb-3 min-w-0">
+          <h2 className="text-base sm:text-xl font-extrabold break-words">
+            Settings
           </h2>
-          {roleText && <span className="gk-badge-black">{tp(roleText)}</span>}
+          {roleText && (
+            <span className="gk-badge-black text-[10px] sm:text-xs break-words">
+              {roleText}
+            </span>
+          )}
         </div>
 
         {notice && (
           <div
             role="status"
-            className="rounded-lg border px-4 py-2.5 text-xs font-bold"
+            className="rounded-lg border px-2.5 sm:px-4 py-1.5 sm:py-2.5 text-[11px] sm:text-xs font-bold break-words"
             style={{
               backgroundColor: "var(--gk-surface)",
               borderColor: "var(--gk-black)",
@@ -96,7 +99,7 @@ export default function SettingsView({
         {error && (
           <div
             role="alert"
-            className="rounded-lg border px-4 py-2.5 text-xs font-bold"
+            className="rounded-lg border px-2.5 sm:px-4 py-1.5 sm:py-2.5 text-[11px] sm:text-xs font-bold break-words"
             style={{
               backgroundColor: "var(--gk-red-soft)",
               borderColor: "var(--gk-red)",
@@ -108,7 +111,7 @@ export default function SettingsView({
         )}
 
         <div
-          className="rounded-xl border p-4 space-y-3 text-xs font-bold"
+          className="rounded-xl border p-2.5 sm:p-4 grid grid-cols-2 sm:flex sm:flex-col gap-2 sm:gap-3 text-[11px] sm:text-xs font-bold min-w-0"
           style={{
             borderColor: "var(--gk-border)",
             backgroundColor: "var(--gk-surface)",
@@ -117,34 +120,35 @@ export default function SettingsView({
           {settingDefinitions.map((item) => (
             <label
               key={item.key}
-              className="flex items-center gap-2.5 cursor-pointer"
+              className="flex items-start sm:items-center gap-1.5 sm:gap-2.5 cursor-pointer min-w-0"
             >
               <input
                 type="checkbox"
                 checked={Boolean(settings[item.key])}
                 onChange={() => handleToggle(item.key)}
                 disabled={saving}
+                className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0 mt-0.5 sm:mt-0"
               />
-              <span>{tp(item.label)}</span>
+              <span className="break-words leading-snug">{item.label}</span>
             </label>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={handleReset}
             disabled={saving}
-            className="gk-btn gk-btn-black px-4 py-2 text-xs font-extrabold"
+            className="gk-btn gk-btn-black px-2.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold min-w-0 break-words"
           >
-            {tp("Reset")}
+            Reset
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="gk-btn gk-btn-red px-5 py-2 text-xs font-extrabold"
+            className="gk-btn gk-btn-red px-2.5 sm:px-5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold min-w-0 break-words"
           >
-            {saving ? tp("Saving...") : tp("Save")}
+            {saving ? "Saving..." : "Save"}
           </button>
         </div>
       </section>

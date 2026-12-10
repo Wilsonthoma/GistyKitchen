@@ -5,8 +5,9 @@ import { STANDARD_SERVICE_SLUGS } from "../../config/publicServices";
 import ThemeToggle from "../shared/ThemeToggle";
 import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 
+// Warm-charcoal gradient matching the new --gk-surface / --gk-white tokens
 const DARK_CARD_GRADIENT =
-  "linear-gradient(145deg, rgba(24, 24, 27, 0.99) 0%, rgba(15, 15, 18, 0.99) 100%)";
+  "linear-gradient(145deg, rgba(36, 36, 40, 0.99) 0%, rgba(24, 24, 28, 0.99) 100%)";
 
 function NavbarContent({ activePage, onSelectPage }) {
   const { language, setLanguage, t, copy } = usePublicLanguage();
@@ -18,8 +19,9 @@ function NavbarContent({ activePage, onSelectPage }) {
   const isDark = theme === "dark";
 
   const surfaceBackground = isDark ? DARK_CARD_GRADIENT : "var(--gk-white)";
+  // Warm-gray backdrop instead of pure black — blends with the new surface
   const overlayBackground = isDark
-    ? "rgba(0, 0, 0, 0.52)"
+    ? "rgba(26, 26, 28, 0.72)"
     : "rgba(15, 23, 42, 0.36)";
 
   const [openPanel, setOpenPanel] = useState(null);

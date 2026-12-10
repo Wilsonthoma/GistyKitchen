@@ -4,6 +4,31 @@ import { formatKes } from "../../utils/formatters";
 
 const STK_WINDOW_SECONDS = 300; // 5 minutes
 
+const LABELS = {
+  payment: "Payment",
+  phone: "Phone",
+  amount: "Amount",
+  plan: "Plan",
+  method: "Method",
+  full: "Full",
+  installment: "Installment",
+  mpesa: "Mpesa",
+  cash: "Cash",
+  waiting: "Waiting",
+  expired: "Expired",
+  paid: "Paid",
+  failed: "Failed",
+  sending: "Sending",
+  saving: "Saving",
+  done: "Done",
+  later: "Later",
+};
+
+function t(key) {
+  if (key == null || key === "") return "";
+  return LABELS[key] ?? String(key);
+}
+
 function formatCountdown(totalSeconds) {
   const safe = Math.max(0, Number(totalSeconds || 0));
   const mins = Math.floor(safe / 60);
@@ -28,12 +53,13 @@ export default function InitialPaymentForm({
   onPaymentConfirmed,
 }) {
   const [phone, setPhone] = useState(payment?.phone || "");
-  const [stkTargetPhone, setStkTargetPhone] = useState(payment?.phone || "");
   const [cashAmount, setCashAmount] = useState(
     payment?.amount != null ? String(payment.amount) : ""
   );
+  const [modeFilter, setModeFilter] = useState(payment?.mode || "installment");
+  const [channelFilter, setChannelFilter] = useState(payment?.method || "stk");
   const [paymentBusy, setPaymentBusy] = useState("");
-  const [stkState, setStkState] = useState("idle"); // "idle" | "waiting" | "paid" | "released"
+  const [stkState, setStkState] = useState("idle");
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -60,9 +86,17 @@ export default function InitialPaymentForm({
   useEffect(() => {
     clearStkTimers();
     const initialPhone = payment?.phone || "";
+    const initialMode = payment?.mode === "full" ? "full" : "installment";
+    const initialMethod = payment?.method === "cash" ? "cash" : "stk";
+    const resolvedAmount =
+      initialMode === "full"
+        ? payment?.fullAmount ?? payment?.amount
+        : payment?.installmentAmount ?? payment?.amount;
+
     setPhone(initialPhone);
-    setStkTargetPhone(initialPhone);
-    setCashAmount(payment?.amount != null ? String(payment.amount) : "");
+    setCashAmount(resolvedAmount != null ? String(resolvedAmount) : "");
+    setModeFilter(initialMode);
+    setChannelFilter(initialMethod);
     setPaymentBusy("");
     setStkState("idle");
     setSecondsLeft(0);
@@ -79,7 +113,6 @@ export default function InitialPaymentForm({
       return undefined;
     }
 
-    const activePhone = stkTargetPhone || payment.phone || "";
     const expiresAt = Date.now() + STK_WINDOW_SECONDS * 1000;
     setSecondsLeft(STK_WINDOW_SECONDS);
 
@@ -89,9 +122,7 @@ export default function InitialPaymentForm({
       if (remaining <= 0) {
         clearStkTimers();
         setStkState("released");
-        setStatusMessage(
-          `5-minute STK window expired for ${activePhone}. Prompt released—resend STK Push or record Instalment Paid on Cash.`
-        );
+        setStatusMessage(t("expired"));
       }
     }, 1000);
 
@@ -115,9 +146,9 @@ export default function InitialPaymentForm({
           setSecondsLeft(0);
           setStkState("paid");
           setStatusMessage(
-            `M-Pesa payment confirmed for "${payment.eventName}"${
-              matched.mpesa_receipt ? ` (${matched.mpesa_receipt})` : ""
-            }. Remaining installments await their scheduled due dates.`
+            matched.mpesa_receipt
+              ? `${t("paid")} (${matched.mpesa_receipt})`
+              : t("paid")
           );
           if (onPaymentConfirmedRef.current) {
             await onPaymentConfirmedRef.current();
@@ -131,12 +162,32 @@ export default function InitialPaymentForm({
     pollIntervalRef.current = setInterval(checkPaymentStatus, 4000);
 
     return () => clearStkTimers();
-  }, [stkState, payment, stkTargetPhone]);
+  }, [stkState, payment]);
 
   if (!payment) return null;
 
+  function applyMode(nextMode) {
+    setModeFilter(nextMode);
+    const nextAmount =
+      nextMode === "full"
+        ? payment?.fullAmount ?? payment?.amount
+        : payment?.installmentAmount ?? payment?.amount;
+    if (nextAmount != null) {
+      setCashAmount(String(nextAmount));
+    }
+  }
+
+  const activeAmount =
+    modeFilter === "full"
+      ? Number(payment?.fullAmount ?? payment?.amount ?? cashAmount ?? 0)
+      : Number(
+          payment?.installmentAmount ?? payment?.amount ?? cashAmount ?? 0
+        );
+
   const targetPhone = phone.trim();
   const parsedCashAmount = Number(cashAmount || 0);
+  const showStk = channelFilter === "stk";
+  const showCash = channelFilter === "cash";
 
   async function handleSendStk(e) {
     e.preventDefault();
@@ -144,7 +195,7 @@ export default function InitialPaymentForm({
     setStatusMessage("");
 
     if (!targetPhone) {
-      setErrorMessage("Enter a customer phone number before sending STK Push.");
+      setErrorMessage(t("phone"));
       return;
     }
 
@@ -153,16 +204,11 @@ export default function InitialPaymentForm({
       if (payment.installmentId != null) {
         await cateringApi.requestStkPush(payment.installmentId, targetPhone);
       }
-      setStkTargetPhone(targetPhone);
       setStkState("waiting");
       setSecondsLeft(STK_WINDOW_SECONDS);
-      setStatusMessage(
-        `STK prompt sent to ${targetPhone} for ${formatKes(
-          payment.amount
-        )}. Active for 5 minutes—waiting for customer payment...`
-      );
+      setStatusMessage(t("waiting"));
     } catch (err) {
-      setErrorMessage(getErrorMessage(err, "Failed to send M-Pesa STK push."));
+      setErrorMessage(getErrorMessage(err, t("failed")));
     } finally {
       setPaymentBusy("");
     }
@@ -174,7 +220,7 @@ export default function InitialPaymentForm({
     setStatusMessage("");
 
     if (!Number.isFinite(parsedCashAmount) || parsedCashAmount <= 0) {
-      setErrorMessage("Enter a valid cash amount greater than KES 0.");
+      setErrorMessage(t("amount"));
       return;
     }
 
@@ -189,20 +235,12 @@ export default function InitialPaymentForm({
       }
       setStkState("paid");
       setSecondsLeft(0);
-      setStatusMessage(
-        `Instalment paid on cash (${formatKes(
-          parsedCashAmount
-        )}) recorded for "${
-          payment.eventName
-        }". Remaining installments stay scheduled per agreement.`
-      );
+      setStatusMessage(t("paid"));
       if (onPaymentConfirmedRef.current) {
         await onPaymentConfirmedRef.current();
       }
     } catch (err) {
-      setErrorMessage(
-        getErrorMessage(err, "Could not record cash installment.")
-      );
+      setErrorMessage(getErrorMessage(err, t("failed")));
     } finally {
       setPaymentBusy("");
     }
@@ -220,37 +258,68 @@ export default function InitialPaymentForm({
 
   return (
     <section
-      aria-label="Initial Payment Form"
-      className="gk-card w-full max-w-full min-w-0 p-3.5 sm:p-6 space-y-3.5 sm:space-y-4"
+      aria-label={t("payment")}
+      className="gk-card w-full max-w-full min-w-0 p-2.5 sm:p-5 space-y-2.5 sm:space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-0.5 min-w-0">
-          <h3 className="text-sm sm:text-lg font-extrabold break-words">
-            Initial Payment &bull; {payment.eventName}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between min-w-0">
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-xs sm:text-base font-extrabold break-words leading-tight">
+            {payment.eventName}
           </h3>
-          <p className="text-xs opacity-75 tabular-nums break-words">
-            Client: <strong>{payment.clientName}</strong> &bull; Initial
-            Installment Due: <strong>{formatKes(payment.amount)}</strong>
+          <p className="text-[10px] sm:text-xs opacity-75 tabular-nums break-words">
+            {payment.clientName} &bull; {formatKes(activeAmount)}
           </p>
         </div>
 
-        {stkState === "waiting" && (
-          <span className="gk-badge-red tabular-nums shrink-0">
-            STK Active: {formatCountdown(secondsLeft)}
-          </span>
-        )}
-        {stkState === "released" && (
-          <span className="gk-badge-red shrink-0">STK Released</span>
-        )}
-        {stkState === "paid" && (
-          <span className="gk-badge-black shrink-0">Initial Instalment Paid</span>
-        )}
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+          {stkState === "waiting" && (
+            <span className="gk-badge-red tabular-nums col-span-2 sm:col-span-1 text-center">
+              {formatCountdown(secondsLeft)}
+            </span>
+          )}
+          {stkState === "released" && (
+            <span className="gk-badge-red col-span-2 sm:col-span-1 text-center">
+              {t("expired")}
+            </span>
+          )}
+          {stkState === "paid" && (
+            <span className="gk-badge-black col-span-2 sm:col-span-1 text-center">
+              {t("paid")}
+            </span>
+          )}
+
+          {stkState !== "paid" && (
+            <>
+              <select
+                aria-label={t("plan")}
+                value={modeFilter}
+                onChange={(e) => applyMode(e.target.value)}
+                className="rounded-lg border px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold outline-none min-w-0 w-full sm:w-auto"
+                style={inputStyle}
+              >
+                <option value="full">{t("full")}</option>
+                <option value="installment">{t("installment")}</option>
+              </select>
+
+              <select
+                aria-label={t("method")}
+                value={channelFilter}
+                onChange={(e) => setChannelFilter(e.target.value)}
+                className="rounded-lg border px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold outline-none min-w-0 w-full sm:w-auto"
+                style={inputStyle}
+              >
+                <option value="stk">{t("mpesa")}</option>
+                <option value="cash">{t("cash")}</option>
+              </select>
+            </>
+          )}
+        </div>
       </div>
 
       {statusMessage && (
         <div
           role="status"
-          className="rounded-lg border px-3 py-2 text-xs font-semibold break-words"
+          className="rounded-lg border px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold break-words"
           style={{
             backgroundColor: "var(--gk-surface)",
             borderColor: "var(--gk-black)",
@@ -263,7 +332,7 @@ export default function InitialPaymentForm({
       {errorMessage && (
         <div
           role="alert"
-          className="rounded-lg border px-3 py-2 text-xs font-semibold break-words"
+          className="rounded-lg border px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-semibold break-words"
           style={{
             backgroundColor: "var(--gk-red-soft)",
             borderColor: "var(--gk-red)",
@@ -273,101 +342,92 @@ export default function InitialPaymentForm({
         </div>
       )}
 
-      {stkState !== "paid" ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <form
-            onSubmit={handleSendStk}
-            className="rounded-xl border p-3 sm:p-4 space-y-2.5 sm:space-y-3 min-w-0"
-            style={{
-              backgroundColor: "var(--gk-surface)",
-              borderColor: "var(--gk-border)",
-            }}
-          >
-            <p className="text-xs font-extrabold uppercase tracking-wider">
-              M-Pesa STK Push (5-Min Window)
-            </p>
-            <label className="block space-y-1.5 min-w-0">
-              <span className="block text-[11px] font-semibold tracking-wide opacity-65">
-                M-Pesa Phone
-              </span>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                disabled={stkState === "waiting" || paymentBusy === "stk"}
-                className="w-full min-w-0 rounded-lg border px-3 py-2 text-xs sm:text-sm font-medium tabular-nums outline-none"
-                style={inputStyle}
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={
-                paymentBusy === "stk" ||
-                paymentBusy === "cash" ||
-                stkState === "waiting" ||
-                !targetPhone
-              }
-              className="gk-btn gk-btn-red w-full text-xs py-2 px-3.5"
+      {stkState !== "paid" && (
+        <div className="grid grid-cols-1 gap-2.5 sm:gap-3">
+          {showStk && (
+            <form
+              onSubmit={handleSendStk}
+              className="rounded-xl border p-2.5 sm:p-3 space-y-2 sm:space-y-2.5 min-w-0"
+              style={{
+                backgroundColor: "var(--gk-surface)",
+                borderColor: "var(--gk-border)",
+              }}
             >
-              {paymentBusy === "stk"
-                ? "Sending STK..."
-                : stkState === "waiting"
-                ? `STK Sent (${formatCountdown(secondsLeft)})`
-                : stkState === "released"
-                ? "Resend M-Pesa STK Push"
-                : "Send M-Pesa STK Push"}
-            </button>
-          </form>
+              <label className="block space-y-1 min-w-0">
+                <span className="block text-[10px] sm:text-xs font-bold">
+                  {t("phone")}
+                </span>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  disabled={stkState === "waiting" || paymentBusy === "stk"}
+                  className="w-full min-w-0 rounded-lg border px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-sm font-medium tabular-nums outline-none"
+                  style={inputStyle}
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={
+                  paymentBusy === "stk" ||
+                  paymentBusy === "cash" ||
+                  stkState === "waiting" ||
+                  !targetPhone
+                }
+                className="gk-btn gk-btn-red w-full text-[11px] sm:text-xs py-1.5 sm:py-2 px-2.5 sm:px-3"
+              >
+                {paymentBusy === "stk"
+                  ? t("sending")
+                  : stkState === "waiting"
+                  ? formatCountdown(secondsLeft)
+                  : t("mpesa")}
+              </button>
+            </form>
+          )}
 
-          <form
-            onSubmit={handleRecordCash}
-            className="rounded-xl border p-3 sm:p-4 space-y-2.5 sm:space-y-3 min-w-0"
-            style={{
-              backgroundColor: "var(--gk-surface)",
-              borderColor: "var(--gk-border)",
-            }}
-          >
-            <p className="text-xs font-extrabold uppercase tracking-wider">
-              Instalment Paid on Cash
-            </p>
-            <label className="block space-y-1.5 min-w-0">
-              <span className="block text-[11px] font-semibold tracking-wide opacity-65">
-                Cash Received (KES)
-              </span>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={cashAmount}
-                onChange={(e) => setCashAmount(e.target.value)}
+          {showCash && (
+            <form
+              onSubmit={handleRecordCash}
+              className="rounded-xl border p-2.5 sm:p-3 space-y-2 sm:space-y-2.5 min-w-0"
+              style={{
+                backgroundColor: "var(--gk-surface)",
+                borderColor: "var(--gk-border)",
+              }}
+            >
+              <label className="block space-y-1 min-w-0">
+                <span className="block text-[10px] sm:text-xs font-bold">
+                  {t("amount")}
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={cashAmount}
+                  onChange={(e) => setCashAmount(e.target.value)}
+                  disabled={paymentBusy === "cash" || paymentBusy === "stk"}
+                  className="w-full min-w-0 rounded-lg border px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-sm font-medium tabular-nums outline-none"
+                  style={inputStyle}
+                />
+              </label>
+              <button
+                type="submit"
                 disabled={paymentBusy === "cash" || paymentBusy === "stk"}
-                className="w-full min-w-0 rounded-lg border px-3 py-2 text-xs sm:text-sm font-medium tabular-nums outline-none"
-                style={inputStyle}
-              />
-            </label>
-            <button
-              type="submit"
-              disabled={paymentBusy === "cash" || paymentBusy === "stk"}
-              className="gk-btn gk-btn-black w-full text-xs py-2 px-3.5"
-            >
-              {paymentBusy === "cash"
-                ? "Recording Cash..."
-                : "Instalment Paid on Cash"}
-            </button>
-          </form>
+                className="gk-btn gk-btn-black w-full text-[11px] sm:text-xs py-1.5 sm:py-2 px-2.5 sm:px-3"
+              >
+                {paymentBusy === "cash" ? t("saving") : t("cash")}
+              </button>
+            </form>
+          )}
         </div>
-      ) : null}
+      )}
 
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <span className="text-xs opacity-75 break-words">
-          Remaining installments stay scheduled per agreement.
-        </span>
+      <div className="flex justify-end pt-0.5">
         <button
           type="button"
           onClick={handleClose}
-          className="gk-btn gk-btn-white text-xs py-1.5 px-3 shrink-0"
+          className="gk-btn gk-btn-white text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3"
         >
-          {stkState === "paid" ? "Done" : "Pay Later"}
+          {stkState === "paid" ? t("done") : t("later")}
         </button>
       </div>
     </section>

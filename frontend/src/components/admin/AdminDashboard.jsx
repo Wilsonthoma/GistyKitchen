@@ -15,7 +15,7 @@ import { formatKes, formatShortDate } from "../../utils/formatters";
 
 const SERVICE_LABELS = {
   "weddings-receptions": "Weddings & Receptions",
-  "corporate-conferences": "Corporate & Conferences",
+  "corporate-conferences": "Corporate Conferences",
   "graduations-family-gatherings": "Graduations & Family Gatherings",
   "private-parties-milestones": "Private Parties & Milestones",
   "tea-breaks-refreshments": "Tea Breaks & Refreshments",
@@ -330,14 +330,14 @@ function DashboardOverview({
             onClick={() => onNavigate("events")}
             className="gk-btn gk-btn-red text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3.5"
           >
-            {canManageEvents ? "Book Event" : "View Events"}
+            {canManageEvents ? "Create Event" : "View Events"}
           </button>
           <button
             type="button"
             onClick={() => onNavigate("installments")}
             className="gk-btn gk-btn-black text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3.5"
           >
-            Events &amp; Installments
+            Payments
           </button>
           <button
             type="button"
@@ -373,7 +373,7 @@ function DashboardOverview({
               No events scheduled yet.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="grid grid-cols-2 sm:grid-cols-1 gap-2 min-w-0">
               {recentEvents.map((ev) => {
                 const quoted = Number(ev.total_quote || 0);
                 const paid = Number(ev.amount_paid ?? ev.total_paid ?? 0);
@@ -391,7 +391,7 @@ function DashboardOverview({
                 return (
                   <div
                     key={ev.id}
-                    className="rounded-lg sm:rounded-xl border p-2.5 sm:p-3.5 flex items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs min-w-0"
+                    className="rounded-lg sm:rounded-xl border p-2 sm:p-3.5 flex items-center justify-between gap-1.5 sm:gap-3 text-[10px] sm:text-xs min-w-0"
                     style={{
                       backgroundColor: "var(--gk-surface)",
                       borderColor: "var(--gk-border)",
@@ -413,9 +413,7 @@ function DashboardOverview({
                           color: balance > 0 ? "var(--gk-red)" : "inherit",
                         }}
                       >
-                        {balance > 0
-                          ? `Due: ${formatKes(balance)}`
-                          : "Settled"}
+                        {balance > 0 ? `Due: ${formatKes(balance)}` : "Settled"}
                       </p>
                     </div>
                   </div>
@@ -448,7 +446,7 @@ function DashboardOverview({
               No client inquiries yet.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="grid grid-cols-2 sm:grid-cols-1 gap-2 min-w-0">
               {recentInquiries.map((inq) => {
                 const topic =
                   inq.package_interest ||
@@ -460,7 +458,7 @@ function DashboardOverview({
                 return (
                   <div
                     key={inq.id}
-                    className="rounded-lg sm:rounded-xl border p-2.5 sm:p-3.5 flex items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs min-w-0"
+                    className="rounded-lg sm:rounded-xl border p-2 sm:p-3.5 flex items-center justify-between gap-1.5 sm:gap-3 text-[10px] sm:text-xs min-w-0"
                     style={{
                       backgroundColor: "var(--gk-surface)",
                       borderColor: "var(--gk-border)",
@@ -520,10 +518,10 @@ export default function AdminDashboard({
 
   const navItems = [
     { key: "dashboard", label: "Dashboard", requiresManage: false },
-    { key: "events", label: "Event Booking", requiresManage: false },
+    { key: "events", label: "Create Event", requiresManage: false },
     {
       key: "installments",
-      label: "Events & Installments",
+      label: "Payments",
       requiresManage: false,
     },
     {
@@ -689,15 +687,14 @@ export default function AdminDashboard({
                     ) : (
                       <div className="gk-card p-4 sm:p-5 flex items-center justify-between gap-3 text-xs">
                         <span className="opacity-75">
-                          Event booking creation requires event management
-                          permissions.
+                          Event creation requires event management permissions.
                         </span>
                         <button
                           type="button"
                           onClick={() => handleSelectTab("installments")}
                           className="gk-btn gk-btn-black text-xs py-1.5 px-3.5 shrink-0 cursor-pointer"
                         >
-                          Go to Events &amp; Installments
+                          Go to Payments
                         </button>
                       </div>
                     )}

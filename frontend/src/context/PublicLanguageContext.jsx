@@ -388,6 +388,68 @@ const PUBLIC_CONTENT = {
       summaryBalanceDue: "Balance Due",
       summaryBalanceDueHint: "Remaining event balances",
     },
+    // Shared / Actions
+    events: "Events",
+    schedule: "Schedule",
+    back: "Back",
+    hide: "Hide",
+    all: "All",
+    empty: "Empty",
+    saving: "Saving",
+    save: "Save",
+    sending: "Sending",
+    failed: "Failed",
+    paid: "Paid",
+    partial: "Partial",
+    unpaid: "Unpaid",
+    agreed: "Agreed",
+    pending: "Pending",
+    locked: "Locked",
+    full: "Full",
+    installment: "Installment",
+    installments: "Installments",
+    mpesa: "Mpesa",
+    cash: "Cash",
+    phone: "Phone",
+    amount: "Amount",
+    done: "Done",
+    later: "Later",
+    waiting: "Waiting",
+    expired: "Expired",
+    saved: "Saved",
+    // Booking / CreateEventForm
+    booking: "Booking",
+    balance: "Balance",
+    summary: "Summary",
+    event: "Event",
+    category: "Category",
+    date: "Date",
+    client: "Client",
+    guests: "Guests",
+    quote: "Quote",
+    plan: "Plan",
+    method: "Method",
+    deposit: "Deposit",
+    agreement: "Agreement",
+    notes: "Notes",
+    create: "Create",
+    dismiss: "Dismiss",
+    payment: "Payment",
+    // Allocation / EventsAndInstallments
+    allocation: "Allocation",
+    menu: "Menu",
+    assets: "Assets",
+    staff: "Staff",
+    share: "Share",
+    budget: "Budget",
+    // Categories & Agreements
+    main: "Main Dish",
+    side: "Side & Accompaniment",
+    drink: "Drink & Beverage",
+    dessert: "Dessert",
+    "Signed Catering Contract": "Signed Catering Contract",
+    "Written Quote & Terms Approved": "Written Quote & Terms Approved",
+    "Corporate Service Order (LPO)": "Corporate Service Order (LPO)",
   },
   sw: {
     brandName: "GistyKitchen",
@@ -765,6 +827,68 @@ const PUBLIC_CONTENT = {
       summaryBalanceDue: "Salio Linalodaiwa",
       summaryBalanceDueHint: "Salio la matukio linalobaki",
     },
+    // Shared / Actions
+    events: "Matukio",
+    schedule: "Ratiba",
+    back: "Rudi",
+    hide: "Ficha",
+    all: "Zote",
+    empty: "Hakuna",
+    saving: "Inahifadhi",
+    save: "Hifadhi",
+    sending: "Inatuma",
+    failed: "Imeshindwa",
+    paid: "Imelipwa",
+    partial: "Kiasi",
+    unpaid: "Haijalipwa",
+    agreed: "Imekubaliwa",
+    pending: "Inasubiri",
+    locked: "Imefungwa",
+    full: "Kamili",
+    installment: "Awamu",
+    installments: "Awamu",
+    mpesa: "Mpesa",
+    cash: "Taslimu",
+    phone: "Simu",
+    amount: "Kiasi",
+    done: "Imekamilika",
+    later: "Baadaye",
+    waiting: "Inasubiri",
+    expired: "Imeisha",
+    saved: "Imehifadhiwa",
+    // Booking / CreateEventForm
+    booking: "Uhifadhi",
+    balance: "Salio",
+    summary: "Muhtasari",
+    event: "Tukio",
+    category: "Kundi",
+    date: "Tarehe",
+    client: "Mteja",
+    guests: "Wageni",
+    quote: "Makadirio",
+    plan: "Mpango",
+    method: "Njia",
+    deposit: "Amana",
+    agreement: "Makubaliano",
+    notes: "Maelezo",
+    create: "Unda",
+    dismiss: "Funga",
+    payment: "Malipo",
+    // Allocation / EventsAndInstallments
+    allocation: "Mgawanyo",
+    menu: "Menyu",
+    assets: "Vifaa",
+    staff: "Wafanyakazi",
+    share: "Asilimia",
+    budget: "Bajeti",
+    // Categories & Agreements
+    main: "Chakula Kikuu",
+    side: "Kiambato",
+    drink: "Kinywaji",
+    dessert: "Kitindamlo",
+    "Signed Catering Contract": "Mkataba wa Upishi Uliotiwa Sahihi",
+    "Written Quote & Terms Approved": "Makadirio na Masharti Yaliyoidhinishwa",
+    "Corporate Service Order (LPO)": "Agizo Rasmi la Huduma (LPO)",
   },
 };
 
@@ -799,6 +923,28 @@ function resolveKey(source, key) {
     current = current[part];
   }
   return current;
+}
+
+// Dynamic label formatter
+export function formatDynamicLabel(value, lang = "en") {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const dict = PUBLIC_CONTENT[lang] || PUBLIC_CONTENT.en;
+  if (dict[raw]) return dict[raw];
+  const lower = raw.toLowerCase();
+  if (dict[lower]) return dict[lower];
+  return raw
+    .replace(/[-_]/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+// Translator factory used by admin components
+export function createTranslator(lang = "en") {
+  const activeLang = lang === "sw" ? "sw" : "en";
+  return function t(key) {
+    if (key == null || key === "") return "";
+    return formatDynamicLabel(key, activeLang);
+  };
 }
 
 const PublicLanguageContext = createContext(null);
@@ -875,6 +1021,11 @@ export function PublicLanguageProvider({ children }) {
     [activeDictionary]
   );
 
+  const formatDynamicLabelFn = useCallback(
+    (value) => formatDynamicLabel(value, language),
+    [language]
+  );
+
   const value = useMemo(
     () => ({
       language,
@@ -887,8 +1038,17 @@ export function PublicLanguageProvider({ children }) {
       getServiceCopy,
       serviceSlugs: STANDARD_SERVICE_SLUGS,
       copy: activeDictionary,
+      formatDynamicLabel: formatDynamicLabelFn,
     }),
-    [language, setLanguage, toggleLanguage, t, getServiceCopy, activeDictionary]
+    [
+      language,
+      setLanguage,
+      toggleLanguage,
+      t,
+      getServiceCopy,
+      activeDictionary,
+      formatDynamicLabelFn,
+    ]
   );
 
   return (

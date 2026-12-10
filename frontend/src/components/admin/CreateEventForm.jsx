@@ -5,55 +5,71 @@ import { formatKes, formatShortDate } from "../../utils/formatters";
 const STORAGE_KEY = "gk_last_partial_booking_summary";
 
 const SERVICE_OPTIONS = [
-  {
-    service_slug: "weddings-receptions",
-    event_type: "wedding",
-    label: "Weddings & Receptions",
-  },
-  {
-    service_slug: "corporate-conferences",
-    event_type: "corporate",
-    label: "Corporate & Conferences",
-  },
-  {
-    service_slug: "graduations-family-gatherings",
-    event_type: "graduation",
-    label: "Graduations & Family Gatherings",
-  },
-  {
-    service_slug: "private-parties-milestones",
-    event_type: "other",
-    label: "Private Parties & Milestones",
-  },
-  {
-    service_slug: "tea-breaks-refreshments",
-    event_type: "corporate",
-    label: "Tea Breaks & Refreshments",
-  },
-  {
-    service_slug: "buffet-live-stations",
-    event_type: "other",
-    label: "Buffet & Live Stations",
-  },
-  {
-    service_slug: "custom-dietary-menus",
-    event_type: "other",
-    label: "Custom Dietary Menus",
-  },
-  {
-    service_slug: "onsite-crew-cleanup",
-    event_type: "other",
-    label: "Onsite Crew & Cleanup",
-  },
+  { service_slug: "weddings-receptions", event_type: "wedding" },
+  { service_slug: "corporate-conferences", event_type: "corporate" },
+  { service_slug: "graduations-family-gatherings", event_type: "graduation" },
+  { service_slug: "private-parties-milestones", event_type: "other" },
+  { service_slug: "tea-breaks-refreshments", event_type: "corporate" },
+  { service_slug: "buffet-live-stations", event_type: "other" },
+  { service_slug: "custom-dietary-menus", event_type: "other" },
+  { service_slug: "onsite-crew-cleanup", event_type: "other" },
 ];
 
 const GUEST_PRESETS = ["50", "100", "150", "200", "300", "500"];
-const INSTALLMENT_OPTIONS = ["1", "2", "3", "4"];
+const INSTALLMENT_OPTIONS = ["2", "3", "4"];
 const AGREEMENT_TYPES = [
   "Signed Catering Contract",
   "Written Quote & Terms Approved",
   "Corporate Service Order (LPO)",
 ];
+
+const LABELS = {
+  // Booking
+  booking: "Booking",
+  balance: "Balance",
+  summary: "Summary",
+  event: "Event",
+  category: "Category",
+  date: "Date",
+  client: "Client",
+  guests: "Guests",
+  quote: "Quote",
+  plan: "Plan",
+  method: "Method",
+  deposit: "Deposit",
+  agreement: "Agreement",
+  notes: "Notes",
+  create: "Create",
+  dismiss: "Dismiss",
+  payment: "Payment",
+  // Plans / methods
+  full: "Full",
+  installment: "Installment",
+  installments: "Installments",
+  mpesa: "Mpesa",
+  cash: "Cash",
+  phone: "Phone",
+  saving: "Saving",
+  failed: "Failed",
+  // Service slugs
+  "weddings-receptions": "Weddings & Receptions",
+  "corporate-conferences": "Corporate Conferences",
+  "graduations-family-gatherings": "Graduations & Family Gatherings",
+  "private-parties-milestones": "Private Parties & Milestones",
+  "tea-breaks-refreshments": "Tea Breaks & Refreshments",
+  "buffet-live-stations": "Buffet & Live Stations",
+  "custom-dietary-menus": "Custom Dietary Menus",
+  "onsite-crew-cleanup": "Onsite Crew & Cleanup",
+  // Agreements
+  "Signed Catering Contract": "Signed Catering Contract",
+  "Written Quote & Terms Approved": "Written Quote & Terms Approved",
+  "Corporate Service Order (LPO)": "Corporate Service Order (LPO)",
+};
+
+function t(key) {
+  if (key == null || key === "") return "";
+  return LABELS[key] ?? String(key);
+}
 
 const INITIAL_STATE = {
   event_name: "",
@@ -64,17 +80,19 @@ const INITIAL_STATE = {
   guest_count: "150",
   total_quote: "",
   deposit_amount: "",
+  payment_plan: "installment",
+  payment_method: "stk",
   installment_count: "2",
   agreement_signed: false,
   agreement_type: AGREEMENT_TYPES[0],
   notes: "",
 };
 
-const labelClass = "block space-y-1.5 min-w-0";
+const labelClass = "block space-y-1 sm:space-y-1.5 min-w-0";
 const labelTextClass =
-  "block text-[11px] font-semibold tracking-wide opacity-65";
+  "block text-[10px] sm:text-[11px] font-semibold tracking-wide opacity-65";
 const fieldClass =
-  "w-full min-w-0 rounded-lg border px-3 py-2 text-sm font-medium outline-none transition-colors";
+  "w-full min-w-0 rounded-lg border px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium outline-none transition-colors tabular-nums";
 
 function readSavedSummary() {
   try {
@@ -138,10 +156,26 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
 
   const totalQuoteNum = Number(form.total_quote || 0);
   const depositNum = Number(form.deposit_amount || 0);
-  const balanceNum = Math.max(0, totalQuoteNum - depositNum);
+  const isFullPlan = form.payment_plan === "full";
+  const balanceNum = isFullPlan
+    ? totalQuoteNum
+    : Math.max(0, totalQuoteNum - depositNum);
 
   function updateField(field, value) {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => {
+      const next = { ...prev, [field]: value };
+      if (field === "payment_plan" && value === "full") {
+        next.installment_count = "1";
+        next.deposit_amount = prev.total_quote || "";
+      } else if (
+        field === "payment_plan" &&
+        value === "installment" &&
+        prev.installment_count === "1"
+      ) {
+        next.installment_count = "2";
+      }
+      return next;
+    });
   }
 
   function handleDismissSummary() {
@@ -162,15 +196,15 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
     setError("");
 
     if (!form.agreement_signed) {
-      setError("Confirm the client agreement before creating a booking.");
+      setError(t("agreement"));
       return;
     }
     if (totalQuoteNum <= 0) {
-      setError("Total quote must be greater than KES 0.");
+      setError(t("quote"));
       return;
     }
-    if (depositNum < 0 || depositNum > totalQuoteNum) {
-      setError("Deposit cannot exceed total quote.");
+    if (!isFullPlan && (depositNum < 0 || depositNum > totalQuoteNum)) {
+      setError(t("deposit"));
       return;
     }
 
@@ -181,13 +215,21 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
     const eventName = form.event_name.trim();
     const clientName = form.client_name.trim();
     const clientPhone = form.client_phone.trim();
-    const installmentCount = Number(form.installment_count || 1);
+    const installmentCount = isFullPlan
+      ? 1
+      : Math.max(2, Number(form.installment_count || 2));
     const notesTrimmed = form.notes.trim();
+    const backendMethod =
+      form.payment_method === "cash" ? "manual_cash" : "mpesa_stk";
 
-    const initialAmount =
+    const initialInstallmentAmount =
       depositNum > 0
         ? depositNum
-        : Math.max(1, Math.round(totalQuoteNum / Math.max(1, installmentCount)));
+        : Math.max(1, Math.round(totalQuoteNum / installmentCount));
+
+    const targetPaymentAmount = isFullPlan
+      ? totalQuoteNum
+      : initialInstallmentAmount;
 
     setSubmitting(true);
     try {
@@ -202,7 +244,11 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         event_date: form.event_date,
         guest_count: Number(form.guest_count || 0),
         total_quote: form.total_quote,
-        deposit_amount: form.deposit_amount || "0",
+        deposit_amount: isFullPlan
+          ? String(totalQuoteNum)
+          : form.deposit_amount || "0",
+        payment_plan: form.payment_plan,
+        payment_method: backendMethod,
         installment_count: installmentCount,
         agreement_confirmed: true,
         agreement_signed: true,
@@ -224,9 +270,13 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
       }
 
       const instAmount = Number(
-        firstInst?.balance_due ?? firstInst?.amount ?? initialAmount
+        firstInst?.balance_due ?? firstInst?.amount ?? initialInstallmentAmount
       );
-      const resolvedInitialAmount = instAmount > 0 ? instAmount : initialAmount;
+      const resolvedInstallmentAmount =
+        instAmount > 0 ? instAmount : initialInstallmentAmount;
+      const resolvedPaymentAmount = isFullPlan
+        ? totalQuoteNum
+        : resolvedInstallmentAmount;
 
       const initialPaymentPayload = {
         eventId: created?.id ?? firstInst?.event ?? null,
@@ -234,22 +284,28 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         clientName,
         phone: clientPhone,
         installmentId: firstInst?.id ?? null,
-        amount: resolvedInitialAmount,
+        amount: resolvedPaymentAmount || targetPaymentAmount,
+        fullAmount: totalQuoteNum,
+        installmentAmount: resolvedInstallmentAmount,
+        mode: form.payment_plan,
+        method: form.payment_method,
         installmentCount,
       };
 
       const nextSummary = {
         eventName,
-        categoryLabel: selectedService.label,
+        serviceSlug: selectedService.service_slug,
         eventDate: form.event_date,
         clientName,
         clientPhone,
         guestCount: Number(form.guest_count || 0),
         totalQuote: totalQuoteNum,
-        depositAmount: depositNum,
-        balanceDue: Math.max(0, totalQuoteNum - depositNum),
-        initialInstallmentAmount: resolvedInitialAmount,
+        depositAmount: isFullPlan ? totalQuoteNum : depositNum,
+        balanceDue: isFullPlan ? totalQuoteNum : balanceNum,
+        initialInstallmentAmount: resolvedInstallmentAmount,
         installmentCount,
+        paymentPlan: form.payment_plan,
+        paymentMethod: form.payment_method,
         agreementType: form.agreement_type,
         notes: notesTrimmed,
         paymentPayload: initialPaymentPayload,
@@ -263,7 +319,7 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         await onCreated(initialPaymentPayload);
       }
     } catch (err) {
-      setError(err?.message || "Could not create event.");
+      setError(err?.message || t("failed"));
     } finally {
       setSubmitting(false);
     }
@@ -277,164 +333,153 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="gk-card w-full max-w-full min-w-0 p-4 sm:p-6 space-y-4 sm:space-y-5"
+      className="gk-card w-full max-w-full min-w-0 p-3 sm:p-6 space-y-3 sm:space-y-5"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
-        <h3 className="text-base sm:text-xl font-extrabold min-w-0">
-          New Event Booking
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1 min-w-0">
+        <h3 className="text-sm sm:text-xl font-extrabold min-w-0 break-words">
+          {t("booking")}
         </h3>
 
-        <div className="flex items-baseline justify-between sm:justify-end gap-2 text-xs tabular-nums shrink-0">
-          <span className="opacity-60 font-medium">Balance Due</span>
-          <strong
-            className="text-sm font-bold"
-            style={{ color: "var(--gk-red)" }}
-          >
-            {formatKes(balanceNum)}
-          </strong>
+        <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs tabular-nums shrink-0">
+          <div className="flex items-baseline gap-1.5">
+            <span className="opacity-60 font-medium">{t("balance")}</span>
+            <strong
+              className="text-xs sm:text-sm font-bold break-words"
+              style={{ color: "var(--gk-red)" }}
+            >
+              {formatKes(balanceNum)}
+            </strong>
+          </div>
         </div>
       </div>
 
       {submittedSummary && (
         <section
           role="status"
-          aria-label="Submitted booking summary"
-          className="rounded-xl border p-3.5 sm:p-4 space-y-3 min-w-0"
+          aria-label={t("summary")}
+          className="rounded-xl border p-2.5 sm:p-4 space-y-2.5 sm:space-y-3 min-w-0"
           style={{
             backgroundColor: "var(--gk-surface)",
             borderColor: "var(--gk-red)",
           }}
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="space-y-0.5 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+            <div className="space-y-0.5 min-w-0 tabular-nums">
               <p
-                className="text-xs font-extrabold"
+                className="text-[11px] sm:text-xs font-extrabold break-words"
                 style={{ color: "var(--gk-red)" }}
               >
-                Event created partially — proceed to payment
+                {submittedSummary.paymentPlan === "full"
+                  ? t("full")
+                  : t("installment")}{" "}
+                &bull;{" "}
+                {submittedSummary.paymentMethod === "cash"
+                  ? t("cash")
+                  : t("mpesa")}
               </p>
-              <p className="text-xs opacity-75 break-words">
-                Initial installment due:{" "}
-                <strong className="tabular-nums">
-                  {formatKes(submittedSummary.initialInstallmentAmount)}
-                </strong>{" "}
-                in <strong>Events &amp; Installments</strong>.
+              <p className="text-[11px] sm:text-xs opacity-75 break-words">
+                <strong>
+                  {formatKes(submittedSummary.paymentPayload.amount)}
+                </strong>
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleDismissSummary}
-                className="gk-btn gk-btn-white text-xs py-1.5 px-3 cursor-pointer"
+                className="gk-btn gk-btn-white text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3 cursor-pointer min-w-0 break-words"
               >
-                Dismiss
+                {t("dismiss")}
               </button>
               <button
                 type="button"
                 onClick={handleProceedClick}
-                className="gk-btn gk-btn-red text-xs py-1.5 px-3.5 cursor-pointer"
+                className="gk-btn gk-btn-red text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3.5 cursor-pointer min-w-0 break-words"
               >
-                Proceed to Payment
+                {t("payment")}
               </button>
             </div>
           </div>
 
           <div
-            className="rounded-lg border p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 text-xs tabular-nums"
+            className="rounded-lg border p-2 sm:p-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-2.5 text-[10px] sm:text-xs tabular-nums min-w-0"
             style={{
               backgroundColor: "var(--gk-white)",
               borderColor: "var(--gk-border)",
             }}
           >
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Event
+              <span className="block text-[9px] sm:text-[10px] font-semibold uppercase opacity-60">
+                {t("event")}
               </span>
-              <strong className="block font-extrabold truncate">
+              <strong className="block font-extrabold break-words leading-tight">
                 {submittedSummary.eventName}
               </strong>
             </div>
 
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Category
+              <span className="block text-[9px] sm:text-[10px] font-semibold uppercase opacity-60">
+                {t("category")}
               </span>
-              <span className="block font-bold truncate">
-                {submittedSummary.categoryLabel}
+              <span className="block font-bold break-words leading-tight">
+                {t(submittedSummary.serviceSlug)}
               </span>
             </div>
 
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Date
+              <span className="block text-[9px] sm:text-[10px] font-semibold uppercase opacity-60">
+                {t("date")}
               </span>
-              <span className="block font-bold truncate">
+              <span className="block font-bold break-words leading-tight">
                 {formatShortDate(submittedSummary.eventDate)}
               </span>
             </div>
 
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Guests
+              <span className="block text-[9px] sm:text-[10px] font-semibold uppercase opacity-60">
+                {t("guests")}
               </span>
-              <span className="block font-bold truncate">
-                {submittedSummary.guestCount} guests
+              <span className="block font-bold break-words leading-tight">
+                {submittedSummary.guestCount}
               </span>
             </div>
 
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Client
+              <span className="block text-[9px] sm:text-[10px] font-semibold uppercase opacity-60">
+                {t("client")}
               </span>
-              <span className="block font-bold truncate">
+              <span className="block font-bold break-words leading-tight">
                 {submittedSummary.clientName}
               </span>
             </div>
 
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Phone
+              <span className="block text-[9px] sm:text-[10px] font-semibold uppercase opacity-60">
+                {t("phone")}
               </span>
-              <span className="block font-bold truncate">
+              <span className="block font-bold break-words leading-tight">
                 {submittedSummary.clientPhone}
               </span>
             </div>
 
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Quote
+              <span className="block text-[9px] sm:text-[10px] font-semibold uppercase opacity-60">
+                {t("quote")}
               </span>
-              <strong className="block font-extrabold truncate">
+              <strong className="block font-extrabold break-words leading-tight">
                 {formatKes(submittedSummary.totalQuote)}
               </strong>
             </div>
 
             <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Deposit / Installments
+              <span className="block text-[9px] sm:text-[10px] font-semibold uppercase opacity-60">
+                {t("plan")}
               </span>
-              <span className="block font-bold truncate">
-                {formatKes(submittedSummary.depositAmount)} &bull;{" "}
-                {submittedSummary.installmentCount}x
-              </span>
-            </div>
-
-            <div className="col-span-2 sm:col-span-2 min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Agreement
-              </span>
-              <span className="block font-bold truncate">
-                {submittedSummary.agreementType}
-              </span>
-            </div>
-
-            <div className="col-span-2 min-w-0">
-              <span className="block text-[10px] font-semibold uppercase opacity-60">
-                Notes
-              </span>
-              <span className="block font-medium opacity-80 truncate">
-                {submittedSummary.notes || "None"}
+              <span className="block font-bold break-words leading-tight">
+                {submittedSummary.paymentPlan === "full"
+                  ? t("full")
+                  : `${submittedSummary.installmentCount}x`}
               </span>
             </div>
           </div>
@@ -444,7 +489,7 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border px-3.5 py-2.5 text-xs font-semibold break-words"
+          className="rounded-lg border px-3 sm:px-3.5 py-2 sm:py-2.5 text-[11px] sm:text-xs font-semibold break-words"
           style={{
             backgroundColor: "var(--gk-red-soft)",
             borderColor: "var(--gk-red)",
@@ -454,9 +499,9 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 min-w-0">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 lg:gap-4 min-w-0">
         <label className={labelClass}>
-          <span className={labelTextClass}>Event</span>
+          <span className={labelTextClass}>{t("event")}</span>
           <input
             type="text"
             required
@@ -468,7 +513,7 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         </label>
 
         <label className={labelClass}>
-          <span className={labelTextClass}>Category</span>
+          <span className={labelTextClass}>{t("category")}</span>
           <select
             value={form.service_slug}
             onChange={(e) => updateField("service_slug", e.target.value)}
@@ -477,14 +522,14 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
           >
             {SERVICE_OPTIONS.map((item) => (
               <option key={item.service_slug} value={item.service_slug}>
-                {item.label}
+                {t(item.service_slug)}
               </option>
             ))}
           </select>
         </label>
 
         <label className={labelClass}>
-          <span className={labelTextClass}>Date</span>
+          <span className={labelTextClass}>{t("date")}</span>
           <input
             type="date"
             required
@@ -496,7 +541,7 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         </label>
 
         <label className={labelClass}>
-          <span className={labelTextClass}>Client</span>
+          <span className={labelTextClass}>{t("client")}</span>
           <input
             type="text"
             required
@@ -508,7 +553,7 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         </label>
 
         <label className={labelClass}>
-          <span className={labelTextClass}>Phone</span>
+          <span className={labelTextClass}>{t("phone")}</span>
           <input
             type="tel"
             required
@@ -520,7 +565,7 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         </label>
 
         <label className={labelClass}>
-          <span className={labelTextClass}>Guests</span>
+          <span className={labelTextClass}>{t("guests")}</span>
           <select
             value={form.guest_count}
             onChange={(e) => updateField("guest_count", e.target.value)}
@@ -529,14 +574,14 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
           >
             {GUEST_PRESETS.map((count) => (
               <option key={count} value={count}>
-                {count} guests
+                {count}
               </option>
             ))}
           </select>
         </label>
 
         <label className={labelClass}>
-          <span className={labelTextClass}>Quote (KES)</span>
+          <span className={labelTextClass}>{t("quote")}</span>
           <input
             type="number"
             min="1"
@@ -550,75 +595,107 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         </label>
 
         <label className={labelClass}>
-          <span className={labelTextClass}>Deposit (KES)</span>
-          <input
-            type="number"
-            min="0"
-            step="1"
-            value={form.deposit_amount}
-            onChange={(e) => updateField("deposit_amount", e.target.value)}
-            className={`${fieldClass} tabular-nums`}
-            style={inputStyle}
-          />
-        </label>
-
-        <label className={`${labelClass} sm:col-span-2 lg:col-span-1`}>
-          <span className={labelTextClass}>Installments</span>
+          <span className={labelTextClass}>{t("plan")}</span>
           <select
-            value={form.installment_count}
-            onChange={(e) => updateField("installment_count", e.target.value)}
-            className={`${fieldClass} tabular-nums`}
+            value={form.payment_plan}
+            onChange={(e) => updateField("payment_plan", e.target.value)}
+            className={fieldClass}
             style={inputStyle}
           >
-            {INSTALLMENT_OPTIONS.map((num) => (
-              <option key={num} value={num}>
-                {num} {num === "1" ? "installment" : "installments"}
-              </option>
-            ))}
+            <option value="full">{t("full")}</option>
+            <option value="installment">{t("installment")}</option>
           </select>
         </label>
+
+        <label className={labelClass}>
+          <span className={labelTextClass}>{t("method")}</span>
+          <select
+            value={form.payment_method}
+            onChange={(e) => updateField("payment_method", e.target.value)}
+            className={fieldClass}
+            style={inputStyle}
+          >
+            <option value="stk">{t("mpesa")}</option>
+            <option value="cash">{t("cash")}</option>
+          </select>
+        </label>
+
+        {!isFullPlan && (
+          <>
+            <label className={labelClass}>
+              <span className={labelTextClass}>{t("deposit")}</span>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={form.deposit_amount}
+                onChange={(e) => updateField("deposit_amount", e.target.value)}
+                className={`${fieldClass} tabular-nums`}
+                style={inputStyle}
+              />
+            </label>
+
+            <label className={labelClass}>
+              <span className={labelTextClass}>{t("installments")}</span>
+              <select
+                value={form.installment_count}
+                onChange={(e) =>
+                  updateField("installment_count", e.target.value)
+                }
+                className={`${fieldClass} tabular-nums`}
+                style={inputStyle}
+              >
+                {INSTALLMENT_OPTIONS.map((num) => (
+                  <option key={num} value={num}>
+                    {num}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
       </div>
 
       <div
-        className="rounded-xl border p-3 sm:p-4 grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 items-center min-w-0"
+        className="rounded-xl border p-2.5 sm:p-4 grid grid-cols-2 gap-2 sm:gap-3 lg:gap-4 items-center min-w-0"
         style={{
           backgroundColor: "var(--gk-surface)",
           borderColor: "var(--gk-border)",
         }}
       >
-        <label className="flex items-center gap-2.5 text-xs font-medium opacity-80 cursor-pointer min-w-0">
+        <label className="flex items-center gap-1.5 sm:gap-2.5 text-[10px] sm:text-xs font-medium opacity-80 cursor-pointer min-w-0">
           <input
             type="checkbox"
             checked={form.agreement_signed}
             onChange={(e) => updateField("agreement_signed", e.target.checked)}
-            className="h-4 w-4 shrink-0"
+            className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0"
           />
-          <span className="leading-snug">Client agreement signed</span>
+          <span className="leading-snug break-words">{t("agreement")}</span>
         </label>
 
         <select
-          aria-label="Agreement document type"
+          aria-label={t("agreement")}
           value={form.agreement_type}
           disabled={!form.agreement_signed}
           onChange={(e) => updateField("agreement_type", e.target.value)}
-          className={`${fieldClass} text-xs`}
+          className={`${fieldClass} text-[10px] sm:text-xs`}
           style={inputStyle}
         >
           {AGREEMENT_TYPES.map((type) => (
             <option key={type} value={type}>
-              {type}
+              {t(type)}
             </option>
           ))}
         </select>
       </div>
 
       <label className={labelClass}>
-        <span className={labelTextClass}>Notes</span>
+        <span className={labelTextClass}>{t("notes")}</span>
         <textarea
           rows={2}
           value={form.notes}
           onChange={(e) => updateField("notes", e.target.value)}
-          className={fieldClass}
+          className={`${fieldClass} col-span-2`}
           style={inputStyle}
         />
       </label>
@@ -627,9 +704,9 @@ export default function CreateEventForm({ onCreated, onGoToInstallments }) {
         <button
           type="submit"
           disabled={submitting || !form.agreement_signed}
-          className="gk-btn gk-btn-red w-full sm:w-auto text-xs py-2.5 px-5"
+          className="gk-btn gk-btn-red w-full sm:w-auto text-[11px] sm:text-xs py-2 sm:py-2.5 px-4 sm:px-5"
         >
-          {submitting ? "Creating..." : "Create Booking"}
+          {submitting ? t("saving") : t("create")}
         </button>
       </div>
     </form>

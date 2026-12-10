@@ -60,15 +60,15 @@ function TextField({
   };
 
   return (
-    <label className={`block space-y-1 ${className}`}>
-      <span className="text-xs font-bold">{label}</span>
+    <label className={`block space-y-1 ${className} min-w-0`}>
+      <span className="block text-[10px] sm:text-xs font-bold">{label}</span>
       {type === "textarea" ? (
         <textarea
           rows={rows}
           required={required}
           value={value ?? ""}
           onChange={(e) => handleChange(e.target.value)}
-          className="w-full rounded-xl border px-3.5 py-2 text-sm"
+          className="w-full min-w-0 rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm"
           style={INPUT_STYLE}
         />
       ) : (
@@ -79,14 +79,14 @@ function TextField({
           required={required}
           value={value ?? ""}
           onChange={(e) => handleChange(e.target.value)}
-          className={`w-full rounded-xl border px-3.5 py-2 text-sm ${
+          className={`w-full min-w-0 rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm ${
             type === "number" ? "tabular-nums" : ""
           }`}
           style={INPUT_STYLE}
         />
       )}
       {maxWords && (
-        <span className="block text-right text-[11px] opacity-65">
+        <span className="block text-right text-[10px] sm:text-[11px] opacity-65">
           {wordCount}/{maxWords} words
         </span>
       )}
@@ -103,13 +103,13 @@ function SelectField({
   className = "",
 }) {
   return (
-    <label className={`block space-y-1 ${className}`}>
-      <span className="text-xs font-bold">{label}</span>
+    <label className={`block space-y-1 ${className} min-w-0`}>
+      <span className="block text-[10px] sm:text-xs font-bold">{label}</span>
       <select
         required={required}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border px-3.5 py-2 text-sm font-semibold"
+        className="w-full min-w-0 rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold"
         style={INPUT_STYLE}
       >
         {options.map((opt) => (
@@ -138,11 +138,13 @@ function IncludedField({ values, options, onChange }) {
   };
 
   return (
-    <fieldset className="space-y-1">
-      <legend className="text-xs font-bold">What's Included</legend>
+    <fieldset className="space-y-1 min-w-0">
+      <legend className="text-[10px] sm:text-xs font-bold">
+        What's Included
+      </legend>
       <details className="group">
         <summary
-          className="flex list-none cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-sm font-semibold"
+          className="flex list-none cursor-pointer items-center justify-between gap-2 sm:gap-3 rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold min-w-0"
           style={INPUT_STYLE}
         >
           <span className="min-w-0 break-words">
@@ -160,7 +162,7 @@ function IncludedField({ values, options, onChange }) {
         <div
           role="group"
           aria-label="Included services"
-          className="mt-2 grid grid-cols-1 gap-1 rounded-xl border p-2 sm:grid-cols-2"
+          className="mt-2 grid grid-cols-2 sm:grid-cols-2 gap-1 rounded-xl border p-2 min-w-0"
           style={{
             borderColor: "var(--gk-border)",
             backgroundColor: "var(--gk-white)",
@@ -169,7 +171,7 @@ function IncludedField({ values, options, onChange }) {
           {options.map((option) => (
             <label
               key={option}
-              className="flex min-w-0 cursor-pointer items-start gap-2 rounded-lg px-2 py-1.5 text-xs font-medium"
+              className="flex min-w-0 cursor-pointer items-start gap-1.5 sm:gap-2 rounded-lg px-1.5 sm:px-2 py-1.5 text-[10px] sm:text-xs font-medium"
             >
               <input
                 type="checkbox"
@@ -177,13 +179,13 @@ function IncludedField({ values, options, onChange }) {
                 onChange={() => toggleOption(option)}
                 className="mt-0.5 shrink-0"
               />
-              <span className="min-w-0 break-words">{option}</span>
+              <span className="min-w-0 break-words leading-snug">{option}</span>
             </label>
           ))}
         </div>
       </details>
       {selectedValues.length > 0 && (
-        <p className="break-words text-xs opacity-70">
+        <p className="break-words text-[10px] sm:text-xs opacity-70">
           {selectedValues.join(", ")}
         </p>
       )}
@@ -194,7 +196,7 @@ function IncludedField({ values, options, onChange }) {
 function FlagsGroup({ flags }) {
   return (
     <div
-      className="flex flex-wrap gap-4 rounded-xl border p-3 text-xs font-bold"
+      className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-4 rounded-xl border p-2.5 sm:p-3 text-[10px] sm:text-xs font-bold min-w-0"
       style={{
         borderColor: "var(--gk-border)",
         backgroundColor: "var(--gk-surface)",
@@ -203,14 +205,15 @@ function FlagsGroup({ flags }) {
       {flags.map(({ key, label, checked, onChange }) => (
         <label
           key={key}
-          className="inline-flex items-center gap-2 cursor-pointer"
+          className="inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer min-w-0"
         >
           <input
             type="checkbox"
             checked={Boolean(checked)}
             onChange={(e) => onChange(e.target.checked)}
+            className="shrink-0"
           />
-          {label}
+          <span className="break-words">{label}</span>
         </label>
       ))}
     </div>
@@ -295,24 +298,27 @@ export default function CatalogItemForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="rounded-2xl border p-4 sm:p-6 space-y-4"
+      className="rounded-2xl border p-3 sm:p-6 space-y-3 sm:space-y-4 min-w-0"
       style={{
         borderColor: "var(--gk-border)",
         backgroundColor: "var(--gk-white)",
       }}
     >
       <div
-        className="sticky top-0 z-10 flex items-center justify-between gap-3 py-2"
+        className="sticky top-0 z-10 flex items-center justify-between gap-2 sm:gap-3 py-2 min-w-0"
         style={{ backgroundColor: "var(--gk-white)" }}
       >
-        <h3 id="catalog-form-title" className="text-base font-extrabold">
+        <h3
+          id="catalog-form-title"
+          className="text-sm sm:text-base font-extrabold break-words"
+        >
           {editingId ? `Edit ${itemLabel}` : `New ${itemLabel}`}
         </h3>
         <button
           type="button"
           onClick={onReset}
           disabled={saving}
-          className="rounded-lg border px-2.5 py-1 text-xs font-bold cursor-pointer disabled:opacity-60"
+          className="rounded-lg border px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold cursor-pointer disabled:opacity-60 shrink-0"
           style={{ borderColor: "var(--gk-border)" }}
         >
           {editingId ? "Cancel" : "Close"}
@@ -322,7 +328,7 @@ export default function CatalogItemForm({
       {error && (
         <div
           role="alert"
-          className="rounded-xl border px-3.5 py-3 text-sm font-semibold"
+          className="rounded-xl border px-2.5 sm:px-3.5 py-2 sm:py-3 text-[11px] sm:text-sm font-semibold break-words"
           style={{
             borderColor: "var(--gk-red)",
             backgroundColor: "var(--gk-red-soft)",
@@ -353,7 +359,7 @@ export default function CatalogItemForm({
             onChange={setField("service_slug")}
             options={serviceOptions}
           />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Price"
               type="number"
@@ -395,7 +401,7 @@ export default function CatalogItemForm({
 
       {activeTab === "menus" && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Dish Name"
               required
@@ -410,7 +416,7 @@ export default function CatalogItemForm({
               options={serviceOptions}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Price"
               type="number"
@@ -455,7 +461,7 @@ export default function CatalogItemForm({
 
       {activeTab === "services" && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Service Title"
               required
@@ -470,7 +476,7 @@ export default function CatalogItemForm({
               options={serviceOptions}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <SelectField
               label="Who For"
               value={form.who_for}
@@ -537,7 +543,7 @@ export default function CatalogItemForm({
 
       {activeTab === "gallery" && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Media Title"
               required
@@ -552,7 +558,7 @@ export default function CatalogItemForm({
               options={serviceOptions}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <SelectField
               label="Location"
               value={form.location}
@@ -599,18 +605,20 @@ export default function CatalogItemForm({
       )}
 
       <details
-        className="rounded-xl border p-3"
+        className="rounded-xl border p-2.5 sm:p-3"
         style={{ borderColor: "var(--gk-border)" }}
       >
-        <summary className="cursor-pointer text-xs font-bold">
+        <summary className="cursor-pointer text-[11px] sm:text-xs font-bold">
           Display Order
         </summary>
         <div className="mt-2.5">
           <select
             aria-label="Display Order"
             value={String(form.sort_order ?? 0)}
-            onChange={(e) => onFieldChange("sort_order", Number(e.target.value))}
-            className="w-full sm:w-32 rounded-xl border px-3 py-2 text-sm font-semibold tabular-nums"
+            onChange={(e) =>
+              onFieldChange("sort_order", Number(e.target.value))
+            }
+            className="w-full sm:w-32 rounded-xl border px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold tabular-nums"
             style={INPUT_STYLE}
           >
             {[0, 1, 2, 3, 4, 5, 10, 20, 50].map((num) => (
@@ -626,7 +634,7 @@ export default function CatalogItemForm({
         <button
           type="submit"
           disabled={saving}
-          className="gk-btn gk-btn-red rounded-xl text-xs font-extrabold cursor-pointer disabled:opacity-60"
+          className="gk-btn gk-btn-red w-full sm:w-auto rounded-xl text-[11px] sm:text-xs font-extrabold cursor-pointer disabled:opacity-60 py-1.5 sm:py-2 px-3 sm:px-5"
         >
           {saving
             ? "Saving..."
