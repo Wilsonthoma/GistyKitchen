@@ -77,7 +77,7 @@ export default function MenusPage({ onBookInquiry }) {
             }}
           />
         </div>
-      </header>
+      </header>.
 
       {loading ? (
         <LoadingSpinner label={t.loading} />

@@ -1,7 +1,7 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import json
 import logging
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
@@ -23,7 +23,10 @@ logger = logging.getLogger(__name__)
 def request_stk_push_view(request, installment_id: int):
     phone_override = request.data.get("phone")
     try:
-        payment = initiate_stk_push(installment_id=installment_id, phone_override=phone_override)
+        payment = initiate_stk_push(
+            installment_id=installment_id,
+            phone_override=phone_override,
+        )
     except Installment.DoesNotExist:
         return Response({"detail": "Installment not found."}, status=status.HTTP_404_NOT_FOUND)
     except (ValueError, MpesaServiceError) as exc:
@@ -71,64 +74,110 @@ def record_manual_payment_view(request, installment_id: int):
     receipt_ref = (request.data.get("mpesa_receipt_number") or "").strip() or None
     amount_raw = request.data.get("amount")
 
-    with transaction.atomic():
+    if amount_raw is not None and amount_raw != "":
         try:
-            installment = (
-                Installment.objects.select_for_update()
-                .select_related("event", "event__customer")
-                .get(pk=installment_id)
-            )
-        except Installment.DoesNotExist:
-            return Response({"detail": "Installment not found."}, status=status.HTTP_404_NOT_FOUND)
-
-        if installment.status == Installment.Status.PAID:
+            amount = Decimal(str(amount_raw))
+        except (InvalidOperation, ValueError, TypeError):
             return Response(
-                {"detail": "Installment is already marked as paid."},
+                {"detail": "Invalid amount format."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+    else:
+        amount = None
 
-        amount = Decimal(str(amount_raw)) if amount_raw is not None else installment.amount
-        if amount != installment.amount:
-            return Response(
-                {"detail": f"Amount must match installment amount ({installment.amount})."},
-                status=status.HTTP_400_BAD_REQUEST,
+    try:
+        with transaction.atomic():
+            try:
+                installment = (
+                    Installment.objects.select_for_update()
+                    .select_related("event", "event__customer")
+                    .get(pk=installment_id)
+                )
+            except Installment.DoesNotExist:
+                return Response(
+                    {"detail": "Installment not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            if installment.status == Installment.Status.PAID:
+                return Response(
+                    {"detail": "Installment is already marked as paid."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            effective_amount = amount if amount is not None else installment.amount
+            if effective_amount <= Decimal("0"):
+                return Response(
+                    {"detail": "Payment amount must be greater than zero."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if effective_amount != installment.amount:
+                return Response(
+                    {"detail": f"Amount must match installment amount ({installment.amount})."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if receipt_ref and Payment.objects.filter(mpesa_receipt_number=receipt_ref).exists():
+                return Response(
+                    {"detail": "A payment with this receipt number already exists."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            now = timezone.now()
+            final_receipt = receipt_ref or f"MAN-{installment.id}-{int(now.timestamp())}"
+
+            payment = Payment.objects.create(
+                installment=installment,
+                method=method,
+                amount=effective_amount,
+                phone=installment.event.customer.phone,
+                mpesa_receipt_number=final_receipt,
+                status=Payment.Status.VERIFIED,
+                verified_at=now,
             )
 
-        now = timezone.now()
-        final_receipt = receipt_ref or f"MAN-{installment.id}-{int(now.timestamp())}"
+            installment.status = Installment.Status.PAID
+            installment.mpesa_receipt = final_receipt
+            installment.paid_at = now
+            installment.save(update_fields=["status", "mpesa_receipt", "paid_at"])
 
-        payment = Payment.objects.create(
-            installment=installment,
-            method=method,
-            amount=amount,
-            phone=installment.event.customer.phone,
-            mpesa_receipt_number=final_receipt,
-            status=Payment.Status.VERIFIED,
-            verified_at=now,
-        )
+            def _notify_after_commit(
+                inst_id=installment.id,
+                receipt=final_receipt,
+                paid_amt=effective_amount,
+            ):
+                try:
+                    fresh_inst = Installment.objects.select_related(
+                        "event", "event__customer"
+                    ).get(pk=inst_id)
+                    send_payment_receipt_sms(
+                        installment=fresh_inst,
+                        receipt_code=receipt,
+                        amount=paid_amt,
+                    )
+                except Exception:
+                    logger.exception(
+                        "Failed to send payment receipt SMS for installment #%s", inst_id
+                    )
 
-        installment.status = Installment.Status.PAID
-        installment.mpesa_receipt = final_receipt
-        installment.paid_at = now
-        installment.save(update_fields=["status", "mpesa_receipt", "paid_at"])
+            transaction.on_commit(_notify_after_commit)
 
-        send_payment_receipt_sms(
-            installment=installment,
-            receipt_code=final_receipt,
-            amount=amount,
-        )
-
-        record_audit(
-            actor=request.user,
-            action="payment.manual_recorded",
-            target_model="Installment",
-            target_id=installment.id,
-            details={
-                "payment_id": payment.id,
-                "method": method,
-                "amount": str(amount),
-                "receipt": final_receipt,
-            },
+            record_audit(
+                actor=request.user,
+                action="payment.manual_recorded",
+                target_model="Installment",
+                target_id=installment.id,
+                details={
+                    "payment_id": payment.id,
+                    "method": method,
+                    "amount": str(effective_amount),
+                    "receipt": final_receipt,
+                },
+            )
+    except IntegrityError:
+        return Response(
+            {"detail": "Could not record payment due to a duplicate reference or database conflict."},
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
     return Response(
@@ -144,7 +193,10 @@ def record_manual_payment_view(request, installment_id: int):
 @csrf_exempt
 def mpesa_callback_view(request):
     if request.method != "POST":
-        return JsonResponse({"ResultCode": 1, "ResultDesc": "Method not allowed"}, status=405)
+        return JsonResponse(
+            {"ResultCode": 1, "ResultDesc": "Method not allowed"},
+            status=405,
+        )
 
     raw_body = request.body.decode("utf-8", errors="replace")
     try:

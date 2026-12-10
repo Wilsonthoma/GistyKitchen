@@ -5,7 +5,7 @@ import logging
 import urllib.error
 import urllib.request
 from django.conf import settings
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from events.models import Installment
 from events.utils import normalize_kenyan_phone
@@ -26,7 +26,13 @@ def _base_url() -> str:
     return "https://sandbox.safaricom.co.ke"
 
 
-def _http_json(url: str, *, method: str = "GET", headers: dict | None = None, payload: dict | None = None) -> dict:
+def _http_json(
+    url: str,
+    *,
+    method: str = "GET",
+    headers: dict | None = None,
+    payload: dict | None = None,
+) -> dict:
     req_headers = {"Content-Type": "application/json"}
     if headers:
         req_headers.update(headers)
@@ -168,7 +174,11 @@ def _extract_callback_fields(data: dict) -> dict:
     result_desc = stk.get("ResultDesc") or ""
 
     meta_items = ((stk.get("CallbackMetadata") or {}).get("Item")) or []
-    meta_map = {item.get("Name"): item.get("Value") for item in meta_items if isinstance(item, dict)}
+    meta_map = {
+        item.get("Name"): item.get("Value")
+        for item in meta_items
+        if isinstance(item, dict)
+    }
 
     receipt = str(meta_map.get("MpesaReceiptNumber") or "").strip()
     amount_val = meta_map.get("Amount")
@@ -182,6 +192,23 @@ def _extract_callback_fields(data: dict) -> dict:
         "receipt": receipt,
         "paid_amount": paid_amount,
     }
+
+
+def _schedule_receipt_sms(installment_id: int, receipt_code: str, amount: Decimal) -> None:
+    def _send():
+        try:
+            fresh_inst = Installment.objects.select_related("event", "event__customer").get(
+                pk=installment_id
+            )
+            send_payment_receipt_sms(
+                installment=fresh_inst,
+                receipt_code=receipt_code,
+                amount=amount,
+            )
+        except Exception:
+            logger.exception("Failed to send payment receipt SMS for installment #%s", installment_id)
+
+    transaction.on_commit(_send)
 
 
 def process_mpesa_callback(raw_body: str) -> MpesaCallback:
@@ -216,20 +243,36 @@ def process_mpesa_callback(raw_body: str) -> MpesaCallback:
         return callback_record
 
     if fields["result_code"] == 0:
-        query_resp = query_stk_status(checkout_id)
-        query_code_raw = query_resp.get("ResultCode")
-        query_code = int(query_code_raw) if query_code_raw is not None else None
+        query_confirmed = False
+        try:
+            query_resp = query_stk_status(checkout_id)
+            query_code_raw = query_resp.get("ResultCode")
+            query_code = int(query_code_raw) if query_code_raw is not None else None
+            query_confirmed = query_code == 0
+            if not query_confirmed:
+                logger.warning(
+                    "STK Query did not immediately confirm CheckoutRequestID=%s: %s",
+                    checkout_id,
+                    query_resp,
+                )
+        except Exception:
+            logger.exception("STK Query failed during callback for CheckoutRequestID=%s", checkout_id)
 
-        if query_code == 0:
+        if not query_confirmed:
+            return callback_record
+
+        try:
             with transaction.atomic():
                 locked_inst = (
                     Installment.objects.select_for_update()
                     .select_related("event", "event__customer")
                     .get(pk=installment.pk)
                 )
-                payment = Payment.objects.select_for_update().filter(
-                    checkout_request_id=checkout_id
-                ).first()
+                payment = (
+                    Payment.objects.select_for_update()
+                    .filter(checkout_request_id=checkout_id)
+                    .first()
+                )
 
                 if locked_inst.status == Installment.Status.PAID:
                     callback_record.processed = True
@@ -239,7 +282,10 @@ def process_mpesa_callback(raw_body: str) -> MpesaCallback:
                 if fields["paid_amount"] is not None and fields["paid_amount"] != locked_inst.amount:
                     if payment:
                         payment.status = Payment.Status.FLAGGED
-                        payment.mpesa_receipt_number = fields["receipt"] or None
+                        if fields["receipt"] and not Payment.objects.filter(
+                            mpesa_receipt_number=fields["receipt"]
+                        ).exclude(pk=payment.pk).exists():
+                            payment.mpesa_receipt_number = fields["receipt"]
                         payment.save(update_fields=["status", "mpesa_receipt_number"])
                     logger.warning(
                         "Amount mismatch on CheckoutRequestID=%s: expected=%s got=%s",
@@ -265,20 +311,16 @@ def process_mpesa_callback(raw_body: str) -> MpesaCallback:
                 callback_record.processed = True
                 callback_record.save(update_fields=["processed"])
 
-                send_payment_receipt_sms(
-                    installment=locked_inst,
-                    receipt_code=receipt_code,
-                    amount=locked_inst.amount,
-                )
-        else:
-            logger.warning(
-                "STK Query did not confirm payment for CheckoutRequestID=%s: %s",
-                checkout_id,
-                query_resp,
-            )
+                _schedule_receipt_sms(locked_inst.id, receipt_code, locked_inst.amount)
+        except IntegrityError:
+            logger.exception("IntegrityError while settling CheckoutRequestID=%s", checkout_id)
     else:
         with transaction.atomic():
-            payment = Payment.objects.select_for_update().filter(checkout_request_id=checkout_id).first()
+            payment = (
+                Payment.objects.select_for_update()
+                .filter(checkout_request_id=checkout_id)
+                .first()
+            )
             if payment and payment.status == Payment.Status.PENDING:
                 payment.status = Payment.Status.FAILED
                 payment.save(update_fields=["status"])
