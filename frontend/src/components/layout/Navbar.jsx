@@ -5,7 +5,6 @@ import { STANDARD_SERVICE_SLUGS } from "../../config/publicServices";
 import ThemeToggle from "../shared/ThemeToggle";
 import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 
-// Warm-charcoal gradient matching the new --gk-surface / --gk-white tokens
 const DARK_CARD_GRADIENT =
   "linear-gradient(145deg, rgba(36, 36, 40, 0.99) 0%, rgba(24, 24, 28, 0.99) 100%)";
 
@@ -19,14 +18,12 @@ function NavbarContent({ activePage, onSelectPage }) {
   const isDark = theme === "dark";
 
   const surfaceBackground = isDark ? DARK_CARD_GRADIENT : "var(--gk-white)";
-  // Warm-gray backdrop instead of pure black — blends with the new surface
   const overlayBackground = isDark
     ? "rgba(26, 26, 28, 0.72)"
     : "rgba(15, 23, 42, 0.36)";
 
   const [openPanel, setOpenPanel] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  // Single active accordion on small screens: "services" | "explore" | "language" | null
   const [mobileSection, setMobileSection] = useState(null);
 
   const navRef = useRef(null);
@@ -125,7 +122,6 @@ function NavbarContent({ activePage, onSelectPage }) {
     [cancelClose, onSelectPage]
   );
 
-  // Exclusive mobile dropdown toggle: opening one automatically hides the previous one
   const toggleMobileSection = (section) => {
     setMobileSection((prev) => (prev === section ? null : section));
   };
@@ -158,7 +154,7 @@ function NavbarContent({ activePage, onSelectPage }) {
             key={item.page}
             type="button"
             onClick={() => navigateTo(item.page)}
-            className="min-h-11 w-fit max-w-full cursor-pointer px-3.5 py-2.5 text-left text-sm font-semibold no-underline transition-colors hover:no-underline"
+            className="min-h-11 w-fit max-w-full cursor-pointer px-3.5 py-2.5 text-left text-sm font-medium no-underline transition-colors hover:no-underline"
             style={{
               backgroundColor: "transparent",
               color: isActive ? "var(--gk-red)" : "var(--gk-text-body)",
@@ -216,7 +212,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                         setPublicLang(lang.code);
                         setOpenPanel(null);
                       }}
-                      className="flex items-center justify-center px-4 py-3.5 rounded-xl text-sm font-bold cursor-pointer transition-all"
+                      className="flex items-center justify-center px-4 py-3.5 rounded-xl text-sm font-medium cursor-pointer transition-all"
                       style={{
                         backgroundColor: selected
                           ? "var(--gk-red-soft)"
@@ -267,21 +263,21 @@ function NavbarContent({ activePage, onSelectPage }) {
         }}
       >
         <div ref={navRef} className="relative">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6">
-            <div className="relative flex items-center justify-between h-16 md:h-[70px] gap-2 sm:gap-3">
+          <div className="max-w-6xl mx-auto px-2.5 sm:px-6">
+            <div className="relative flex items-center justify-between h-14 sm:h-16 md:h-[70px] gap-1.5 sm:gap-3 min-w-0">
               {/* LEFT ZONE */}
-              <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-3 min-w-0 shrink">
                 <button
                   type="button"
                   onMouseEnter={closeMenuImmediately}
                   onClick={() => navigateTo("home")}
                   aria-label={tp("navHome")}
-                  className="flex items-center bg-transparent border-0 p-0 cursor-pointer shrink-0"
+                  className="flex items-center bg-transparent border-0 p-0 cursor-pointer shrink min-w-0 max-w-full"
                 >
                   <img
                     src={logo}
                     alt={tp("brandName")}
-                    className="h-12 sm:h-13 md:h-14 w-auto object-contain rounded-lg"
+                    className="h-7 sm:h-12 md:h-14 w-auto max-w-[100px] sm:max-w-[180px] object-contain rounded-lg"
                   />
                 </button>
 
@@ -393,7 +389,7 @@ function NavbarContent({ activePage, onSelectPage }) {
               </nav>
 
               {/* RIGHT ZONE */}
-              <div className="flex items-center justify-end gap-1.5 sm:gap-2 min-w-0 shrink-0">
+              <div className="flex items-center justify-end gap-1 sm:gap-2 min-w-0 shrink-0">
                 <button
                   type="button"
                   onMouseEnter={() => openMenu("language")}
@@ -441,7 +437,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                   aria-label={
                     mobileOpen ? tp("closeMenuLabel") : tp("openMenuLabel")
                   }
-                  className="md:hidden w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold cursor-pointer shrink-0 no-underline"
+                  className="md:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-base sm:text-lg font-bold cursor-pointer shrink-0 no-underline"
                   style={{
                     backgroundColor: "var(--gk-surface)",
                     color: "var(--gk-text-body)",
@@ -471,7 +467,7 @@ function NavbarContent({ activePage, onSelectPage }) {
           {mobileOpen && (
             <div
               id="navbar-mobile-panel"
-              className="md:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto px-4 sm:px-6 py-4 space-y-2.5 shadow-2xl"
+              className="md:hidden max-h-[calc(100dvh-3.5rem)] overflow-y-auto px-3 sm:px-6 py-3 sm:py-4 space-y-2 sm:space-y-2.5 shadow-2xl"
               style={{
                 background: surfaceBackground,
               }}
@@ -492,7 +488,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                   onClick={() => toggleMobileSection("services")}
                   aria-expanded={mobileSection === "services"}
                   aria-controls="navbar-mobile-services"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between text-sm font-bold bg-transparent border-0 cursor-pointer no-underline hover:no-underline"
+                  className="w-full min-h-[40px] sm:min-h-[44px] px-3 sm:px-3.5 py-2 sm:py-2.5 flex items-center justify-between text-[13px] sm:text-sm font-semibold bg-transparent border-0 cursor-pointer no-underline hover:no-underline"
                   style={{
                     color:
                       mobileSection === "services" || isDedicatedServiceActive
@@ -539,7 +535,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                   onClick={() => toggleMobileSection("explore")}
                   aria-expanded={mobileSection === "explore"}
                   aria-controls="navbar-mobile-explore"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between text-sm font-bold bg-transparent border-0 cursor-pointer no-underline hover:no-underline"
+                  className="w-full min-h-[40px] sm:min-h-[44px] px-3 sm:px-3.5 py-2 sm:py-2.5 flex items-center justify-between text-[13px] sm:text-sm font-semibold bg-transparent border-0 cursor-pointer no-underline hover:no-underline"
                   style={{
                     color:
                       mobileSection === "explore"
@@ -586,7 +582,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                   onClick={() => toggleMobileSection("language")}
                   aria-expanded={mobileSection === "language"}
                   aria-controls="navbar-mobile-language"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 flex items-center justify-between text-sm font-bold bg-transparent border-0 cursor-pointer no-underline hover:no-underline"
+                  className="w-full min-h-[40px] sm:min-h-[44px] px-3 sm:px-3.5 py-2 sm:py-2.5 flex items-center justify-between text-[13px] sm:text-sm font-semibold bg-transparent border-0 cursor-pointer no-underline hover:no-underline"
                   style={{
                     color:
                       mobileSection === "language"
@@ -622,7 +618,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                             setMobileSection(null);
                             setMobileOpen(false);
                           }}
-                          className="min-h-[40px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold cursor-pointer no-underline hover:no-underline"
+                          className="min-h-[36px] sm:min-h-[40px] py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-sm font-medium cursor-pointer no-underline hover:no-underline"
                           style={{
                             backgroundColor: selected
                               ? "var(--gk-red-soft)"
@@ -648,7 +644,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                 <button
                   type="button"
                   onClick={() => navigateTo("pricing")}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-center cursor-pointer no-underline hover:no-underline"
+                  className="min-h-[40px] sm:min-h-[44px] px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-[13px] sm:text-sm font-medium text-center cursor-pointer no-underline hover:no-underline"
                   style={{
                     backgroundColor:
                       activePage === "pricing"
@@ -669,7 +665,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                 <button
                   type="button"
                   onClick={() => navigateTo("contact")}
-                  className="min-h-[44px] px-3.5 py-2.5 rounded-xl text-sm font-semibold text-center cursor-pointer no-underline hover:no-underline"
+                  className="min-h-[40px] sm:min-h-[44px] px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-[13px] sm:text-sm font-medium text-center cursor-pointer no-underline hover:no-underline"
                   style={{
                     backgroundColor:
                       activePage === "contact"
@@ -703,7 +699,7 @@ function NavbarContent({ activePage, onSelectPage }) {
             setMobileOpen(false);
             setMobileSection(null);
           }}
-          className="fixed inset-0 top-16 md:top-[70px] z-40 transition-opacity"
+          className="fixed inset-0 top-14 sm:top-16 md:top-[70px] z-40 transition-opacity"
           style={{
             backgroundColor: overlayBackground,
             backdropFilter: "blur(2px)",

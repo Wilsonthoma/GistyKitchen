@@ -111,6 +111,7 @@ body {
   background-color: var(--gk-surface);
   color: var(--gk-text-body);
   font-family: var(--gk-font-body);
+  /* REMOVED overflow-x: hidden to allow position: sticky to work */
   transition: background-color 0.2s ease, color 0.2s ease,
     border-color 0.2s ease;
 }
@@ -149,6 +150,8 @@ textarea::placeholder {
   background-color: var(--gk-surface);
   color: var(--gk-text-body);
   font-family: var(--gk-font-body);
+  /* overflow-x: clip prevents horizontal scroll WITHOUT breaking sticky */
+  overflow-x: clip;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
@@ -172,7 +175,7 @@ h1.gk-page-title {
   min-width: 0;
   font-family: var(--gk-font-heading);
   font-size: clamp(1.6rem, 1.35rem + 1.4vw, 2.4rem);
-  font-weight: 700;
+  font-weight: 800; /* Bolded */
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: var(--gk-red);

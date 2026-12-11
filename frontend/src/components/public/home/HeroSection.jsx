@@ -41,7 +41,7 @@ const HERO_STYLES = `
     grid-template-columns: minmax(0, 1fr);
     align-items: center;
     width: 100%;
-    max-width: 90rem;
+    max-width: 100%;
     margin: 0 auto;
     border: 0;
     border-radius: 0;
@@ -54,7 +54,7 @@ const HERO_STYLES = `
   .gk-hero *, .gk-hero *::before, .gk-hero *::after { box-sizing: border-box; }
   .gk-hero h1, .gk-hero p { margin: 0; }
 
-  /* â”€â”€ MOBILE STACKED VIDEO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* MOBILE STACKED VIDEO */
   .gk-hero-media {
     order: -1;
     position: relative;
@@ -68,6 +68,7 @@ const HERO_STYLES = `
     z-index: 0;
   }
 
+  /* Bottom blend for mobile video */
   .gk-hero-media::after {
     content: "";
     position: absolute;
@@ -98,7 +99,7 @@ const HERO_STYLES = `
     box-shadow: none;
   }
 
-  /* â”€â”€ DESKTOP FULL-BLEED VIDEO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* DESKTOP FULL-BLEED VIDEO */
   .gk-hero-video-bg {
     display: none;
     position: absolute;
@@ -112,21 +113,22 @@ const HERO_STYLES = `
     height: 100%;
     object-position: center;
   }
+  /* Bottom blend for desktop video */
   .gk-hero-video-bg::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
     background: linear-gradient(
-      to right,
-      color-mix(in srgb, var(--hero-fade-color) 78%, transparent) 0%,
-      color-mix(in srgb, var(--hero-fade-color) 52%, transparent) 42%,
-      color-mix(in srgb, var(--hero-fade-color) 18%, transparent) 72%,
-      transparent 100%
+      to bottom,
+      transparent 0%,
+      transparent 65%,
+      color-mix(in srgb, var(--hero-fade-color) 45%, transparent) 84%,
+      var(--hero-fade-color) 100%
     );
   }
 
-  /* â”€â”€ CONTENT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* CONTENT */
   .gk-hero-content {
     display: flex;
     flex-direction: column;
@@ -142,24 +144,28 @@ const HERO_STYLES = `
     position: relative;
     z-index: 2;
   }
+  
   .gk-hero .gk-hero-title {
     width: 100%;
     font-family: var(--gk-font-heading);
     font-size: clamp(1.5rem, 1rem + 2.4vw, 3.25rem);
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1.15;
     letter-spacing: -0.015em;
     text-wrap: balance;
     text-align: left;
     color: var(--hero-heading);
   }
+
   .gk-hero .gk-hero-type {
     display: grid;
     width: 100%;
+    font-family: var(--gk-font-h2);
     font-size: clamp(1rem, 0.8rem + 0.9vw, 1.5rem);
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1.35;
   }
+  
   .gk-hero-type > span { grid-area: 1 / 1; }
   .gk-hero-sizer { visibility: hidden; }
   .gk-hero-typed { align-self: center; }
@@ -175,13 +181,16 @@ const HERO_STYLES = `
     animation: gk-hero-blink 1s steps(2, start) infinite;
   }
   @keyframes gk-hero-blink { to { visibility: hidden; } }
+  
   .gk-hero .gk-hero-text {
     max-width: 32rem;
     font-size: clamp(0.9375rem, 0.85rem + 0.35vw, 1.125rem);
+    font-weight: 600;
     line-height: 1.65;
     text-wrap: pretty;
     color: var(--hero-body);
   }
+  
   .gk-hero-actions {
     display: flex;
     flex-wrap: wrap;
@@ -213,7 +222,7 @@ const HERO_STYLES = `
     .gk-hero-media { height: 30vh; height: 30svh; }
   }
 
-  /* â”€â”€ DESKTOP / LANDSCAPE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+  /* DESKTOP / LANDSCAPE */
   @media (min-width: 1024px),
     (orientation: landscape) and (min-width: 768px),
     (orientation: landscape) and (min-width: 540px) and (max-height: 500px) {
@@ -227,8 +236,7 @@ const HERO_STYLES = `
     .gk-hero-media { display: none; }
     .gk-hero-video-bg {
       display: block;
-      border-top-right-radius: 1.25rem;
-      border-bottom-right-radius: 1.25rem;
+      border-radius: 0;
     }
 
     .gk-hero-content {
@@ -241,7 +249,13 @@ const HERO_STYLES = `
       padding: 2.5rem clamp(1.5rem, 4vw, 3rem) 2.5rem clamp(1.5rem, 4.5vw, 4rem);
       text-align: left;
       z-index: 3;
-      background: transparent;
+      /* Desktop content gradient - fades from solid surface to transparent */
+      background: linear-gradient(
+        to right,
+        var(--hero-fade-color) 0%,
+        color-mix(in srgb, var(--hero-fade-color) 85%, transparent) 50%,
+        transparent 100%
+      );
     }
 
     .gk-hero .gk-hero-title {
@@ -439,14 +453,12 @@ export default function HeroSection({ onNavigate }) {
         body: "#e2e8f0",
         typeRed: "#ff5c5c",
         typeBlack: "#f8fafc",
-        fade: "#0b1220",
       }
     : {
         heading: "#0f172a",
         body: "#1e293b",
         typeRed: "#c4161c",
         typeBlack: "#0f172a",
-        fade: "#ffffff",
       };
 
   const themeVars = {
@@ -454,7 +466,7 @@ export default function HeroSection({ onNavigate }) {
     "--hero-body": colors.body,
     "--hero-type-red": colors.typeRed,
     "--hero-type-black": colors.typeBlack,
-    "--hero-fade-color": colors.fade,
+    "--hero-fade-color": "var(--gk-surface)",
   };
 
   return (
@@ -477,14 +489,14 @@ export default function HeroSection({ onNavigate }) {
           <button
             type="button"
             onClick={() => onNavigate("contact")}
-            className="gk-btn gk-btn-red"
+            className="gk-btn gk-btn-red !rounded-xl"
           >
             {tp("homeBookCta") || copy.book}
           </button>
           <button
             type="button"
             onClick={() => onNavigate("weddings-receptions")}
-            className={`gk-btn ${isDark ? "gk-btn-white" : "gk-btn-black"}`}
+            className={`gk-btn !rounded-xl ${isDark ? "gk-btn-white" : "gk-btn-black"}`}
           >
             {tp("homeServicesCta") || copy.services}
           </button>

@@ -27,10 +27,10 @@ export default function FeaturedPackagesSection({ onNavigate }) {
 
   return (
     <section
-      className="w-full min-w-0 max-w-full px-4 py-8 sm:px-8 sm:py-10"
+      className="w-full min-w-0 max-w-full px-3 py-6 sm:px-8 sm:py-10"
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
-      <div className="mx-auto max-w-7xl space-y-6">
+      <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6 min-w-0">
         <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words text-center">
           {tp("homePackagesHeading")}
         </h1>
@@ -40,17 +40,17 @@ export default function FeaturedPackagesSection({ onNavigate }) {
         ) : error ? (
           <div
             role="alert"
-            className="gk-card p-6 text-center text-sm font-bold"
+            className="gk-card p-4 sm:p-6 text-center text-[11px] sm:text-sm font-bold break-words"
             style={{ borderColor: "var(--gk-red)", color: "var(--gk-red)" }}
           >
             {error}
           </div>
         ) : displayedPackages.length === 0 ? (
-          <div className="gk-card p-6 text-center text-sm">
+          <div className="gk-card p-4 sm:p-6 text-center text-[11px] sm:text-sm">
             No catering packages available yet.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5 min-w-0">
             {displayedPackages.map((pkg, idx) => {
               const media = PACKAGE_MEDIA[idx % PACKAGE_MEDIA.length];
               const summaryText =
@@ -60,21 +60,22 @@ export default function FeaturedPackagesSection({ onNavigate }) {
                   : "Catering Package");
 
               return (
-                <EventCard
-                  key={pkg.id ?? pkg.name}
-                  id={pkg.id ?? media.id}
-                  title={pkg.name}
-                  category={summaryText}
-                  imageUrl={resolveItemImage(pkg) || media.image}
-                  county="Nakuru & Rift Valley"
-                  price={Number(pkg.price_kes) || 0}
-                  priceSuffix={pkg.per_guest ? "/ guest" : ""}
-                  isFeatured={Boolean(pkg.is_featured || idx === 0)}
-                  detailsLabel={tp("homeSeeAllPackages")}
-                  bookLabel={tp("homeRequestQuote")}
-                  onSelect={() => onNavigate("pricing")}
-                  onBook={() => onNavigate("contact")}
-                />
+                <div key={pkg.id ?? pkg.name} className="min-w-0">
+                  <EventCard
+                    id={pkg.id ?? media.id}
+                    title={pkg.name}
+                    category={summaryText}
+                    imageUrl={resolveItemImage(pkg) || media.image}
+                    county="Nakuru & Rift Valley"
+                    price={Number(pkg.price_kes) || 0}
+                    priceSuffix={pkg.per_guest ? "/ guest" : ""}
+                    isFeatured={Boolean(pkg.is_featured || idx === 0)}
+                    detailsLabel={tp("homeSeeAllPackages")}
+                    bookLabel={tp("homeRequestQuote")}
+                    onSelect={() => onNavigate("pricing")}
+                    onBook={() => onNavigate("contact")}
+                  />
+                </div>
               );
             })}
           </div>

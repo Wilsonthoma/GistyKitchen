@@ -20,21 +20,21 @@ export default function CtaBannerSection({ onNavigate }) {
 
   return (
     <section
-      className="w-full min-w-0 max-w-full px-4 py-8 sm:px-8 sm:py-10"
+      className="w-full min-w-0 max-w-full px-3 py-6 sm:px-8 sm:py-10"
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-5 text-center">
-        <div className="min-w-0 max-w-3xl space-y-2">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 sm:gap-5 text-center min-w-0">
+        <div className="min-w-0 max-w-3xl space-y-1.5 sm:space-y-2">
           <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
             {tp("homeCtaHeading") || copy.heading}
           </h1>
-          <p className="text-sm break-words">{copy.subtitle}</p>
+          <p className="text-[11px] sm:text-sm break-words">{copy.subtitle}</p>
         </div>
 
         <button
           type="button"
           onClick={() => onNavigate("contact")}
-          className="gk-btn gk-btn-red w-full sm:w-auto"
+          className="gk-btn gk-btn-red w-full sm:w-auto text-[11px] sm:text-sm py-2 sm:py-2.5"
         >
           {tp("homeCtaButton") || copy.cta}
         </button>

@@ -100,23 +100,26 @@ export default function FaqPage({ onBookInquiry, onNavigate }) {
   }
 
   return (
-    <section className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-8 sm:py-10">
-      <div className="mx-auto max-w-5xl space-y-8">
-        <header className="max-w-3xl space-y-3">
-          <h1 className="gk-page-title">{copy.title}</h1>
-          <p className="text-sm leading-relaxed md:text-base">
+    <section className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-3 py-6 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-5xl space-y-5 sm:space-y-8 min-w-0">
+        <header className="max-w-3xl space-y-2 sm:space-y-3 min-w-0">
+          <h1 className="gk-page-title break-words">{copy.title}</h1>
+          <p className="text-[11px] sm:text-sm leading-relaxed md:text-base break-words">
             {copy.subtitle}
           </p>
         </header>
 
-        <section aria-label={copy.title} className="space-y-3">
+        <section
+          aria-label={copy.title}
+          className="space-y-2 sm:space-y-3 min-w-0"
+        >
           {copy.items.map((item, index) => {
             const isOpen = openIndex === index;
             const answerId = `faq-answer-${index}`;
             return (
               <article
                 key={item.question}
-                className="gk-surface-card rounded-2xl border"
+                className="gk-surface-card rounded-2xl border min-w-0"
                 style={{ borderColor: "var(--gk-border-subtle)" }}
               >
                 <h2>
@@ -125,14 +128,14 @@ export default function FaqPage({ onBookInquiry, onNavigate }) {
                     aria-expanded={isOpen}
                     aria-controls={answerId}
                     onClick={() => setOpenIndex(isOpen ? -1 : index)}
-                    className="flex w-full items-center justify-between gap-4 rounded-2xl p-4 text-left sm:p-5"
+                    className="flex w-full items-center justify-between gap-3 sm:gap-4 rounded-2xl p-3 sm:p-5 text-left"
                   >
-                    <span className="text-sm font-bold leading-relaxed sm:text-base">
+                    <span className="text-[12px] sm:text-base font-bold leading-relaxed break-words">
                       {item.question}
                     </span>
                     <span
                       aria-hidden="true"
-                      className="shrink-0 text-xl font-semibold"
+                      className="shrink-0 text-lg sm:text-xl font-semibold"
                       style={{ color: "var(--gk-red)" }}
                     >
                       {isOpen ? "−" : "+"}
@@ -140,8 +143,13 @@ export default function FaqPage({ onBookInquiry, onNavigate }) {
                   </button>
                 </h2>
                 {isOpen && (
-                  <div id={answerId} className="px-4 pb-5 sm:px-5">
-                    <p className="text-sm leading-relaxed">{item.answer}</p>
+                  <div
+                    id={answerId}
+                    className="px-3 pb-4 sm:px-5 sm:pb-5"
+                  >
+                    <p className="text-[11px] sm:text-sm leading-relaxed break-words">
+                      {item.answer}
+                    </p>
                   </div>
                 )}
               </article>
@@ -150,17 +158,21 @@ export default function FaqPage({ onBookInquiry, onNavigate }) {
         </section>
 
         <footer
-          className="flex flex-col items-start justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:p-6"
+          className="flex flex-col items-start justify-between gap-3 sm:gap-4 rounded-2xl border p-3.5 sm:p-6 sm:flex-row sm:items-center min-w-0"
           style={{ borderColor: "var(--gk-border-subtle)" }}
         >
-          <div className="space-y-1">
-            <h2 className="text-base font-bold">{copy.ctaTitle}</h2>
-            <p className="text-sm leading-relaxed">{copy.ctaText}</p>
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-sm sm:text-base font-bold break-words">
+              {copy.ctaTitle}
+            </h2>
+            <p className="text-[11px] sm:text-sm leading-relaxed break-words">
+              {copy.ctaText}
+            </p>
           </div>
           <button
             type="button"
             onClick={contactTeam}
-            className="gk-btn gk-btn-red w-full sm:w-auto"
+            className="gk-btn gk-btn-red w-full sm:w-auto text-[11px] sm:text-sm py-2 sm:py-2.5"
           >
             {copy.cta}
           </button>

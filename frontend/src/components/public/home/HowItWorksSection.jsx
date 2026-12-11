@@ -30,7 +30,10 @@ export default function HowItWorksSection() {
   const containerRef = useRef(null);
   const [progress, setProgress] = useState(0);
 
-  const SCROLL_ROOM_VH = 165;
+  // Reduced scroll room: 100vh on mobile, 120vh on desktop.
+  // This gives enough room for the 3-step animation without trapping the user.
+  const SCROLL_ROOM_VH_MOBILE = 100;
+  const SCROLL_ROOM_VH_DESKTOP = 120;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -47,6 +50,7 @@ export default function HowItWorksSection() {
       const scrollable = rect.height - vh;
       if (scrollable <= 0) return 0;
       const scrolled = -rect.top;
+      // Map progress from 0 to 1 based on scroll distance
       return Math.max(0, Math.min(1, scrolled / scrollable));
     };
 
@@ -112,12 +116,18 @@ export default function HowItWorksSection() {
   return (
     <div
       ref={containerRef}
-      className="relative w-full min-w-0 max-w-full"
-      style={{
-        height: `calc(100vh + ${SCROLL_ROOM_VH}vh)`,
-        backgroundColor: "var(--gk-surface)",
-      }}
+      className="relative w-full min-w-0 max-w-full gk-hiw-root"
+      style={{ backgroundColor: "var(--gk-surface)" }}
     >
+      <style>{`
+        /* Mobile: shorter scroll room so user can get past quickly */
+        .gk-hiw-root { height: calc(100dvh + ${SCROLL_ROOM_VH_MOBILE}dvh); }
+        /* Desktop: slightly more room for the snake animation */
+        @media (min-width: 768px) {
+          .gk-hiw-root { height: calc(100dvh + ${SCROLL_ROOM_VH_DESKTOP}dvh); }
+        }
+      `}</style>
+
       <section
         className="sticky top-0 flex h-[100dvh] w-full min-w-0 max-w-full items-center overflow-hidden transition-colors duration-300"
         style={{ backgroundColor: "var(--gk-surface)" }}
@@ -132,7 +142,7 @@ export default function HowItWorksSection() {
         />
 
         <div className="relative z-10 mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-8 sm:py-10">
-          <div className="mb-8 text-center md:mb-12">
+          <div className="mb-6 sm:mb-8 text-center md:mb-12">
             <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
               {tp("howItWorksTitle")}
             </h1>

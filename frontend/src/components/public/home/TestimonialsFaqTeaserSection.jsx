@@ -24,7 +24,7 @@ const COPY = {
     blogCta: "Vidokezo vya Upishi",
     faqHeading: "Maswali ya Uhifadhi na Malipo",
     faqQuestion: "Ninawezaje kuhifadhi tarehe ya hafla yangu?",
-    faqText:
+    faqText: 
       "Hifadhi tarehe kwa malipo ya awali, maliza salio kabla ya tukio, na ulipe kwa KES kupitia M-Pesa.",
     faqCta: "Angalia Maswali",
     sectionHeading: "Maoni ya Wateja na Maswali",

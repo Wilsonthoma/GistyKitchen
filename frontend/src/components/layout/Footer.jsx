@@ -175,6 +175,7 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
     [onSelectPage]
   );
 
+  // Simplified left nav: Home, Services, Menus, Pricing
   const leftNavLinks = [
     { page: "home", label: tp("navHome", "Home") },
     { page: "services", label: tp("navServices", "Services") },
@@ -182,14 +183,12 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
     { page: "pricing", label: tp("navPricing", "Pricing") },
   ];
 
+  // Simplified right nav: Gallery, About, Contact, FAQ
   const rightNavLinks = [
     { page: "gallery", label: tp("navGallery", "Gallery") },
-    { page: "blog", label: tp("navBlog", "Blog") },
     { page: "about", label: tp("navAbout", "About") },
-    { page: "faq", label: tp("navFaq", "FAQ") },
     { page: "contact", label: tp("navContact", "Contact") },
-    { page: "privacy", label: tp("navPrivacy", "Privacy") },
-    { page: "terms", label: tp("navTerms", "Terms") },
+    { page: "faq", label: tp("navFaq", "FAQ") },
   ];
 
   const brandName = tp("brandName", "GistyKitchen");
@@ -235,6 +234,7 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
           </nav>
 
           <div className="order-1 flex items-center justify-center gap-3 sm:gap-4 lg:order-2">
+            {/* Left flash points left (outwards) */}
             <FireFlash direction="left" />
 
             <div className="flex items-center gap-4">
@@ -264,6 +264,7 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
               />
             </div>
 
+            {/* Right flash points right (outwards) */}
             <FireFlash direction="right" />
           </div>
 
@@ -399,16 +400,34 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
 
         <div className="mt-8 grid grid-cols-1 items-center gap-2 text-center text-xs opacity-75 sm:grid-cols-[1fr_auto_1fr]">
           <p className="m-0 sm:col-start-2">{copyrightText}</p>
-          {typeof onOpenPortal === "function" && (
+          <div className="flex items-center justify-center gap-4 sm:col-start-3 sm:justify-self-end">
             <button
               type="button"
-              onClick={onOpenPortal}
-              className="w-fit cursor-pointer justify-self-center rounded-sm border-0 bg-transparent p-0 font-semibold hover:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--gk-red)] focus-visible:outline-offset-2 sm:col-start-3 sm:justify-self-end"
+              onClick={() => navigateTo("privacy")}
+              className="cursor-pointer border-0 bg-transparent p-0 font-semibold hover:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--gk-red)] focus-visible:outline-offset-2"
               style={{ color: "var(--gk-text-body)" }}
             >
-              {tp("footerPortalLink", "Staff Portal")}
+              {tp("navPrivacy", "Privacy")}
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => navigateTo("terms")}
+              className="cursor-pointer border-0 bg-transparent p-0 font-semibold hover:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--gk-red)] focus-visible:outline-offset-2"
+              style={{ color: "var(--gk-text-body)" }}
+            >
+              {tp("navTerms", "Terms")}
+            </button>
+            {typeof onOpenPortal === "function" && (
+              <button
+                type="button"
+                onClick={onOpenPortal}
+                className="cursor-pointer border-0 bg-transparent p-0 font-semibold hover:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--gk-red)] focus-visible:outline-offset-2"
+                style={{ color: "var(--gk-text-body)" }}
+              >
+                {tp("footerPortalLink", "Staff Portal")}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </footer>

@@ -15,13 +15,13 @@ export default function TestimonialsPage({ onNavigate }) {
   );
 
   return (
-    <section className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-8 sm:py-10">
-      <div className="mx-auto max-w-6xl space-y-8">
-        <header className="max-w-3xl space-y-3">
-          <h1 className="gk-page-title">
+    <section className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-3 py-6 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-6xl space-y-5 sm:space-y-8 min-w-0">
+        <header className="max-w-3xl space-y-2 sm:space-y-3 min-w-0">
+          <h1 className="gk-page-title break-words">
             {tp("testimonialsTitle")}
           </h1>
-          <p className="text-sm leading-relaxed md:text-base">
+          <p className="text-[11px] sm:text-sm leading-relaxed md:text-base break-words">
             {tp("testimonialsSubtitle")}
           </p>
         </header>
@@ -29,42 +29,42 @@ export default function TestimonialsPage({ onNavigate }) {
         {testimonials.length > 0 ? (
           <section
             aria-label={tp("testimonialsTitle")}
-            className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2"
+            className="grid grid-cols-1 gap-3 sm:gap-5 md:grid-cols-2 min-w-0"
           >
             {testimonials.map((item) => (
-            <blockquote
+              <blockquote
                 key={`${item.author}-${item.quote}`}
-                className="gk-surface-card m-0 flex h-full min-w-0 max-w-full flex-col justify-between gap-5 rounded-2xl border p-6"
+                className="gk-surface-card m-0 flex h-full min-w-0 max-w-full flex-col justify-between gap-3 sm:gap-5 rounded-2xl border p-3.5 sm:p-6 break-words"
                 style={{ borderColor: "var(--gk-border-subtle)" }}
-            >
-                <p className="text-base leading-relaxed break-words">
-                &ldquo;{item.quote}&rdquo;
-              </p>
+              >
+                <p className="text-[12px] sm:text-base leading-relaxed break-words">
+                  &ldquo;{item.quote}&rdquo;
+                </p>
                 <footer
-                  className="text-sm font-bold break-words"
+                  className="text-[10px] sm:text-sm font-bold break-words"
                   style={{ color: "var(--gk-text-muted)" }}
                 >
-                {item.author}
-              </footer>
-            </blockquote>
+                  {item.author}
+                </footer>
+              </blockquote>
             ))}
           </section>
         ) : (
           <div
-            className="rounded-2xl border p-6 sm:p-8"
+            className="rounded-2xl border p-3.5 sm:p-8"
             style={{
               backgroundColor: "var(--gk-surface)",
               borderColor: "var(--gk-border-subtle)",
             }}
           >
             <h2
-              className="text-lg font-bold"
+              className="text-base sm:text-lg font-bold break-words"
               style={{ color: "var(--gk-text-heading)" }}
             >
               {tp("testimonialsEmptyHeading")}
             </h2>
             <p
-              className="mt-2 max-w-2xl text-sm leading-relaxed"
+              className="mt-2 max-w-2xl text-[11px] sm:text-sm leading-relaxed break-words"
               style={{ color: "var(--gk-text-body)" }}
             >
               {tp("testimonialsEmptyMessage")}
@@ -73,21 +73,21 @@ export default function TestimonialsPage({ onNavigate }) {
         )}
 
         <footer
-          className="flex flex-col items-start justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:p-6"
+          className="flex flex-col items-start justify-between gap-3 sm:gap-4 rounded-2xl border p-3.5 sm:p-6 sm:flex-row sm:items-center min-w-0"
           style={{
             backgroundColor: "var(--gk-surface)",
             borderColor: "var(--gk-border-subtle)",
           }}
         >
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <h2
-              className="text-base font-bold"
+              className="text-sm sm:text-base font-bold break-words"
               style={{ color: "var(--gk-text-heading)" }}
             >
               {tp("testimonialsCtaHeading")}
             </h2>
             <p
-              className="text-sm leading-relaxed"
+              className="text-[11px] sm:text-sm leading-relaxed break-words"
               style={{ color: "var(--gk-text-body)" }}
             >
               {tp("testimonialsCtaMessage")}
@@ -96,7 +96,7 @@ export default function TestimonialsPage({ onNavigate }) {
           <button
             type="button"
             onClick={() => onNavigate?.("contact")}
-            className="gk-btn gk-btn-red w-full sm:w-auto"
+            className="gk-btn gk-btn-red w-full sm:w-auto text-[11px] sm:text-sm py-2 sm:py-2.5"
           >
             {tp("testimonialsContactCta")}
           </button>

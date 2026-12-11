@@ -171,7 +171,7 @@ export default function ServiceDirectoryPage({
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         {GENERAL_SERVICE_GROUPS.map((group) => {
           const text = copy[group.key];
           const serviceMedia = group.serviceSlugs

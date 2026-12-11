@@ -169,40 +169,44 @@ export default function LegalPage({ page }) {
   const copy = page === "privacy" ? languageCopy.privacy : languageCopy.terms;
 
   return (
-    <section className="gk-page w-full min-w-0 max-w-full px-4 py-8 sm:px-8 sm:py-10">
-      <article className="mx-auto max-w-4xl space-y-7">
-        <header className="space-y-3">
-          <h1 className="gk-page-title">{copy.title}</h1>
-          <p className="max-w-3xl text-sm leading-relaxed md:text-base">
+    <section className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-3 py-6 sm:px-8 sm:py-10">
+      <article className="mx-auto max-w-4xl space-y-5 sm:space-y-7 min-w-0">
+        <header className="space-y-2 sm:space-y-3 min-w-0">
+          <h1 className="gk-page-title break-words">{copy.title}</h1>
+          <p className="max-w-3xl text-[11px] sm:text-sm leading-relaxed md:text-base break-words">
             {copy.intro}
           </p>
         </header>
 
         <aside
           role="note"
-          className="rounded-2xl border p-4 sm:p-5"
+          className="rounded-2xl border p-3 sm:p-5 min-w-0"
           style={{
             backgroundColor: "var(--gk-red-soft)",
             borderColor: "var(--gk-red)",
           }}
         >
-          <p className="text-sm font-semibold leading-relaxed">{copy.notice}</p>
+          <p className="text-[11px] sm:text-sm font-semibold leading-relaxed break-words">
+            {copy.notice}
+          </p>
         </aside>
 
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4 min-w-0">
           {copy.sections.map((section) => (
             <section
               key={section.title}
-              className="rounded-2xl border p-5 sm:p-6"
+              className="rounded-2xl border p-3.5 sm:p-6 min-w-0"
               style={{
                 backgroundColor: "var(--gk-surface)",
                 borderColor: "var(--gk-border-subtle)",
               }}
             >
-              <h2 className="text-base font-bold sm:text-lg">
+              <h2 className="text-sm sm:text-lg font-bold break-words">
                 {section.title}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed">{section.text}</p>
+              <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-sm leading-relaxed break-words">
+                {section.text}
+              </p>
             </section>
           ))}
         </div>

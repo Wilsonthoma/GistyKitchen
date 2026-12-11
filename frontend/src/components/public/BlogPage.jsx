@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { cateringApi } from "../../api/client";
 import { usePublicLanguage } from "../../context/PublicLanguageContext";
+import { useTheme } from "../../context/ThemeContext";
 
 const COPY = {
   en: {
@@ -87,6 +88,9 @@ function getPostTopic(post, fallbackLabel) {
 
 export default function BlogPage({ onBookInquiry, onNavigate }) {
   const { publicLang, tp } = usePublicLanguage();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const lang = publicLang === "sw" ? "sw" : "en";
   const locale = lang === "sw" ? "sw-KE" : "en-KE";
   const copy = COPY[lang];
@@ -156,6 +160,144 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
 
   const hasInquiryHandler =
     typeof onBookInquiry === "function" || typeof onNavigate === "function";
+
+  // ── Shared card surface tokens (match EventCard exactly) ────────────
+  const cardSurfaceStyle = {
+    backgroundColor: isDark ? "#3A3A3A" : "#ffffff",
+    borderColor: isDark ? "#4B5563" : "#f1f5f9",
+    boxShadow: isDark
+      ? "0 4px 10px -2px rgba(0, 0, 0, 0.35)"
+      : "0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)",
+  };
+
+  const bottomFadeStyle = {
+    background: isDark
+      ? "linear-gradient(to bottom, rgba(58, 58, 58, 0) 0%, #3A3A3A 100%)"
+      : "linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, #ffffff 100%)",
+  };
+
+  const bodySurfaceStyle = {
+    backgroundColor: isDark ? "#3A3A3A" : "#ffffff",
+  };
+
+  const actionsSurfaceStyle = {
+    backgroundColor: isDark ? "#3A3A3A" : "#ffffff",
+    borderColor: isDark ? "#4B5563" : "#f1f5f9",
+  };
+
+  const cardInteractionClass =
+    "group relative flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border text-left transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#f59e0b] hover:shadow-[0_0_0_2px_#f59e0b,0_12px_20px_-8px_rgba(0,0,0,0.18)] cursor-pointer";
+
+  const imagePlaceholderStyle = {
+    background: isDark
+      ? "linear-gradient(135deg, #d97706, #b45309)"
+      : "linear-gradient(135deg, #f59e0b, #ec6408)",
+  };
+
+  // ── Reusable card renderer used by Grid and Related ────────────────
+  function renderCard(post) {
+    const imageUrl = post.resolved_image_url || post.image;
+    const publishedDate = formatPublishedDate(post.created_at, locale);
+    const topic = getPostTopic(post, copy.featured);
+
+    return (
+      <article
+        key={post.id}
+        onClick={() => setSelectedPostId(post.id)}
+        style={cardSurfaceStyle}
+        className={cardInteractionClass}
+      >
+        <div
+          className="relative z-[1] w-full shrink-0 overflow-hidden h-28 sm:h-40 md:h-44"
+          style={{ backgroundColor: isDark ? "#2B2B2B" : "#f1f5f9" }}
+        >
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={post.title}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            />
+          ) : (
+            <div className="h-full w-full" style={imagePlaceholderStyle} />
+          )}
+          <div
+            aria-hidden="true"
+            style={bottomFadeStyle}
+            className="pointer-events-none absolute right-0 bottom-0 left-0 z-[5] h-6"
+          />
+        </div>
+
+        <div
+          style={bodySurfaceStyle}
+          className="relative z-10 flex min-w-0 flex-grow flex-col gap-1.5 px-2.5 sm:px-4 pt-2 sm:pt-2.5 pb-2 sm:pb-3"
+        >
+          <div className="flex w-full items-center justify-between gap-1.5 sm:gap-2 text-[9px] sm:text-[0.7rem] min-w-0">
+            <span
+              className="font-extrabold uppercase tracking-wider break-words min-w-0 truncate"
+              style={{ color: "#f59e0b" }}
+            >
+              {topic}
+            </span>
+            <span
+              className="shrink-0"
+              style={{ color: isDark ? "#94a3b8" : "#64748b" }}
+            >
+              {estimateReadingMinutes(post)} {copy.minRead}
+            </span>
+          </div>
+
+          <h3
+            style={{ color: isDark ? "#f8fafc" : "#1e293b" }}
+            className="text-[11px] sm:text-base leading-snug font-bold whitespace-normal break-words transition-colors duration-200 group-hover:text-[#f59e0b] line-clamp-2"
+          >
+            {post.title}
+          </h3>
+
+          {post.summary && (
+            <p
+              style={{ color: isDark ? "#cbd5e1" : "#475569" }}
+              className="text-[10px] sm:text-xs leading-relaxed whitespace-normal break-words line-clamp-2"
+            >
+              {post.summary}
+            </p>
+          )}
+
+          {publishedDate && (
+            <div
+              className="mt-auto pt-1.5 text-[9px] sm:text-[0.7rem] truncate"
+              style={{ color: isDark ? "#94a3b8" : "#64748b" }}
+            >
+              <time dateTime={post.created_at}>{publishedDate}</time>
+            </div>
+          )}
+        </div>
+
+        <div
+          style={actionsSurfaceStyle}
+          className="relative z-[100] flex gap-2 px-2.5 sm:px-4 pt-1.5 pb-2.5 sm:pt-2 sm:pb-3"
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedPostId(post.id);
+            }}
+            style={{
+              backgroundColor: isDark ? "#2B2B2B" : "#f1f5f9",
+              borderColor: isDark ? "#52525b" : "#e2e8f0",
+              color: isDark ? "#e2e8f0" : "#475569",
+            }}
+            className="flex flex-1 items-center justify-center rounded-lg border px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-[0.7rem] font-semibold transition-all duration-200 hover:-translate-y-px hover:opacity-90"
+          >
+            {copy.read}
+          </button>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <main
@@ -338,58 +480,12 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                 >
                   {copy.related}
                 </h2>
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {relatedPosts.map((post) => {
-                    const img = post.resolved_image_url || post.image;
-                    return (
-                      <article
-                        key={post.id}
-                        className="gk-card flex min-w-0 flex-col overflow-hidden rounded-2xl border"
-                        style={{
-                          backgroundColor: "var(--gk-white)",
-                          borderColor: "var(--gk-border)",
-                        }}
-                      >
-                        <div className="aspect-[4/3] w-full overflow-hidden">
-                          {img ? (
-                            <img
-                              src={img}
-                              alt={post.title}
-                              loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                            />
-                          ) : (
-                            <div
-                              aria-hidden="true"
-                              className="h-full w-full"
-                              style={{
-                                background:
-                                  "linear-gradient(135deg, var(--gk-red-soft), var(--gk-surface))",
-                              }}
-                            />
-                          )}
-                        </div>
-                        <div className="flex flex-1 flex-col items-start gap-2.5 p-4 sm:p-5">
-                          <span
-                            className="text-[11px] font-extrabold uppercase tracking-wider"
-                            style={{ color: "var(--gk-red)" }}
-                          >
-                            {getPostTopic(post, copy.featured)}
-                          </span>
-                          <h3 className="text-base font-extrabold leading-snug break-words">
-                            {post.title}
-                          </h3>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedPostId(post.id)}
-                            className="gk-btn gk-btn-surface mt-auto text-xs py-1.5 px-3.5 cursor-pointer"
-                          >
-                            {copy.read}
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 min-w-0">
+                  {relatedPosts.map((post) => (
+                    <div key={post.id} className="min-w-0">
+                      {renderCard(post)}
+                    </div>
+                  ))}
                 </div>
               </section>
             )}
@@ -399,48 +495,55 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
             {featuredPost && (
               <section aria-label={copy.featured}>
                 <article
-                  className="gk-card grid min-w-0 overflow-hidden rounded-2xl border md:grid-cols-12"
-                  style={{
-                    backgroundColor: "var(--gk-white)",
-                    borderColor: "var(--gk-border)",
-                  }}
+                  onClick={() => setSelectedPostId(featuredPost.id)}
+                  style={cardSurfaceStyle}
+                  className={`${cardInteractionClass} md:grid md:grid-cols-12`}
                 >
-                  <div className="md:col-span-6 lg:col-span-5 overflow-hidden">
+                  <div
+                    className="relative z-[1] w-full shrink-0 overflow-hidden md:col-span-6 lg:col-span-5"
+                    style={{
+                      backgroundColor: isDark ? "#2B2B2B" : "#f1f5f9",
+                      minHeight: "12rem",
+                    }}
+                  >
                     {featuredPost.resolved_image_url || featuredPost.image ? (
-                      <div className="aspect-[4/3] h-full max-h-64 w-full sm:max-h-72 md:max-h-80">
-                        <img
-                          src={
-                            featuredPost.resolved_image_url ||
-                            featuredPost.image
-                          }
-                          alt={featuredPost.title}
-                          className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                        />
-                      </div>
+                      <img
+                        src={
+                          featuredPost.resolved_image_url || featuredPost.image
+                        }
+                        alt={featuredPost.title}
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                      />
                     ) : (
                       <div
-                        aria-hidden="true"
-                        className="aspect-[4/3] max-h-64 w-full sm:max-h-72 md:max-h-80"
-                        style={{
-                          background:
-                            "linear-gradient(135deg, var(--gk-red-soft), var(--gk-surface))",
-                        }}
+                        className="h-full w-full"
+                        style={imagePlaceholderStyle}
                       />
                     )}
+                    <div
+                      aria-hidden="true"
+                      style={bottomFadeStyle}
+                      className="pointer-events-none absolute right-0 bottom-0 left-0 z-[5] h-6 md:hidden"
+                    />
                   </div>
 
-                  <div className="flex min-w-0 flex-col items-start justify-center gap-3 p-5 sm:p-7 md:col-span-6 lg:col-span-7">
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
+                  <div
+                    style={bodySurfaceStyle}
+                    className="relative z-10 flex min-w-0 flex-grow flex-col gap-2 sm:gap-3 p-3.5 sm:p-6 md:col-span-6 lg:col-span-7 md:justify-center"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider">
                       <span
-                        className="rounded-full px-3 py-1"
+                        className="rounded-md px-2 py-0.5 text-white"
                         style={{
-                          backgroundColor: "var(--gk-red-soft)",
-                          color: "var(--gk-red)",
+                          background:
+                            "linear-gradient(135deg, #f59e0b, #ec6408)",
                         }}
                       >
                         {copy.featured}
                       </span>
-                      <span style={{ color: "var(--gk-text-muted)" }}>
+                      <span
+                        style={{ color: isDark ? "#94a3b8" : "#64748b" }}
+                      >
                         {estimateReadingMinutes(featuredPost)} {copy.minRead}
                       </span>
                     </div>
@@ -448,8 +551,8 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                     {formatPublishedDate(featuredPost.created_at, locale) && (
                       <time
                         dateTime={featuredPost.created_at}
-                        className="text-xs"
-                        style={{ color: "var(--gk-text-muted)" }}
+                        className="text-[10px] sm:text-xs"
+                        style={{ color: isDark ? "#94a3b8" : "#64748b" }}
                       >
                         {copy.published}{" "}
                         {formatPublishedDate(featuredPost.created_at, locale)}
@@ -457,23 +560,32 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                     )}
 
                     <h2
-                      className="text-xl font-black leading-tight break-words sm:text-2xl"
-                      style={{ fontFamily: "var(--gk-font-body)" }}
+                      style={{ color: isDark ? "#f8fafc" : "#1e293b" }}
+                      className="text-base sm:text-2xl font-bold leading-snug break-words transition-colors duration-200 group-hover:text-[#f59e0b]"
                     >
                       {featuredPost.title}
                     </h2>
 
-                    <p
-                      className="line-clamp-3 text-sm leading-relaxed"
-                      style={{ color: "var(--gk-text-muted)" }}
-                    >
-                      {featuredPost.summary}
-                    </p>
+                    {featuredPost.summary && (
+                      <p
+                        className="line-clamp-3 text-[11px] sm:text-sm leading-relaxed break-words"
+                        style={{ color: isDark ? "#cbd5e1" : "#475569" }}
+                      >
+                        {featuredPost.summary}
+                      </p>
+                    )}
 
                     <button
                       type="button"
-                      onClick={() => setSelectedPostId(featuredPost.id)}
-                      className="gk-btn gk-btn-red mt-1 text-xs py-2 px-4 cursor-pointer"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedPostId(featuredPost.id);
+                      }}
+                      className="mt-1 flex w-fit items-center justify-center rounded-lg px-3 py-1.5 text-[10px] sm:text-xs font-semibold text-white shadow-sm shadow-orange-500/15 transition-all duration-200 hover:-translate-y-px hover:shadow-md hover:shadow-orange-500/25"
+                      style={{
+                        background:
+                          "linear-gradient(135deg, #f59e0b, #ec6408)",
+                      }}
                     >
                       {copy.read}
                     </button>
@@ -499,99 +611,12 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {gridPosts.map((post) => {
-                    const imageUrl = post.resolved_image_url || post.image;
-                    const publishedDate = formatPublishedDate(
-                      post.created_at,
-                      locale
-                    );
-                    const topic = getPostTopic(post, copy.featured);
-
-                    return (
-                      <article
-                        key={post.id}
-                        className="gk-card flex min-w-0 flex-col overflow-hidden rounded-2xl border"
-                        style={{
-                          backgroundColor: "var(--gk-white)",
-                          borderColor: "var(--gk-border)",
-                        }}
-                      >
-                        <div className="aspect-[4/3] max-h-52 w-full overflow-hidden">
-                          {imageUrl ? (
-                            <img
-                              src={imageUrl}
-                              alt={post.title}
-                              loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                            />
-                          ) : (
-                            <div
-                              aria-hidden="true"
-                              className="h-full w-full"
-                              style={{
-                                background:
-                                  "linear-gradient(135deg, var(--gk-red-soft), var(--gk-surface))",
-                              }}
-                            />
-                          )}
-                        </div>
-
-                        <div className="flex flex-1 flex-col items-start gap-3 p-4 sm:p-5">
-                          <div className="flex w-full items-center justify-between gap-2 text-xs">
-                            <span
-                              className="font-extrabold uppercase tracking-wider"
-                              style={{ color: "var(--gk-red)" }}
-                            >
-                              {topic}
-                            </span>
-                            <span style={{ color: "var(--gk-text-muted)" }}>
-                              {estimateReadingMinutes(post)} {copy.minRead}
-                            </span>
-                          </div>
-
-                          <div className="min-w-0 space-y-1.5">
-                            <h3
-                              className="text-base font-extrabold leading-snug break-words"
-                              style={{ fontFamily: "var(--gk-font-body)" }}
-                            >
-                              {post.title}
-                            </h3>
-                            <p
-                              className="line-clamp-3 text-xs leading-relaxed break-words sm:text-sm"
-                              style={{ color: "var(--gk-text-muted)" }}
-                            >
-                              {post.summary}
-                            </p>
-                          </div>
-
-                          <div
-                            className="mt-auto flex w-full items-center justify-between gap-2 border-t pt-3.5"
-                            style={{ borderColor: "var(--gk-border)" }}
-                          >
-                            {publishedDate ? (
-                              <time
-                                dateTime={post.created_at}
-                                className="text-xs"
-                                style={{ color: "var(--gk-text-muted)" }}
-                              >
-                                {publishedDate}
-                              </time>
-                            ) : (
-                              <span />
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => setSelectedPostId(post.id)}
-                              className="gk-btn gk-btn-surface text-xs py-1.5 px-3.5 cursor-pointer"
-                            >
-                              {copy.read}
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
+                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 min-w-0">
+                  {gridPosts.map((post) => (
+                    <div key={post.id} className="min-w-0">
+                      {renderCard(post)}
+                    </div>
+                  ))}
                 </div>
               </section>
             )}

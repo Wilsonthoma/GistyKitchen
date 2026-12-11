@@ -52,15 +52,19 @@ export default function MenusPage({ onBookInquiry }) {
   }, [menus, searchQuery]);
 
   return (
-    <section className="space-y-8 py-8">
-      <header className="space-y-3">
-        <h1 className="text-2xl font-black tracking-tight md:text-3xl">{t.title}</h1>
-        <p className="max-w-2xl text-sm opacity-85 md:text-base">{t.description}</p>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <section className="space-y-5 sm:space-y-8 px-3 sm:px-0 py-6 sm:py-8 min-w-0">
+      <header className="space-y-2 sm:space-y-3 min-w-0">
+        <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight break-words">
+          {t.title}
+        </h1>
+        <p className="max-w-2xl text-[11px] sm:text-sm md:text-base opacity-85 leading-snug break-words">
+          {t.description}
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <button
             type="button"
             onClick={() => onBookInquiry?.(t.title, { customMenu: true })}
-            className="gk-btn gk-btn-red cursor-pointer px-5 py-3 text-sm"
+            className="gk-btn gk-btn-red cursor-pointer px-3 sm:px-5 py-2 sm:py-3 text-[11px] sm:text-sm w-full sm:w-auto"
           >
             {t.requestMenu}
           </button>
@@ -70,43 +74,57 @@ export default function MenusPage({ onBookInquiry }) {
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={t.searchPlaceholder}
             aria-label={t.searchPlaceholder}
-            className="w-full rounded-xl border px-3.5 py-2 text-sm outline-none sm:w-64"
+            className="w-full rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm outline-none sm:w-64"
             style={{
               borderColor: "var(--gk-border)",
               backgroundColor: "var(--gk-white)",
             }}
           />
         </div>
-      </header>.
+      </header>
 
       {loading ? (
         <LoadingSpinner label={t.loading} />
       ) : error ? (
-        <div role="alert" className="rounded-xl border p-4 text-sm font-semibold" style={{ borderColor: "var(--gk-border)" }}>
+        <div
+          role="alert"
+          className="rounded-xl border p-3.5 sm:p-4 text-[11px] sm:text-sm font-semibold break-words"
+          style={{ borderColor: "var(--gk-border)" }}
+        >
           {error || t.error}
         </div>
       ) : visibleMenus.length === 0 ? (
         <div
-          className="space-y-2 rounded-2xl border p-8 text-center"
-          style={{ borderColor: "var(--gk-border)", backgroundColor: "var(--gk-white)" }}
+          className="space-y-1.5 sm:space-y-2 rounded-2xl border p-5 sm:p-8 text-center"
+          style={{
+            borderColor: "var(--gk-border)",
+            backgroundColor: "var(--gk-white)",
+          }}
         >
-          <h2 className="text-lg font-extrabold">{t.emptyTitle}</h2>
-          <p className="text-sm opacity-80">{t.emptyBody}</p>
+          <h2 className="text-base sm:text-lg font-extrabold break-words">
+            {t.emptyTitle}
+          </h2>
+          <p className="text-[11px] sm:text-sm opacity-80 break-words">
+            {t.emptyBody}
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 min-w-0">
           {visibleMenus.map((item) => (
-            <EventCard
-              key={item.id ?? item.name}
-              id={item.id ?? item.name}
-              title={item.name}
-              caption={item.description}
-              imageUrl={resolveItemImage(item)}
-              county={[item.serving_info, item.dietary_notes].filter(Boolean).join(" • ")}
-              price={item.price_kes ?? null}
-              bookLabel={t.bookMenu}
-              onBook={() => onBookInquiry?.(item.name)}
-            />
+            <div key={item.id ?? item.name} className="min-w-0">
+              <EventCard
+                id={item.id ?? item.name}
+                title={item.name}
+                caption={item.description}
+                imageUrl={resolveItemImage(item)}
+                county={[item.serving_info, item.dietary_notes]
+                  .filter(Boolean)
+                  .join(" • ")}
+                price={item.price_kes ?? null}
+                bookLabel={t.bookMenu}
+                onBook={() => onBookInquiry?.(item.name)}
+              />
+            </div>
           ))}
         </div>
       )}

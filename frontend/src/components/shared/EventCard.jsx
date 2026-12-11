@@ -228,7 +228,7 @@ export default function EventCard({
 
       <div
         style={bodySurfaceStyle}
-        className="relative z-10 flex min-w-0 flex-grow flex-col gap-1.5 px-3.5 pt-2.5 pb-3 transition-colors duration-300 sm:px-4"
+        className="relative z-10 flex min-w-0 flex-grow flex-col gap-1.5 px-3.5 pt-2.5 pb-3 transition-colors duration-300 sm:px-4 overflow-hidden"
       >
         <h3
           style={{
