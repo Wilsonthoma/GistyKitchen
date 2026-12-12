@@ -712,4 +712,4 @@ function NavbarContent({ activePage, onSelectPage }) {
 
 export default function Navbar(props) {
   return <NavbarContent key={props.activePage} {...props} />;
-}
+} 
