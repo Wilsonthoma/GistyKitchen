@@ -114,6 +114,21 @@ class CateringPackage(models.Model):
         return self.name
 
 
+class CompanyAsset(models.Model):
+    name = models.CharField(max_length=150, unique=True)
+    code = models.CharField(max_length=60, blank=True, default="")
+    category = models.CharField(max_length=100, blank=True, default="")
+    quantity_available = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
 class GalleryItem(models.Model):
     title = models.CharField(max_length=160)
     caption = models.TextField(blank=True, default="")
@@ -274,3 +289,61 @@ class Inquiry(models.Model):
 
     def __str__(self):
         return f"Inquiry from {self.name} ({self.event_date}) - {self.status}"
+
+
+class EventAllocationItem(models.Model):
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.CASCADE,
+        related_name="allocation_items",
+    )
+    product_name = models.CharField(max_length=200)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+    total_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, blank=True, default=0
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def save(self, *args, **kwargs):
+        self.total_amount = (self.quantity or 0) * (self.unit_price or 0)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.product_name} × {self.quantity} (Event {self.event_id})"
+
+
+class EventAllocationDocument(models.Model):
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.CASCADE,
+        related_name="allocation_documents",
+    )
+    document = models.FileField(
+        upload_to="allocations/documents/%Y/%m/",
+        validators=[
+            FileExtensionValidator(
+                ["csv", "pdf", "doc", "docx", "xls", "xlsx", "txt", "png", "jpg", "jpeg"]
+            )
+        ],
+    )
+    original_name = models.CharField(max_length=255, blank=True, default="")
+    file_size = models.PositiveIntegerField(default=0)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at", "-id"]
+
+    def save(self, *args, **kwargs):
+        if self.document:
+            if not self.original_name:
+                self.original_name = getattr(self.document, "name", "").split("/")[-1]
+            if not self.file_size and getattr(self.document, "size", None):
+                self.file_size = self.document.size
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.original_name or self.document.name} (Event {self.event_id})"

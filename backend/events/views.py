@@ -1,16 +1,24 @@
+import csv
+import io
 from decimal import Decimal
+
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
+
 from auditing.services import record_audit
+
 from .models import (
     BlogPost,
     CateringPackage,
+    CompanyAsset,
     Customer,
     Event,
+    EventAllocationDocument,
+    EventAllocationItem,
     EventCategory,
     GalleryItem,
     Inquiry,
@@ -26,7 +34,10 @@ from .permissions import (
 from .serializers import (
     BlogPostSerializer,
     CateringPackageSerializer,
+    CompanyAssetSerializer,
     CustomerSerializer,
+    EventAllocationDocumentSerializer,
+    EventAllocationItemSerializer,
     EventCategorySerializer,
     EventSerializer,
     GalleryItemSerializer,
@@ -35,6 +46,18 @@ from .serializers import (
     MenuItemSerializer,
     ServiceOfferingSerializer,
 )
+
+
+def _has_paid_installment(event: Event) -> bool:
+    return event.installments.filter(status=Installment.Status.PAID).exists()
+
+
+def _allocation_gate_error(event: Event):
+    if not event.agreement_confirmed:
+        return "Agreement must be confirmed before allocating event resources."
+    if not _has_paid_installment(event):
+        return "A paid installment is required before allocating event resources."
+    return None
 
 
 class _PublicReadAdminWriteViewSet(viewsets.ModelViewSet):
@@ -56,6 +79,20 @@ class EventCategoryViewSet(_PublicReadAdminWriteViewSet):
             self.request.user
             and self.request.user.is_authenticated
             and (self.request.user.is_staff or self.request.user.is_superuser)
+        ):
+            return qs.filter(is_active=True)
+        return qs
+
+
+class CompanyAssetViewSet(viewsets.ModelViewSet):
+    queryset = CompanyAsset.objects.order_by("sort_order", "name")
+    serializer_class = CompanyAssetSerializer
+    permission_classes = [IsAdminOrStaffReadOnly]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        if self.action in ("list", "retrieve") and not is_staff_or_admin_user(
+            self.request.user
         ):
             return qs.filter(is_active=True)
         return qs
@@ -202,7 +239,7 @@ class CustomerViewSet(viewsets.ModelViewSet):
 class EventViewSet(viewsets.ModelViewSet):
     queryset = (
         Event.objects.select_related("customer", "payment_plan")
-        .prefetch_related("installments")
+        .prefetch_related("installments", "allocation_items", "allocation_documents")
         .order_by("event_date")
     )
     serializer_class = EventSerializer
@@ -225,7 +262,16 @@ class EventViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["patch", "post"], url_path="allocation")
     def update_allocation(self, request, pk=None):
         event = self.get_object()
-        serializer = self.get_serializer(event, data=request.data, partial=True)
+        gate_error = _allocation_gate_error(event)
+        if gate_error:
+            return Response({"detail": gate_error}, status=status.HTTP_403_FORBIDDEN)
+
+        serializer = self.get_serializer(
+            event,
+            data=request.data,
+            partial=True,
+            context={"request": request},
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
         record_audit(
@@ -243,6 +289,55 @@ class EventViewSet(viewsets.ModelViewSet):
             },
         )
         return Response(serializer.data)
+
+    @action(
+        detail=True,
+        methods=["get", "post"],
+        url_path="allocation-documents",
+        parser_classes=[MultiPartParser, FormParser, JSONParser],
+    )
+    def allocation_documents(self, request, pk=None):
+        event = self.get_object()
+        if request.method == "GET":
+            docs = event.allocation_documents.all()
+            return Response(
+                EventAllocationDocumentSerializer(
+                    docs, many=True, context={"request": request}
+                ).data
+            )
+
+        gate_error = _allocation_gate_error(event)
+        if gate_error:
+            return Response({"detail": gate_error}, status=status.HTTP_403_FORBIDDEN)
+
+        uploaded = request.FILES.get("document") or request.FILES.get("file")
+        if not uploaded:
+            return Response(
+                {"detail": "Attach a document file under 'document' or 'file'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        doc = EventAllocationDocument.objects.create(
+            event=event,
+            document=uploaded,
+            original_name=uploaded.name,
+            file_size=uploaded.size or 0,
+        )
+        record_audit(
+            actor=request.user,
+            action="event.allocation_document_uploaded",
+            target_model="EventAllocationDocument",
+            target_id=doc.id,
+            details={
+                "event_id": event.id,
+                "original_name": doc.original_name,
+                "file_size": doc.file_size,
+            },
+        )
+        return Response(
+            EventAllocationDocumentSerializer(doc, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class InstallmentViewSet(viewsets.ReadOnlyModelViewSet):
@@ -370,6 +465,127 @@ class InquiryViewSet(viewsets.ModelViewSet):
                 "event": EventSerializer(event).data,
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class EventAllocationItemViewSet(viewsets.ModelViewSet):
+    serializer_class = EventAllocationItemSerializer
+    permission_classes = [IsAdminOrStaffReadOnly]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_event(self):
+        event_id = self.kwargs.get("event_pk")
+        return Event.objects.get(pk=event_id)
+
+    def get_queryset(self):
+        event_id = self.kwargs.get("event_pk")
+        return EventAllocationItem.objects.filter(event_id=event_id).order_by(
+            "created_at", "id"
+        )
+
+    def create(self, request, *args, **kwargs):
+        try:
+            event = self.get_event()
+        except Event.DoesNotExist:
+            return Response(
+                {"detail": "Event not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        gate_error = _allocation_gate_error(event)
+        if gate_error:
+            return Response({"detail": gate_error}, status=status.HTTP_403_FORBIDDEN)
+
+        csv_file = request.FILES.get("csv_file")
+        if csv_file:
+            return self._handle_csv_upload(event, csv_file)
+
+        data = request.data.copy()
+        data["event"] = event.id
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        item = serializer.save(event=event)
+        return Response(
+            self.get_serializer(item).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    def _handle_csv_upload(self, event, csv_file):
+        try:
+            decoded = csv_file.read().decode("utf-8")
+        except UnicodeDecodeError:
+            return Response(
+                {"detail": "CSV file must be UTF-8 encoded."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        reader = csv.DictReader(io.StringIO(decoded))
+        created_items = []
+        errors = []
+
+        for row_index, row in enumerate(reader, start=1):
+            normalized = {
+                (k or "").strip().lower(): (v or "").strip()
+                for k, v in row.items()
+            }
+            product = (
+                normalized.get("product")
+                or normalized.get("product_name")
+                or normalized.get("item")
+                or ""
+            )
+            quantity = (
+                normalized.get("quantity")
+                or normalized.get("qty")
+                or ""
+            )
+            unit_price = (
+                normalized.get("amount")
+                or normalized.get("unit_price")
+                or normalized.get("price")
+                or ""
+            )
+
+            if not product or not quantity or not unit_price:
+                errors.append(
+                    f"Row {row_index}: missing product, quantity, or amount."
+                )
+                continue
+
+            try:
+                quantity_val = Decimal(quantity)
+                unit_price_val = Decimal(unit_price)
+            except Exception:
+                errors.append(
+                    f"Row {row_index}: quantity and amount must be numeric."
+                )
+                continue
+
+            serializer = self.get_serializer(
+                data={
+                    "product_name": product,
+                    "quantity": str(quantity_val),
+                    "unit_price": str(unit_price_val),
+                }
+            )
+            if serializer.is_valid():
+                item = serializer.save(event=event)
+                created_items.append(self.get_serializer(item).data)
+            else:
+                errors.append(
+                    f"Row {row_index}: {serializer.errors}"
+                )
+
+        status_code = (
+            status.HTTP_201_CREATED if created_items else status.HTTP_400_BAD_REQUEST
+        )
+        return Response(
+            {
+                "created": created_items,
+                "errors": errors,
+                "count": len(created_items),
+            },
+            status=status_code,
         )
 
 

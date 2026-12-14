@@ -4,10 +4,13 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 from .models import (
-    CateringPackage,
     BlogPost,
+    CateringPackage,
+    CompanyAsset,
     Customer,
     Event,
+    EventAllocationDocument,
+    EventAllocationItem,
     EventCategory,
     GalleryItem,
     Inquiry,
@@ -32,6 +35,20 @@ class EventCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = EventCategory
         fields = ["id", "name", "slug", "description", "is_active", "sort_order"]
+
+
+class CompanyAssetSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CompanyAsset
+        fields = [
+            "id",
+            "name",
+            "code",
+            "category",
+            "quantity_available",
+            "is_active",
+            "sort_order",
+        ]
 
 
 class ServiceOfferingSerializer(serializers.ModelSerializer):
@@ -281,6 +298,54 @@ class InstallmentSerializer(serializers.ModelSerializer):
         read_only_fields = ["status", "checkout_request_id", "mpesa_receipt", "paid_at"]
 
 
+class EventAllocationItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventAllocationItem
+        fields = [
+            "id",
+            "event",
+            "product_name",
+            "quantity",
+            "unit_price",
+            "total_amount",
+            "created_at",
+        ]
+        read_only_fields = ["id", "event", "total_amount", "created_at"]
+
+    def validate_quantity(self, value):
+        if value is None or value <= 0:
+            raise serializers.ValidationError("Quantity must be greater than zero.")
+        return value
+
+    def validate_unit_price(self, value):
+        if value is None or value < 0:
+            raise serializers.ValidationError("Unit price cannot be negative.")
+        return value
+
+
+class EventAllocationDocumentSerializer(serializers.ModelSerializer):
+    document_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EventAllocationDocument
+        fields = [
+            "id",
+            "event",
+            "document",
+            "document_url",
+            "original_name",
+            "file_size",
+            "uploaded_at",
+        ]
+        read_only_fields = ["id", "event", "document_url", "original_name", "file_size", "uploaded_at"]
+
+    def get_document_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.document and hasattr(obj.document, "url"):
+            return request.build_absolute_uri(obj.document.url) if request else obj.document.url
+        return ""
+
+
 class EventSerializer(serializers.ModelSerializer):
     customer = CustomerSerializer(read_only=True)
     client_name = serializers.CharField(write_only=True, required=False)
@@ -297,8 +362,16 @@ class EventSerializer(serializers.ModelSerializer):
     installment_count = serializers.IntegerField(
         write_only=True, required=False, min_value=1, max_value=12, default=2
     )
+    assets = serializers.ListField(
+        child=serializers.CharField(max_length=150),
+        write_only=True,
+        required=False,
+    )
+    selected_assets = serializers.SerializerMethodField()
     agreed_deposit = serializers.SerializerMethodField()
     installments = InstallmentSerializer(many=True, read_only=True)
+    allocation_items = EventAllocationItemSerializer(many=True, read_only=True)
+    allocation_documents = EventAllocationDocumentSerializer(many=True, read_only=True)
     amount_paid = serializers.SerializerMethodField()
     paid_total = serializers.SerializerMethodField()
     balance_due = serializers.SerializerMethodField()
@@ -320,6 +393,8 @@ class EventSerializer(serializers.ModelSerializer):
             "agreement_type",
             "food_menu",
             "asset_kit",
+            "assets",
+            "selected_assets",
             "staff_count",
             "internal_budget",
             "notes",
@@ -333,6 +408,8 @@ class EventSerializer(serializers.ModelSerializer):
             "installment_count",
             "agreed_deposit",
             "installments",
+            "allocation_items",
+            "allocation_documents",
             "amount_paid",
             "paid_total",
             "balance_due",
@@ -347,6 +424,11 @@ class EventSerializer(serializers.ModelSerializer):
         data["client_name"] = instance.customer.name
         data["client_phone"] = instance.customer.phone
         return data
+
+    def get_selected_assets(self, obj) -> list[str]:
+        if not obj.asset_kit:
+            return []
+        return [part.strip() for part in obj.asset_kit.split(",") if part.strip()]
 
     def _paid_sum(self, obj) -> Decimal:
         return sum(
@@ -408,6 +490,18 @@ class EventSerializer(serializers.ModelSerializer):
             attrs["agreement_confirmed"] = attrs.pop("agreement_signed")
         else:
             attrs.pop("agreement_signed", None)
+
+        if "assets" in attrs and "asset_kit" not in attrs:
+            cleaned_assets = []
+            seen = set()
+            for asset_name in attrs.pop("assets", []):
+                name = (asset_name or "").strip()
+                if name and name.lower() not in seen:
+                    seen.add(name.lower())
+                    cleaned_assets.append(name)
+            attrs["asset_kit"] = ", ".join(cleaned_assets)
+        else:
+            attrs.pop("assets", None)
 
         raw_slug = (attrs.get("service_slug") or "").strip().lower()
         raw_type = (attrs.get("event_type") or "").strip().lower()

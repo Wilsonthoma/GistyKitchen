@@ -1,5 +1,6 @@
-from io import BytesIO
+from io import BytesIO, StringIO
 from tempfile import TemporaryDirectory
+from decimal import Decimal
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -7,7 +8,14 @@ from django.urls import reverse
 from PIL import Image
 from rest_framework.test import APIClient
 
-from .models import BlogPost, MenuItem, ServiceOffering
+from .models import (
+    BlogPost,
+    Customer,
+    Event,
+    EventAllocationItem,
+    MenuItem,
+    ServiceOffering,
+)
 
 
 class PublicCatalogAndInquiryTests(TestCase):
@@ -439,3 +447,120 @@ class BlogPostFlowTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
         self.assertFalse(BlogPost.objects.exists())
+
+
+class EventAllocationItemTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        from django.contrib.auth import get_user_model
+
+        self.admin = get_user_model().objects.create_superuser(
+            username="allocation-admin",
+            email="allocation-admin@example.com",
+            password="test-password",
+        )
+        self.customer = Customer.objects.create(
+            name="Test Client", phone="254712345678"
+        )
+        self.event = Event.objects.create(
+            customer=self.customer,
+            event_name="Allocation Test Event",
+            event_type=Event.EventType.WEDDING,
+            event_date="2027-06-15",
+            guest_count=120,
+            total_quote=Decimal("80000.00"),
+            agreement_confirmed=True,
+        )
+
+    def test_manual_allocation_item_creation(self):
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.post(
+            f"/api/events/{self.event.id}/allocation-items/",
+            {
+                "product_name": "Chafing Dish Rental",
+                "quantity": "5",
+                "unit_price": "1200.00",
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["product_name"], "Chafing Dish Rental")
+        self.assertEqual(Decimal(response.data["total_amount"]), Decimal("6000.00"))
+        self.assertEqual(
+            EventAllocationItem.objects.filter(event=self.event).count(), 1
+        )
+
+    def test_csv_allocation_upload(self):
+        self.client.force_authenticate(user=self.admin)
+        csv_content = (
+            "product,quantity,amount\n"
+            "Chafing Dish Rental,5,1200\n"
+            "Serving Spoons,20,150\n"
+            "Napkins (pack),10,250\n"
+        )
+        upload = SimpleUploadedFile(
+            "allocation.csv",
+            csv_content.encode("utf-8"),
+            content_type="text/csv",
+        )
+
+        response = self.client.post(
+            f"/api/events/{self.event.id}/allocation-items/",
+            {"csv_file": upload},
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["count"], 3)
+        self.assertEqual(
+            EventAllocationItem.objects.filter(event=self.event).count(), 3
+        )
+        total = sum(
+            item.total_amount
+            for item in EventAllocationItem.objects.filter(event=self.event)
+        )
+        self.assertEqual(total, Decimal("8500.00"))
+
+    def test_csv_allocation_upload_rejects_bad_rows(self):
+        self.client.force_authenticate(user=self.admin)
+        csv_content = (
+            "product,quantity,amount\n"
+            "Chafing Dish Rental,5,1200\n"
+            ",3,500\n"
+            "Bad Row,abc,xyz\n"
+        )
+        upload = SimpleUploadedFile(
+            "bad-allocation.csv",
+            csv_content.encode("utf-8"),
+            content_type="text/csv",
+        )
+
+        response = self.client.post(
+            f"/api/events/{self.event.id}/allocation-items/",
+            {"csv_file": upload},
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["count"], 1)
+        self.assertGreaterEqual(len(response.data["errors"]), 2)
+
+    def test_event_serializer_includes_allocation_items(self):
+        EventAllocationItem.objects.create(
+            event=self.event,
+            product_name="Chafing Dish Rental",
+            quantity=Decimal("5"),
+            unit_price=Decimal("1200.00"),
+        )
+
+        self.client.force_authenticate(user=self.admin)
+        response = self.client.get(f"/api/events/{self.event.id}/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("allocation_items", response.data)
+        self.assertEqual(len(response.data["allocation_items"]), 1)
+        self.assertEqual(
+            response.data["allocation_items"][0]["product_name"],
+            "Chafing Dish Rental",
+        )
