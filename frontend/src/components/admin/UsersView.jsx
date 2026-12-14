@@ -12,6 +12,11 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
   const [role, setRole] = useState("Staff");
   const [busyId, setBusyId] = useState(null);
   const [creating, setCreating] = useState(false);
+
+  const [resettingUserId, setResettingUserId] = useState(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
 
@@ -50,6 +55,63 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
       if (onUsersChanged) await onUsersChanged();
     } catch (err) {
       setError(err?.message || "Could not update role.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function startPasswordReset(userId) {
+    setError("");
+    setFeedback("");
+    setConfirmDeleteId(null);
+    setResettingUserId(userId);
+    setNewPassword("");
+  }
+
+  function cancelPasswordReset() {
+    setResettingUserId(null);
+    setNewPassword("");
+  }
+
+  async function handleResetPassword(e, targetUser) {
+    e.preventDefault();
+    if (!newPassword || newPassword.length < 6) {
+      setError("New password must be at least 6 characters.");
+      return;
+    }
+
+    setBusyId(targetUser.id);
+    setFeedback("");
+    setError("");
+    try {
+      await usersApi.resetPassword(targetUser.id, {
+        password: newPassword,
+        new_password: newPassword,
+      });
+      setFeedback(`Reset password for ${targetUser.username}.`);
+      setResettingUserId(null);
+      setNewPassword("");
+    } catch (err) {
+      setError(err?.message || "Could not reset password.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDeleteUser(targetUser) {
+    setBusyId(targetUser.id);
+    setFeedback("");
+    setError("");
+    try {
+      await usersApi.delete(targetUser.id);
+      setFeedback(`Deleted user "${targetUser.username}".`);
+      setConfirmDeleteId(null);
+      if (resettingUserId === targetUser.id) {
+        cancelPasswordReset();
+      }
+      if (onUsersChanged) await onUsersChanged();
+    } catch (err) {
+      setError(err?.message || "Could not delete user.");
     } finally {
       setBusyId(null);
     }
@@ -185,11 +247,14 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
             const isSelf =
               currentUser?.id === u.id ||
               currentUser?.username === u.username;
+            const isBusy = busyId === u.id;
+            const isResetting = resettingUserId === u.id;
+            const isConfirmingDelete = confirmDeleteId === u.id;
 
             return (
               <div
                 key={u.id}
-                className="rounded-lg border p-2.5 space-y-1.5 min-w-0"
+                className="rounded-lg border p-2.5 space-y-2 min-w-0"
                 style={{
                   borderColor: "var(--gk-border)",
                   backgroundColor: "var(--gk-surface)",
@@ -209,13 +274,15 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                     {activeRole}
                   </span>
                 </div>
+
                 <p className="text-[10px] opacity-75 break-words leading-snug">
                   {u.email || "—"}
                 </p>
+
                 <select
                   aria-label={`Role for ${u.username}`}
                   value={activeRole}
-                  disabled={busyId === u.id || isSelf}
+                  disabled={isBusy || isSelf}
                   onChange={(e) => handleRoleChange(u, e.target.value)}
                   className="w-full rounded-lg border px-2 py-1 text-[10px] font-bold disabled:opacity-60"
                   style={inputStyle}
@@ -226,12 +293,108 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                     </option>
                   ))}
                 </select>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() =>
+                      isResetting ? cancelPasswordReset() : startPasswordReset(u.id)
+                    }
+                    className="rounded-lg border px-2.5 py-1 text-[10px] font-bold disabled:opacity-60"
+                    style={inputStyle}
+                  >
+                    {isResetting ? "Close Reset" : "Reset Password"}
+                  </button>
+
+                  {!isSelf && !isConfirmingDelete && (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => {
+                        setResettingUserId(null);
+                        setConfirmDeleteId(u.id);
+                      }}
+                      className="rounded-lg border px-2.5 py-1 text-[10px] font-bold disabled:opacity-60"
+                      style={{
+                        borderColor: "var(--gk-red)",
+                        backgroundColor: "var(--gk-red-soft)",
+                      }}
+                    >
+                      Delete
+                    </button>
+                  )}
+
+                  {!isSelf && isConfirmingDelete && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleDeleteUser(u)}
+                        className="gk-btn gk-btn-red px-2.5 py-1 text-[10px] font-extrabold disabled:opacity-60"
+                      >
+                        {isBusy ? "Deleting..." : "Confirm Delete"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="rounded-lg border px-2 py-1 text-[10px] font-bold"
+                        style={inputStyle}
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {isResetting && (
+                  <form
+                    onSubmit={(e) => handleResetPassword(e, u)}
+                    className="space-y-1.5 pt-1 border-t"
+                    style={{ borderColor: "var(--gk-border)" }}
+                  >
+                    <label className="block space-y-1">
+                      <span className="text-[10px] font-bold">
+                        New password for {u.username}
+                      </span>
+                      <input
+                        type="password"
+                        required
+                        minLength={6}
+                        placeholder="Enter new password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className="w-full rounded-lg border px-2 py-1 text-[10px]"
+                        style={inputStyle}
+                      />
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="submit"
+                        disabled={isBusy}
+                        className="gk-btn gk-btn-red px-2.5 py-1 text-[10px] font-extrabold disabled:opacity-60"
+                      >
+                        {isBusy ? "Saving..." : "Save Password"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={cancelPasswordReset}
+                        className="rounded-lg border px-2 py-1 text-[10px] font-bold"
+                        style={inputStyle}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             );
           })}
         </div>
 
-        {/* Tablet+: original table */}
+        {/* Tablet+: table */}
         <div
           className="hidden sm:block overflow-x-auto rounded-xl border"
           style={{ borderColor: "var(--gk-border)" }}
@@ -248,6 +411,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                 <th className="py-3 px-4">Email</th>
                 <th className="py-3 px-4">Role</th>
                 <th className="py-3 px-4">Access</th>
+                <th className="py-3 px-4">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -261,9 +425,12 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                 const isSelf =
                   currentUser?.id === u.id ||
                   currentUser?.username === u.username;
+                const isBusy = busyId === u.id;
+                const isResetting = resettingUserId === u.id;
+                const isConfirmingDelete = confirmDeleteId === u.id;
 
                 return (
-                  <tr key={u.id}>
+                  <tr key={u.id} className="align-top border-t" style={{ borderColor: "var(--gk-border)" }}>
                     <td className="py-3 px-4 font-bold">{u.username}</td>
                     <td className="py-3 px-4 text-xs opacity-80">
                       {u.email || "—"}
@@ -283,7 +450,7 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                       <select
                         aria-label={`Role for ${u.username}`}
                         value={activeRole}
-                        disabled={busyId === u.id || isSelf}
+                        disabled={isBusy || isSelf}
                         onChange={(e) => handleRoleChange(u, e.target.value)}
                         className="rounded-lg border px-2.5 py-1 text-xs font-bold disabled:opacity-60"
                         style={inputStyle}
@@ -294,6 +461,98 @@ export default function UsersView({ users, currentUser, onUsersChanged }) {
                           </option>
                         ))}
                       </select>
+                    </td>
+                    <td className="py-3 px-4 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() =>
+                            isResetting
+                              ? cancelPasswordReset()
+                              : startPasswordReset(u.id)
+                          }
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold disabled:opacity-60"
+                          style={inputStyle}
+                        >
+                          {isResetting ? "Close" : "Reset Password"}
+                        </button>
+
+                        {!isSelf && !isConfirmingDelete && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setResettingUserId(null);
+                              setConfirmDeleteId(u.id);
+                            }}
+                            className="rounded-lg border px-2.5 py-1 text-xs font-bold disabled:opacity-60"
+                            style={{
+                              borderColor: "var(--gk-red)",
+                              backgroundColor: "var(--gk-red-soft)",
+                            }}
+                          >
+                            Delete
+                          </button>
+                        )}
+
+                        {!isSelf && isConfirmingDelete && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleDeleteUser(u)}
+                              className="gk-btn gk-btn-red px-2.5 py-1 text-xs font-extrabold disabled:opacity-60"
+                            >
+                              {isBusy ? "Deleting..." : "Confirm Delete"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded-lg border px-2 py-1 text-xs font-bold"
+                              style={inputStyle}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        )}
+                      </div>
+
+                      {isResetting && (
+                        <form
+                          onSubmit={(e) => handleResetPassword(e, u)}
+                          className="flex flex-wrap items-center gap-2 pt-1"
+                        >
+                          <input
+                            type="password"
+                            required
+                            minLength={6}
+                            aria-label={`New password for ${u.username}`}
+                            placeholder="New password"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            className="rounded-lg border px-2.5 py-1 text-xs"
+                            style={inputStyle}
+                          />
+                          <button
+                            type="submit"
+                            disabled={isBusy}
+                            className="gk-btn gk-btn-red px-2.5 py-1 text-xs font-extrabold disabled:opacity-60"
+                          >
+                            {isBusy ? "Saving..." : "Save"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={cancelPasswordReset}
+                            className="rounded-lg border px-2 py-1 text-xs font-bold"
+                            style={inputStyle}
+                          >
+                            Cancel
+                          </button>
+                        </form>
+                      )}
                     </td>
                   </tr>
                 );

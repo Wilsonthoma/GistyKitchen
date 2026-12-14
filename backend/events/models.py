@@ -194,6 +194,8 @@ class Event(models.Model):
         OTHER = "other", "Other"
 
     class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        ALLOCATED = "allocated", "Allocated"
         ACTIVE = "active", "Active"
         COMPLETED = "completed", "Completed"
         CANCELLED = "cancelled", "Cancelled"
@@ -215,13 +217,16 @@ class Event(models.Model):
 
     food_menu = models.CharField(max_length=200, blank=True, default="")
     asset_kit = models.CharField(max_length=200, blank=True, default="")
+    asset_allocations = models.JSONField(default=list, blank=True)
     staff_count = models.PositiveIntegerField(default=0)
     internal_budget = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True
     )
 
     notes = models.TextField(blank=True, default="")
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.SCHEDULED
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

@@ -32,6 +32,16 @@ def serialize_user_row(user):
     }
 
 
+def _extract_role(data):
+    role = data.get("role")
+    if role:
+        return role
+    roles = data.get("roles")
+    if isinstance(roles, list) and roles:
+        return roles[0]
+    return None
+
+
 class UserListView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsAdminOrSuperuser]
 
@@ -43,7 +53,7 @@ class UserListView(APIView):
         username = (request.data.get("username") or "").strip()
         email = (request.data.get("email") or "").strip()
         password = request.data.get("password") or ""
-        role = request.data.get("role") or "Staff"
+        role = _extract_role(request.data) or "Staff"
 
         if not username or not password:
             return Response(
@@ -84,8 +94,10 @@ class UserDetailUpdateView(APIView):
     permission_classes = [permissions.IsAuthenticated, IsAdminOrSuperuser]
 
     def patch(self, request, user_id):
-        target = get_object_or_404(User.objects.prefetch_related("groups"), pk=user_id)
-        role = request.data.get("role")
+        target = get_object_or_404(
+            User.objects.prefetch_related("groups"), pk=user_id
+        )
+        role = _extract_role(request.data)
         is_active = request.data.get("is_active")
 
         if role is not None:
@@ -125,3 +137,43 @@ class UserDetailUpdateView(APIView):
         target.save()
         target.refresh_from_db()
         return Response(serialize_user_row(target))
+
+    def delete(self, request, user_id):
+        target = get_object_or_404(User, pk=user_id)
+
+        if target.pk == request.user.pk:
+            return Response(
+                {"detail": "You cannot delete your own account."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if target.is_superuser:
+            return Response(
+                {"detail": "Superuser accounts cannot be deleted here."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        target.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UserResetPasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated, IsAdminOrSuperuser]
+
+    def post(self, request, user_id):
+        target = get_object_or_404(User, pk=user_id)
+        new_password = (
+            request.data.get("new_password")
+            or request.data.get("password")
+            or ""
+        )
+
+        if len(new_password) < 8:
+            return Response(
+                {"detail": "Password must be at least 8 characters long."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        target.set_password(new_password)
+        target.save()
+        return Response({"detail": f"Password updated for {target.username}."})

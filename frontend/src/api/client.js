@@ -323,4 +323,13 @@ export const usersApi = {
       method: "PATCH",
       body: payload,
     }),
+  resetPassword: (userId, payload) =>
+    apiRequest(`/users/${userId}/reset-password/`, {
+      method: "POST",
+      body: payload,
+    }),
+  delete: (userId) =>
+    apiRequest(`/users/${userId}/`, {
+      method: "DELETE",
+    }),
 };

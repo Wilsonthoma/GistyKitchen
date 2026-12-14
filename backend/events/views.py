@@ -97,6 +97,46 @@ class CompanyAssetViewSet(viewsets.ModelViewSet):
             return qs.filter(is_active=True)
         return qs
 
+    def perform_create(self, serializer):
+        asset = serializer.save()
+        record_audit(
+            actor=self.request.user,
+            action="asset.created",
+            target_model="CompanyAsset",
+            target_id=asset.id,
+            details={
+                "name": asset.name,
+                "quantity_available": asset.quantity_available,
+                "is_active": asset.is_active,
+            },
+        )
+
+    def perform_update(self, serializer):
+        asset = serializer.save()
+        record_audit(
+            actor=self.request.user,
+            action="asset.updated",
+            target_model="CompanyAsset",
+            target_id=asset.id,
+            details={
+                "name": asset.name,
+                "quantity_available": asset.quantity_available,
+                "is_active": asset.is_active,
+            },
+        )
+
+    def perform_destroy(self, instance):
+        asset_id = instance.id
+        asset_name = instance.name
+        super().perform_destroy(instance)
+        record_audit(
+            actor=self.request.user,
+            action="asset.deleted",
+            target_model="CompanyAsset",
+            target_id=asset_id,
+            details={"name": asset_name},
+        )
+
 
 class ServiceOfferingViewSet(_PublicReadAdminWriteViewSet):
     queryset = ServiceOffering.objects.order_by("sort_order", "title")
@@ -244,6 +284,7 @@ class EventViewSet(viewsets.ModelViewSet):
     )
     serializer_class = EventSerializer
     permission_classes = [IsAdminOrStaffReadOnly]
+    http_method_names = ["get", "post", "patch", "put", "delete", "head", "options"]
 
     def perform_create(self, serializer):
         event = serializer.save()
@@ -259,9 +300,39 @@ class EventViewSet(viewsets.ModelViewSet):
             },
         )
 
-    @action(detail=True, methods=["patch", "post"], url_path="allocation")
+    def perform_destroy(self, instance):
+        event_id = instance.id
+        event_name = instance.event_name
+        super().perform_destroy(instance)
+        record_audit(
+            actor=self.request.user,
+            action="event.deleted",
+            target_model="Event",
+            target_id=event_id,
+            details={"event_name": event_name},
+        )
+
+    @action(detail=True, methods=["patch", "post", "delete"], url_path="allocation")
+    @transaction.atomic
     def update_allocation(self, request, pk=None):
         event = self.get_object()
+
+        if request.method == "DELETE":
+            event.asset_kit = ""
+            event.asset_allocations = []
+            event.status = Event.Status.SCHEDULED
+            event.save(update_fields=["asset_kit", "asset_allocations", "status"])
+            event.allocation_items.all().delete()
+            record_audit(
+                actor=request.user,
+                action="event.allocation_cleared",
+                target_model="Event",
+                target_id=event.id,
+                details={"status": event.status},
+            )
+            serializer = self.get_serializer(event, context={"request": request})
+            return Response(serializer.data)
+
         gate_error = _allocation_gate_error(event)
         if gate_error:
             return Response({"detail": gate_error}, status=status.HTTP_403_FORBIDDEN)
@@ -273,18 +344,20 @@ class EventViewSet(viewsets.ModelViewSet):
             context={"request": request},
         )
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        updated_event = serializer.save()
         record_audit(
             actor=request.user,
             action="event.allocation_updated",
             target_model="Event",
-            target_id=event.id,
+            target_id=updated_event.id,
             details={
-                "food_menu": event.food_menu,
-                "asset_kit": event.asset_kit,
-                "staff_count": event.staff_count,
-                "internal_budget": str(event.internal_budget)
-                if event.internal_budget is not None
+                "food_menu": updated_event.food_menu,
+                "asset_kit": updated_event.asset_kit,
+                "asset_allocations": updated_event.asset_allocations,
+                "staff_count": updated_event.staff_count,
+                "status": updated_event.status,
+                "internal_budget": str(updated_event.internal_budget)
+                if updated_event.internal_budget is not None
                 else None,
             },
         )
@@ -534,11 +607,7 @@ class EventAllocationItemViewSet(viewsets.ModelViewSet):
                 or normalized.get("item")
                 or ""
             )
-            quantity = (
-                normalized.get("quantity")
-                or normalized.get("qty")
-                or ""
-            )
+            quantity = normalized.get("quantity") or normalized.get("qty") or ""
             unit_price = (
                 normalized.get("amount")
                 or normalized.get("unit_price")
@@ -572,9 +641,7 @@ class EventAllocationItemViewSet(viewsets.ModelViewSet):
                 item = serializer.save(event=event)
                 created_items.append(self.get_serializer(item).data)
             else:
-                errors.append(
-                    f"Row {row_index}: {serializer.errors}"
-                )
+                errors.append(f"Row {row_index}: {serializer.errors}")
 
         status_code = (
             status.HTTP_201_CREATED if created_items else status.HTTP_400_BAD_REQUEST

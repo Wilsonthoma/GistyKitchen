@@ -61,24 +61,47 @@ class ServiceOfferingSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceOffering
         fields = [
-            "id", "title", "slug", "summary", "image", "resolved_image_url",
-            "video", "resolved_video_url",
-            "remove_image", "remove_video",
-            "icon_key", "overview", "who_for", "where", "included",
-            "pricing_summary", "next_step", "cta_primary", "cta_secondary",
-            "is_active", "sort_order",
+            "id",
+            "title",
+            "slug",
+            "summary",
+            "image",
+            "resolved_image_url",
+            "video",
+            "resolved_video_url",
+            "remove_image",
+            "remove_video",
+            "icon_key",
+            "overview",
+            "who_for",
+            "where",
+            "included",
+            "pricing_summary",
+            "next_step",
+            "cta_primary",
+            "cta_secondary",
+            "is_active",
+            "sort_order",
         ]
 
     def get_resolved_image_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.image and hasattr(obj.image, "url"):
-            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+            return (
+                request.build_absolute_uri(obj.image.url)
+                if request
+                else obj.image.url
+            )
         return ""
 
     def get_resolved_video_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.video and hasattr(obj.video, "url"):
-            return request.build_absolute_uri(obj.video.url) if request else obj.video.url
+            return (
+                request.build_absolute_uri(obj.video.url)
+                if request
+                else obj.video.url
+            )
         return ""
 
     def validate_slug(self, value):
@@ -109,7 +132,9 @@ class ServiceOfferingSerializer(serializers.ModelSerializer):
 
 
 class MenuItemSerializer(serializers.ModelSerializer):
-    category_label = serializers.CharField(source="get_category_display", read_only=True)
+    category_label = serializers.CharField(
+        source="get_category_display", read_only=True
+    )
     resolved_image_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -133,7 +158,11 @@ class MenuItemSerializer(serializers.ModelSerializer):
     def get_resolved_image_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.image and hasattr(obj.image, "url"):
-            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+            return (
+                request.build_absolute_uri(obj.image.url)
+                if request
+                else obj.image.url
+            )
         return ""
 
 
@@ -161,7 +190,11 @@ class CateringPackageSerializer(serializers.ModelSerializer):
     def get_resolved_image_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.image and hasattr(obj.image, "url"):
-            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+            return (
+                request.build_absolute_uri(obj.image.url)
+                if request
+                else obj.image.url
+            )
         return ""
 
 
@@ -197,7 +230,11 @@ class GalleryItemSerializer(serializers.ModelSerializer):
     def _build_media_url(self, file_field):
         request = self.context.get("request")
         if file_field and hasattr(file_field, "url"):
-            return request.build_absolute_uri(file_field.url) if request else file_field.url
+            return (
+                request.build_absolute_uri(file_field.url)
+                if request
+                else file_field.url
+            )
         return ""
 
     def get_resolved_image_url(self, obj) -> str:
@@ -260,7 +297,11 @@ class BlogPostSerializer(serializers.ModelSerializer):
     def get_resolved_image_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.image and hasattr(obj.image, "url"):
-            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+            return (
+                request.build_absolute_uri(obj.image.url)
+                if request
+                else obj.image.url
+            )
         return ""
 
 
@@ -276,7 +317,9 @@ class CustomerSerializer(serializers.ModelSerializer):
 
 class InstallmentSerializer(serializers.ModelSerializer):
     customer_name = serializers.CharField(source="event.customer.name", read_only=True)
-    customer_phone = serializers.CharField(source="event.customer.phone", read_only=True)
+    customer_phone = serializers.CharField(
+        source="event.customer.phone", read_only=True
+    )
     event_name = serializers.CharField(source="event.event_name", read_only=True)
 
     class Meta:
@@ -295,7 +338,12 @@ class InstallmentSerializer(serializers.ModelSerializer):
             "mpesa_receipt",
             "paid_at",
         ]
-        read_only_fields = ["status", "checkout_request_id", "mpesa_receipt", "paid_at"]
+        read_only_fields = [
+            "status",
+            "checkout_request_id",
+            "mpesa_receipt",
+            "paid_at",
+        ]
 
 
 class EventAllocationItemSerializer(serializers.ModelSerializer):
@@ -337,12 +385,23 @@ class EventAllocationDocumentSerializer(serializers.ModelSerializer):
             "file_size",
             "uploaded_at",
         ]
-        read_only_fields = ["id", "event", "document_url", "original_name", "file_size", "uploaded_at"]
+        read_only_fields = [
+            "id",
+            "event",
+            "document_url",
+            "original_name",
+            "file_size",
+            "uploaded_at",
+        ]
 
     def get_document_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.document and hasattr(obj.document, "url"):
-            return request.build_absolute_uri(obj.document.url) if request else obj.document.url
+            return (
+                request.build_absolute_uri(obj.document.url)
+                if request
+                else obj.document.url
+            )
         return ""
 
 
@@ -356,7 +415,7 @@ class EventSerializer(serializers.ModelSerializer):
         max_digits=12,
         decimal_places=2,
         write_only=True,
-        required=True,
+        required=False,
     )
     agreement_signed = serializers.BooleanField(write_only=True, required=False)
     installment_count = serializers.IntegerField(
@@ -364,6 +423,15 @@ class EventSerializer(serializers.ModelSerializer):
     )
     assets = serializers.ListField(
         child=serializers.CharField(max_length=150),
+        write_only=True,
+        required=False,
+    )
+    asset_allocations = serializers.ListField(
+        child=serializers.DictField(),
+        required=False,
+    )
+    products = serializers.ListField(
+        child=serializers.DictField(),
         write_only=True,
         required=False,
     )
@@ -394,6 +462,8 @@ class EventSerializer(serializers.ModelSerializer):
             "food_menu",
             "asset_kit",
             "assets",
+            "asset_allocations",
+            "products",
             "selected_assets",
             "staff_count",
             "internal_budget",
@@ -423,6 +493,12 @@ class EventSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         data["client_name"] = instance.customer.name
         data["client_phone"] = instance.customer.phone
+        if "asset_allocations" not in data or not isinstance(
+            data["asset_allocations"], list
+        ):
+            data["asset_allocations"] = [
+                {"name": name, "quantity": 1} for name in data.get("selected_assets", [])
+            ]
         return data
 
     def get_selected_assets(self, obj) -> list[str]:
@@ -485,23 +561,98 @@ class EventSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Deposit cannot be negative.")
         return value
 
+    def _normalize_asset_allocations(self, raw_allocations, fallback_names):
+        normalized = []
+        seen = set()
+
+        for item in raw_allocations or []:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or item.get("asset_name") or "").strip()
+            if not name:
+                continue
+            key = name.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+
+            raw_qty = item.get("quantity", 1)
+            try:
+                qty = int(raw_qty)
+            except (TypeError, ValueError) as exc:
+                raise serializers.ValidationError(
+                    {"asset_allocations": f"Invalid quantity for {name}."}
+                ) from exc
+
+            if qty < 1:
+                raise serializers.ValidationError(
+                    {
+                        "asset_allocations": (
+                            f"Allocated quantity for {name} must be at least 1."
+                        )
+                    }
+                )
+
+            asset_obj = None
+            asset_id = item.get("asset_id")
+            if asset_id is not None:
+                asset_obj = CompanyAsset.objects.filter(pk=asset_id).first()
+            if asset_obj is None:
+                asset_obj = CompanyAsset.objects.filter(name__iexact=name).first()
+
+            if asset_obj is not None and asset_obj.quantity_available is not None:
+                if qty > asset_obj.quantity_available:
+                    raise serializers.ValidationError(
+                        {
+                            "asset_allocations": (
+                                f"Allocated quantity for {name} ({qty}) exceeds "
+                                f"available stock ({asset_obj.quantity_available})."
+                            )
+                        }
+                    )
+
+            normalized.append(
+                {
+                    "asset_id": asset_obj.id if asset_obj else asset_id,
+                    "name": asset_obj.name if asset_obj else name,
+                    "quantity": qty,
+                }
+            )
+
+        if not normalized and fallback_names:
+            for raw_name in fallback_names:
+                name = (raw_name or "").strip()
+                key = name.lower()
+                if name and key not in seen:
+                    seen.add(key)
+                    normalized.append({"asset_id": None, "name": name, "quantity": 1})
+
+        return normalized
+
     def validate(self, attrs):
         if "agreement_signed" in attrs and "agreement_confirmed" not in attrs:
             attrs["agreement_confirmed"] = attrs.pop("agreement_signed")
         else:
             attrs.pop("agreement_signed", None)
 
-        if "assets" in attrs and "asset_kit" not in attrs:
-            cleaned_assets = []
-            seen = set()
-            for asset_name in attrs.pop("assets", []):
-                name = (asset_name or "").strip()
-                if name and name.lower() not in seen:
-                    seen.add(name.lower())
-                    cleaned_assets.append(name)
-            attrs["asset_kit"] = ", ".join(cleaned_assets)
-        else:
-            attrs.pop("assets", None)
+        raw_assets = attrs.pop("assets", None)
+        raw_allocations = attrs.pop("asset_allocations", None)
+
+        if raw_allocations is not None or raw_assets is not None:
+            fallback = (
+                raw_assets
+                if raw_assets is not None
+                else [
+                    p.strip()
+                    for p in (attrs.get("asset_kit") or "").split(",")
+                    if p.strip()
+                ]
+            )
+            normalized_allocs = self._normalize_asset_allocations(
+                raw_allocations, fallback
+            )
+            attrs["_normalized_asset_allocations"] = normalized_allocs
+            attrs["asset_kit"] = ", ".join(entry["name"] for entry in normalized_allocs)
 
         raw_slug = (attrs.get("service_slug") or "").strip().lower()
         raw_type = (attrs.get("event_type") or "").strip().lower()
@@ -513,8 +664,12 @@ class EventSerializer(serializers.ModelSerializer):
             attrs["event_type"] = map_service_slug_to_event_type(raw_type)
 
         if self.instance is None:
-            name = (attrs.get("client_name") or attrs.get("customer_name") or "").strip()
-            phone = (attrs.get("client_phone") or attrs.get("customer_phone") or "").strip()
+            name = (
+                attrs.get("client_name") or attrs.get("customer_name") or ""
+            ).strip()
+            phone = (
+                attrs.get("client_phone") or attrs.get("customer_phone") or ""
+            ).strip()
             if not name or not phone:
                 raise serializers.ValidationError(
                     "Both client name and phone number are required."
@@ -535,6 +690,11 @@ class EventSerializer(serializers.ModelSerializer):
                     }
                 )
 
+            if "deposit_amount" not in attrs or attrs["deposit_amount"] is None:
+                raise serializers.ValidationError(
+                    {"deposit_amount": "Deposit amount is required."}
+                )
+
             total_quote = attrs.get("total_quote")
             deposit_amount = attrs.get("deposit_amount")
             if total_quote is not None and deposit_amount is not None:
@@ -543,7 +703,13 @@ class EventSerializer(serializers.ModelSerializer):
                         {"deposit_amount": "Deposit cannot exceed total quote."}
                     )
         else:
-            fulfillment_fields = {"food_menu", "asset_kit", "staff_count", "internal_budget"}
+            fulfillment_fields = {
+                "food_menu",
+                "asset_kit",
+                "_normalized_asset_allocations",
+                "staff_count",
+                "internal_budget",
+            }
             if fulfillment_fields.intersection(attrs.keys()):
                 agreement_ok = attrs.get(
                     "agreement_confirmed", self.instance.agreement_confirmed
@@ -553,6 +719,7 @@ class EventSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError(
                         "Fulfillment allocation requires a confirmed agreement and an initial payment."
                     )
+
         return attrs
 
     @transaction.atomic
@@ -563,6 +730,8 @@ class EventSerializer(serializers.ModelSerializer):
         validated_data.pop("client_phone", None)
         validated_data.pop("customer_name", None)
         validated_data.pop("customer_phone", None)
+        validated_data.pop("products", None)
+        validated_data.pop("_normalized_asset_allocations", None)
 
         deposit_amount = validated_data.pop("deposit_amount").quantize(
             Decimal("0.01"), rounding=ROUND_HALF_UP
@@ -576,6 +745,9 @@ class EventSerializer(serializers.ModelSerializer):
         if not created and name and customer.name != name:
             customer.name = name
             customer.save(update_fields=["name"])
+
+        if not validated_data.get("status"):
+            validated_data["status"] = "scheduled"
 
         event = Event.objects.create(customer=customer, **validated_data)
 
@@ -601,7 +773,9 @@ class EventSerializer(serializers.ModelSerializer):
 
         remaining = (event.total_quote - deposit_amount).quantize(Decimal("0.01"))
         if remaining > Decimal("0.00"):
-            splits = max(1, installment_count - (1 if deposit_amount > Decimal("0.00") else 0))
+            splits = max(
+                1, installment_count - (1 if deposit_amount > Decimal("0.00") else 0)
+            )
             base_part = (remaining / Decimal(splits)).quantize(
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
@@ -621,7 +795,8 @@ class EventSerializer(serializers.ModelSerializer):
                 due = (
                     end_date
                     if splits == 1
-                    else today + timedelta(days=round(span_days * (idx + 1) / splits))
+                    else today
+                    + timedelta(days=round(span_days * (idx + 1) / splits))
                 )
                 Installment.objects.create(
                     event=event,
@@ -629,6 +804,40 @@ class EventSerializer(serializers.ModelSerializer):
                     amount=amt,
                     due_date=due,
                     status=Installment.Status.PENDING,
+                )
+
+        return event
+
+    @transaction.atomic
+    def update(self, instance, validated_data):
+        products = validated_data.pop("products", None)
+        normalized_allocs = validated_data.pop("_normalized_asset_allocations", None)
+
+        if normalized_allocs is not None:
+            if len(normalized_allocs) > 0 and "status" not in validated_data:
+                validated_data["status"] = "allocated"
+            elif len(normalized_allocs) == 0 and "status" not in validated_data:
+                validated_data["status"] = "scheduled"
+
+        event = super().update(instance, validated_data)
+
+        if products is not None:
+            event.allocation_items.all().delete()
+            for row in products:
+                if not isinstance(row, dict):
+                    continue
+                prod_name = str(row.get("product_name") or "").strip()
+                if not prod_name:
+                    continue
+                qty = max(1, int(row.get("quantity") or 1))
+                unit_price = Decimal(str(row.get("unit_price") or "0.00")).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+                EventAllocationItem.objects.create(
+                    event=event,
+                    product_name=prod_name,
+                    quantity=qty,
+                    unit_price=unit_price,
                 )
 
         return event
@@ -644,7 +853,9 @@ class InquirySerializer(serializers.ModelSerializer):
     package_name = serializers.CharField(
         write_only=True, required=False, max_length=150
     )
-    guest_count = serializers.IntegerField(write_only=True, required=False, min_value=0)
+    guest_count = serializers.IntegerField(
+        write_only=True, required=False, min_value=0
+    )
     converted_event_name = serializers.CharField(
         source="converted_event.event_name", read_only=True
     )
