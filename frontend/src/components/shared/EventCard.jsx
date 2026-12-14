@@ -114,6 +114,14 @@ export default function EventCard({
     }
   };
 
+  const handleKeyDown = (e) => {
+    if (!onSelect) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleCardClick();
+    }
+  };
+
   const cardSurfaceStyle = {
     backgroundColor: isDark ? "#3A3A3A" : "#ffffff",
     borderColor: isDark ? "#4B5563" : "#f1f5f9",
@@ -137,12 +145,18 @@ export default function EventCard({
     borderColor: isDark ? "#4B5563" : "#f1f5f9",
   };
 
+  const isInteractive = Boolean(onSelect || href);
+
   return (
     <article
       onClick={onSelect ? handleCardClick : undefined}
+      onKeyDown={isInteractive ? handleKeyDown : undefined}
+      tabIndex={isInteractive ? 0 : -1}
+      role={isInteractive ? "button" : "article"}
+      aria-label={title}
       style={cardSurfaceStyle}
-      className={`group relative flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border text-left transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#f59e0b] hover:shadow-[0_0_0_2px_#f59e0b,0_12px_20px_-8px_rgba(0,0,0,0.18)] ${
-        onSelect || href ? "cursor-pointer" : ""
+      className={`group relative flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border text-left transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#f59e0b] hover:shadow-[0_0_0_2px_#f59e0b,0_12px_20px_-8px_rgba(0,0,0,0.18)] focus-visible:outline-2 focus-visible:outline-[var(--gk-red)] focus-visible:outline-offset-2 ${
+        isInteractive ? "cursor-pointer" : ""
       } ${className}`}
     >
       <div
@@ -163,6 +177,7 @@ export default function EventCard({
             loop
             playsInline
             preload="none"
+            aria-label={`Video: ${title}`}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
         ) : showImage ? (
@@ -212,6 +227,7 @@ export default function EventCard({
               onSave(id);
             }}
             aria-pressed={isSaved}
+            aria-label={isSaved ? savedLabel : saveLabel}
             style={{
               backgroundColor: isSaved
                 ? "#ef4444"

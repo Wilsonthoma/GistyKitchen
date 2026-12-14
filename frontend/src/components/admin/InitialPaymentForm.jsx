@@ -1,33 +1,50 @@
 import { useEffect, useRef, useState } from "react";
 import { cateringApi } from "../../api/client";
+import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { formatKes } from "../../utils/formatters";
 
 const STK_WINDOW_SECONDS = 300; // 5 minutes
 
-const LABELS = {
-  payment: "Payment",
-  phone: "Phone",
-  amount: "Amount",
-  plan: "Plan",
-  method: "Method",
-  full: "Full",
-  installment: "Installment",
-  mpesa: "Mpesa",
-  cash: "Cash",
-  waiting: "Waiting",
-  expired: "Expired",
-  paid: "Paid",
-  failed: "Failed",
-  sending: "Sending",
-  saving: "Saving",
-  done: "Done",
-  later: "Later",
+const TRANSLATIONS = {
+  en: {
+    payment: "Payment",
+    phone: "Phone",
+    amount: "Amount",
+    plan: "Plan",
+    method: "Method",
+    full: "Full",
+    installment: "Installment",
+    mpesa: "M-Pesa",
+    cash: "Cash",
+    waiting: "Waiting for M-Pesa confirmation...",
+    expired: "Payment window expired",
+    paid: "Paid",
+    failed: "Payment request failed",
+    sending: "Sending...",
+    saving: "Saving...",
+    done: "Done",
+    later: "Later",
+  },
+  sw: {
+    payment: "Malipo",
+    phone: "Simu",
+    amount: "Kiasi",
+    plan: "Mpango",
+    method: "Njia",
+    full: "Kamili",
+    installment: "Awamu",
+    mpesa: "M-Pesa",
+    cash: "Taslimu",
+    waiting: "Inasubiri uthibitisho wa M-Pesa...",
+    expired: "Muda wa malipo umeisha",
+    paid: "Imelipwa",
+    failed: "Ombi la malipo limeshindwa",
+    sending: "Inatuma...",
+    saving: "Inahifadhi...",
+    done: "Imekamilika",
+    later: "Baadaye",
+  },
 };
-
-function t(key) {
-  if (key == null || key === "") return "";
-  return LABELS[key] ?? String(key);
-}
 
 function formatCountdown(totalSeconds) {
   const safe = Math.max(0, Number(totalSeconds || 0));
@@ -52,6 +69,14 @@ export default function InitialPaymentForm({
   onDismiss,
   onPaymentConfirmed,
 }) {
+  const { language } = usePublicLanguage();
+  const dict = TRANSLATIONS[language === "sw" ? "sw" : "en"];
+
+  function t(key) {
+    if (key == null || key === "") return "";
+    return dict[key] ?? TRANSLATIONS.en[key] ?? String(key);
+  }
+
   const [phone, setPhone] = useState(payment?.phone || "");
   const [cashAmount, setCashAmount] = useState(
     payment?.amount != null ? String(payment.amount) : ""
@@ -162,6 +187,7 @@ export default function InitialPaymentForm({
     pollIntervalRef.current = setInterval(checkPaymentStatus, 4000);
 
     return () => clearStkTimers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stkState, payment]);
 
   if (!payment) return null;
@@ -202,7 +228,11 @@ export default function InitialPaymentForm({
     setPaymentBusy("stk");
     try {
       if (payment.installmentId != null) {
-        await cateringApi.requestStkPush(payment.installmentId, targetPhone);
+        await cateringApi.requestStkPush(
+          payment.installmentId,
+          targetPhone,
+          activeAmount
+        );
       }
       setStkState("waiting");
       setSecondsLeft(STK_WINDOW_SECONDS);

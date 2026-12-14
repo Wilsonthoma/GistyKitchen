@@ -1,4 +1,4 @@
-import {
+﻿import {
   lazy,
   Suspense,
   useCallback,
@@ -13,7 +13,6 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { PublicLanguageProvider } from "./context/PublicLanguageContext";
 import { STANDARD_SERVICE_SLUGS } from "./config/publicServices";
 import { authApi, cateringApi, usersApi } from "./api/client";
-import ThemeToggle from "./components/shared/ThemeToggle";
 import LoadingSpinner from "./components/shared/LoadingSpinner";
 import LoginView from "./components/shared/LoginView";
 import AdminDashboard from "./components/admin/AdminDashboard";
@@ -226,7 +225,10 @@ function GistyKitchenApp() {
         if (target.dataset.publicAos === "true") return;
 
         target.dataset.publicAos = "true";
-        target.setAttribute("data-aos", AOS_DIRECTIONS[index % AOS_DIRECTIONS.length]);
+        target.setAttribute(
+          "data-aos",
+          AOS_DIRECTIONS[index % AOS_DIRECTIONS.length]
+        );
         target.setAttribute("data-aos-delay", String((index % 4) * 80));
         updated = true;
       });
@@ -402,7 +404,9 @@ function GistyKitchenApp() {
       resolvedUser = await authApi.me();
     }
     if (!isValidUser(resolvedUser)) {
-      setWorkspaceError("Login succeeded, but session user could not be loaded.");
+      setWorkspaceError(
+        "Login succeeded, but session user could not be loaded."
+      );
       return;
     }
     setUser(resolvedUser);
@@ -426,29 +430,34 @@ function GistyKitchenApp() {
     setWorkspaceError("");
   }
 
-  const handleSelectPublicPage = useCallback((page) => {
-    const normalizedPage = String(page || "home").toLowerCase();
-    const targetPage = PUBLIC_PAGES.has(normalizedPage)
-      ? normalizedPage
-      : "home";
-    setMode("public");
-    setShowLogin(false);
-    setPublicPage(targetPage);
-    if (targetPage === "contact") {
-      setContactSourcePage(publicPage);
-    }
-    if (SERVICE_SLUGS.has(targetPage)) {
-      setSelectedServiceSlug(targetPage);
-    }
-    setSelectedPackage("");
-    setConsultationMode(false);
-    writePathRoute("public", targetPage);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [publicPage]);
+  const handleSelectPublicPage = useCallback(
+    (page) => {
+      const normalizedPage = String(page || "home").toLowerCase();
+      const targetPage = PUBLIC_PAGES.has(normalizedPage)
+        ? normalizedPage
+        : "home";
+      setMode("public");
+      setShowLogin(false);
+      setPublicPage(targetPage);
+      if (targetPage === "contact") {
+        setContactSourcePage(publicPage);
+      }
+      if (SERVICE_SLUGS.has(targetPage)) {
+        setSelectedServiceSlug(targetPage);
+      }
+      setSelectedPackage("");
+      setConsultationMode(false);
+      writePathRoute("public", targetPage);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [publicPage]
+  );
 
   const handleOpenServicePage = useCallback(
     (serviceSlug) => {
-      const slug = String(serviceSlug || "").trim().toLowerCase();
+      const slug = String(serviceSlug || "")
+        .trim()
+        .toLowerCase();
       if (!slug) return;
       if (SERVICE_SLUGS.has(slug)) {
         handleSelectPublicPage(slug);
@@ -474,16 +483,19 @@ function GistyKitchenApp() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
-  const handleBookPackage = useCallback((pkgName, options = {}) => {
-    setSelectedPackage(pkgName || "");
-    setConsultationMode(Boolean(options?.customMenu));
-    setContactSourcePage(publicPage);
-    setMode("public");
-    setShowLogin(false);
-    setPublicPage("contact");
-    writePathRoute("public", "contact");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [publicPage]);
+  const handleBookPackage = useCallback(
+    (pkgName, options = {}) => {
+      setSelectedPackage(pkgName || "");
+      setConsultationMode(Boolean(options?.customMenu));
+      setContactSourcePage(publicPage);
+      setMode("public");
+      setShowLogin(false);
+      setPublicPage("contact");
+      writePathRoute("public", "contact");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [publicPage]
+  );
 
   async function handleOpenPortal() {
     setMode("portal");
@@ -503,16 +515,7 @@ function GistyKitchenApp() {
   }
 
   if (showLogin && !authenticated) {
-    return (
-      <div className="gk-page min-h-screen flex flex-col">
-        <div className="max-w-6xl w-full mx-auto px-6 pt-6 flex justify-end">
-          <ThemeToggle />
-        </div>
-        <div className="flex-1 flex items-center justify-center px-4">
-          <LoginView onLoginSuccess={handleLoginSuccess} />
-        </div>
-      </div>
-    );
+    return <LoginView onLoginSuccess={handleLoginSuccess} />;
   }
 
   if (mode === "portal" && authenticated) {
@@ -543,6 +546,10 @@ function GistyKitchenApp() {
 
   return (
     <div className="gk-page flex flex-col pt-16 md:pt-[70px]">
+      <a href="#main-content" className="gk-skip-link">
+        Skip to main content
+      </a>
+
       <Navbar
         activePage={publicPage}
         onSelectPage={handleSelectPublicPage}
@@ -551,7 +558,10 @@ function GistyKitchenApp() {
         onLogout={handleLogout}
       />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 pt-6">
+      <main
+        id="main-content"
+        className="flex-1 max-w-6xl w-full mx-auto px-6 pt-6"
+      >
         <div key={publicPage} ref={publicMotionRoot}>
           <Suspense fallback={<LoadingSpinner label="Loading page..." />}>
             {publicPage === "home" && (
@@ -597,9 +607,7 @@ function GistyKitchenApp() {
               <OnsiteCrewCleanupPage {...sharedServiceProps} />
             )}
             {publicPage === "menus" && (
-              <MenusPage
-                onBookInquiry={handleBookPackage}
-              />
+              <MenusPage onBookInquiry={handleBookPackage} />
             )}
             {publicPage === "gallery" && <GalleryPage />}
             {publicPage === "pricing" && (

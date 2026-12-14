@@ -3,45 +3,60 @@ import { cateringApi } from "../../api/client";
 import { formatKes, formatShortDate } from "../../utils/formatters";
 
 const LABELS = {
-  // Shared / actions
   events: "Events",
   schedule: "Schedule",
   back: "Back",
   all: "All",
-  empty: "Empty",
-  saving: "Saving",
+  empty: "No events found.",
+  saving: "Saving...",
   save: "Save",
-  sending: "Sending",
-  failed: "Failed",
+  sending: "Sending...",
+  failed: "Action failed.",
   paid: "Paid",
   partial: "Partial",
   unpaid: "Unpaid",
   agreed: "Agreed",
   pending: "Pending",
+  scheduled: "Scheduled",
+  allocated: "Allocated",
   locked: "Locked",
+  lockedMsg:
+    "Allocation is locked until the agreement is confirmed and a payment is recorded.",
   full: "Full",
   installment: "Installment",
-  installments: "Installments",
-  mpesa: "Mpesa",
+  mpesa: "M-Pesa",
   cash: "Cash",
-  phone: "Phone",
-  amount: "Amount",
-  saved: "Saved",
-  // Allocation
+  phone: "Phone number is required.",
+  amount: "Enter a valid amount.",
+  saved: "Saved.",
   allocation: "Allocation",
+  editAllocation: "Edit Allocation",
+  deleteAllocation: "Delete Allocation",
+  deleteEvent: "Delete Event",
+  allocationDeleted: "Allocation deleted. Event status set to scheduled.",
+  eventDeleted: "Event deleted.",
   menu: "Menu",
   assets: "Assets",
+  allocatedQty: "Allocated Qty",
+  available: "available",
+  noAssets: "No company assets available.",
   staff: "Staff",
-  share: "Share",
-  budget: "Budget",
-  // Payment
+  products: "Products & Quantities",
+  addRow: "Add Product Row",
+  remove: "Remove",
+  product: "Product",
+  qty: "Qty",
+  unitPrice: "Unit Price (KES)",
+  productsTotal: "Products Total",
+  documentUpload: "Upload Document (CSV, PDF, DOC, XLSX)",
+  uploadDocBtn: "Upload Document",
+  docUploaded: "Document uploaded and recorded.",
+  docRequired: "Choose a document file first.",
   payment: "Payment",
   method: "Method",
   quote: "Quote",
   balance: "Balance",
   event: "Event",
-  agreement: "Agreement",
-  // Service slugs
   "weddings-receptions": "Weddings & Receptions",
   "corporate-conferences": "Corporate Conferences",
   "graduations-family-gatherings": "Graduations & Family Gatherings",
@@ -75,9 +90,77 @@ const allocFieldClass =
   "w-full min-w-0 rounded-lg border px-2 sm:px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-medium outline-none tabular-nums";
 
 const inputStyle = {
-  borderColor: "var(--gk-border)",
-  backgroundColor: "var(--gk-white)",
+  borderColor: "var(--gk-input-border)",
+  backgroundColor: "var(--gk-input-bg)",
+  color: "var(--gk-text-body)",
 };
+
+function emptyProductRow() {
+  return { product_name: "", quantity: "1", unit_price: "" };
+}
+
+function normalizeAssetEntry(entry) {
+  if (!entry) return null;
+  if (typeof entry === "string") {
+    const name = entry.trim();
+    return name ? { id: null, name, quantity: 1 } : null;
+  }
+  const name = String(entry.asset_name || entry.name || entry.title || "").trim();
+  if (!name) return null;
+  const id = entry.asset_id ?? entry.asset ?? entry.id ?? null;
+  const qty = Math.max(1, Math.floor(Number(entry.quantity ?? 1) || 1));
+  return { id, name, quantity: qty };
+}
+
+function parseInitialAssetQuantities(ev) {
+  const map = {};
+  const listSource = Array.isArray(ev?.asset_allocations)
+    ? ev.asset_allocations
+    : Array.isArray(ev?.allocated_assets)
+    ? ev.allocated_assets
+    : Array.isArray(ev?.assets)
+    ? ev.assets
+    : [];
+
+  for (const item of listSource) {
+    const norm = normalizeAssetEntry(item);
+    if (norm) {
+      map[norm.name] = norm.quantity;
+    }
+  }
+
+  if (Object.keys(map).length === 0) {
+    if (Array.isArray(ev?.asset_kit)) {
+      for (const s of ev.asset_kit) {
+        const name = String(s || "").trim();
+        if (name) map[name] = 1;
+      }
+    } else if (typeof ev?.asset_kit === "string" && ev.asset_kit.trim()) {
+      for (const s of ev.asset_kit.split(",")) {
+        const name = s.trim();
+        if (name) map[name] = 1;
+      }
+    }
+  }
+
+  return map;
+}
+
+function parseInitialProducts(ev) {
+  const source = Array.isArray(ev?.products)
+    ? ev.products
+    : Array.isArray(ev?.allocation_items)
+    ? ev.allocation_items
+    : [];
+  if (source.length > 0) {
+    return source.map((item) => ({
+      product_name: item.product_name || item.name || "",
+      quantity: item.quantity != null ? String(item.quantity) : "1",
+      unit_price: item.unit_price != null ? String(item.unit_price) : "",
+    }));
+  }
+  return [emptyProductRow()];
+}
 
 function getEventSummary(ev) {
   const quoted = Number(ev.total_quote || 0);
@@ -118,6 +201,7 @@ function getEventSummary(ev) {
     : "full";
 
   const statusKey = balance <= 0 ? "paid" : paidFlag ? "partial" : "unpaid";
+  const workflowStatus = String(ev?.status || "scheduled").toLowerCase();
   const rawService = ev.service_slug || ev.event_type || "";
   const serviceLabel = rawService
     ? formatDynamicLabel(rawService)
@@ -148,6 +232,7 @@ function getEventSummary(ev) {
     plan,
     method,
     statusKey,
+    workflowStatus,
     rawService,
     serviceLabel,
     clientName: ev.client_name || ev.customer?.name || "",
@@ -170,6 +255,7 @@ export default function EventsAndInstallments({
   const [busyKey, setBusyKey] = useState("");
   const [watchingStkId, setWatchingStkId] = useState(null);
   const [allocations, setAllocations] = useState({});
+  const [documentsByEvent, setDocumentsByEvent] = useState({});
   const [catalogMenus, setCatalogMenus] = useState([]);
   const [catalogAssets, setCatalogAssets] = useState([]);
   const [message, setMessage] = useState("");
@@ -191,9 +277,10 @@ export default function EventsAndInstallments({
         if (typeof cateringApi.listAssets === "function") {
           const assetRes = await cateringApi.listAssets();
           if (active) {
-            setCatalogAssets(
-              Array.isArray(assetRes) ? assetRes : assetRes?.results || []
-            );
+            const rows = Array.isArray(assetRes)
+              ? assetRes
+              : assetRes?.results || [];
+            setCatalogAssets(rows.filter((item) => item.is_active !== false));
           }
         }
       } catch {
@@ -255,15 +342,41 @@ export default function EventsAndInstallments({
     [catalogMenus]
   );
 
-  const assetChoices = useMemo(
-    () =>
-      catalogAssets
-        .map((item) =>
-          typeof item === "string" ? item : item?.name || item?.title || ""
-        )
-        .filter(Boolean),
-    [catalogAssets]
-  );
+  const allAssetOptions = useMemo(() => {
+    const map = new Map();
+
+    catalogAssets.forEach((item) => {
+      if (typeof item === "string") {
+        const name = item.trim();
+        if (name && !map.has(name)) {
+          map.set(name, { id: null, name, quantityAvailable: null });
+        }
+        return;
+      }
+      const name = String(item?.name || item?.title || "").trim();
+      if (!name) return;
+      const avail =
+        item?.quantity_available != null
+          ? Math.max(0, Number(item.quantity_available) || 0)
+          : null;
+      map.set(name, {
+        id: item?.id ?? null,
+        name,
+        quantityAvailable: avail,
+      });
+    });
+
+    safeEvents.forEach((ev) => {
+      const initialMap = parseInitialAssetQuantities(ev);
+      Object.keys(initialMap).forEach((name) => {
+        if (!map.has(name)) {
+          map.set(name, { id: null, name, quantityAvailable: null });
+        }
+      });
+    });
+
+    return Array.from(map.values());
+  }, [catalogAssets, safeEvents]);
 
   const filterOptions = useMemo(() => {
     const map = new Map();
@@ -272,6 +385,10 @@ export default function EventsAndInstallments({
       map.set(`status:${s.statusKey}`, {
         value: `status:${s.statusKey}`,
         label: t(s.statusKey),
+      });
+      map.set(`workflow:${s.workflowStatus}`, {
+        value: `workflow:${s.workflowStatus}`,
+        label: formatDynamicLabel(s.workflowStatus),
       });
       map.set(`plan:${s.plan}`, {
         value: `plan:${s.plan}`,
@@ -299,6 +416,7 @@ export default function EventsAndInstallments({
       const s = getEventSummary(ev);
       return (
         selectedFilter === `status:${s.statusKey}` ||
+        selectedFilter === `workflow:${s.workflowStatus}` ||
         selectedFilter === `plan:${s.plan}` ||
         selectedFilter === `service:${s.rawService}`
       );
@@ -343,32 +461,83 @@ export default function EventsAndInstallments({
     const existing = allocations[ev.id] || {};
     return {
       foodMenu: existing.foodMenu ?? ev.food_menu ?? "",
-      assetKit: existing.assetKit ?? ev.asset_kit ?? "",
+      assetQuantities:
+        existing.assetQuantities ?? parseInitialAssetQuantities(ev),
       staffCount:
         existing.staffCount ??
         (ev.staff_count != null ? String(ev.staff_count) : ""),
-      budgetShare:
-        existing.budgetShare ??
-        (ev.internal_budget_share != null
-          ? String(ev.internal_budget_share)
-          : ""),
-      budgetAmount:
-        existing.budgetAmount ??
-        (ev.internal_budget != null ? String(ev.internal_budget) : ""),
-      quoted: Number(ev.total_quote || 0),
+      products: existing.products ?? parseInitialProducts(ev),
     };
   }
 
-  function updateAllocationField(eventId, field, value, quoted = 0) {
+  function updateAllocationDraft(eventId, ev, updater) {
     setAllocations((prev) => {
-      const current = prev[eventId] || {};
-      const next = { ...current, [field]: value };
-      if (field === "budgetShare" && quoted > 0 && value !== "") {
-        next.budgetAmount = String(
-          Math.round((quoted * Number(value || 0)) / 100)
-        );
-      }
+      const base = getAllocationDraft(ev);
+      const current = prev[eventId] ? { ...base, ...prev[eventId] } : base;
+      const next =
+        typeof updater === "function"
+          ? updater(current)
+          : { ...current, ...updater };
       return { ...prev, [eventId]: next };
+    });
+  }
+
+  function toggleAsset(ev, assetOption) {
+    const assetName = assetOption.name;
+    const maxAvail = assetOption.quantityAvailable;
+    updateAllocationDraft(ev.id, ev, (current) => {
+      const nextMap = { ...current.assetQuantities };
+      if (Object.prototype.hasOwnProperty.call(nextMap, assetName)) {
+        delete nextMap[assetName];
+      } else {
+        nextMap[assetName] = maxAvail === 0 ? 0 : 1;
+      }
+      return { ...current, assetQuantities: nextMap };
+    });
+  }
+
+  function setAssetQuantity(ev, assetOption, rawValue) {
+    const assetName = assetOption.name;
+    const maxAvail = assetOption.quantityAvailable;
+    const parsed = Math.floor(Number(rawValue));
+    const clamped = !Number.isFinite(parsed)
+      ? 1
+      : maxAvail != null && maxAvail > 0
+      ? Math.max(1, Math.min(parsed, maxAvail))
+      : Math.max(1, parsed);
+
+    updateAllocationDraft(ev.id, ev, (current) => ({
+      ...current,
+      assetQuantities: {
+        ...current.assetQuantities,
+        [assetName]: clamped,
+      },
+    }));
+  }
+
+  function addProductRow(ev) {
+    updateAllocationDraft(ev.id, ev, (current) => ({
+      ...current,
+      products: [...current.products, emptyProductRow()],
+    }));
+  }
+
+  function updateProductRow(ev, index, field, value) {
+    updateAllocationDraft(ev.id, ev, (current) => ({
+      ...current,
+      products: current.products.map((row, idx) =>
+        idx === index ? { ...row, [field]: value } : row
+      ),
+    }));
+  }
+
+  function removeProductRow(ev, index) {
+    updateAllocationDraft(ev.id, ev, (current) => {
+      const filtered = current.products.filter((_, idx) => idx !== index);
+      return {
+        ...current,
+        products: filtered.length > 0 ? filtered : [emptyProductRow()],
+      };
     });
   }
 
@@ -418,89 +587,169 @@ export default function EventsAndInstallments({
 
   async function handleSaveAllocation(e, ev, unlocked) {
     e.preventDefault();
-    if (!unlocked) return setError(t("locked"));
+    if (!unlocked) return setError(t("lockedMsg"));
 
     const draft = getAllocationDraft(ev);
     const staffCount = Number(draft.staffCount || 0);
-    const budgetAmount = Number(draft.budgetAmount || 0);
-    if (!draft.foodMenu.trim() || staffCount <= 0 || budgetAmount <= 0) {
-      return setError(t("allocation"));
+
+    if (!draft.foodMenu.trim() || staffCount <= 0) {
+      return setError("Select a menu and enter a valid staff count.");
     }
 
+    const assetEntries = Object.entries(draft.assetQuantities)
+      .map(([name, qty]) => {
+        const meta = allAssetOptions.find((a) => a.name === name);
+        return {
+          asset_id: meta?.id ?? null,
+          name,
+          quantity: Math.floor(Number(qty) || 0),
+          maxAvailable: meta?.quantityAvailable ?? null,
+        };
+      })
+      .filter((entry) => entry.name);
+
+    if (assetEntries.length === 0) {
+      return setError(
+        "Select at least one asset and specify its allocated quantity."
+      );
+    }
+
+    for (const entry of assetEntries) {
+      if (entry.quantity < 1) {
+        return setError(
+          `Enter an allocated quantity of at least 1 for ${entry.name}.`
+        );
+      }
+      if (
+        entry.maxAvailable != null &&
+        entry.maxAvailable > 0 &&
+        entry.quantity > entry.maxAvailable
+      ) {
+        return setError(
+          `Allocated quantity for ${entry.name} cannot exceed ${entry.maxAvailable}.`
+        );
+      }
+    }
+
+    const normalizedProducts = draft.products
+      .filter((row) => String(row.product_name || "").trim())
+      .map((row) => {
+        const quantity = Math.max(0, Number(row.quantity || 0));
+        const unitPrice = Math.max(0, Number(row.unit_price || 0));
+        return {
+          product_name: String(row.product_name).trim(),
+          quantity,
+          unit_price: unitPrice,
+          total_amount: quantity * unitPrice,
+        };
+      });
+
+    const assetNames = assetEntries.map((a) => a.name);
     const payload = {
       food_menu: draft.foodMenu.trim(),
-      asset_kit: draft.assetKit.trim(),
+      assets: assetNames,
+      asset_kit: assetNames.join(", "),
+      asset_allocations: assetEntries.map((a) => ({
+        asset_id: a.asset_id,
+        name: a.name,
+        quantity: a.quantity,
+      })),
       staff_count: staffCount,
-      internal_budget: budgetAmount,
-      ...(draft.budgetShare !== ""
-        ? { internal_budget_share: Number(draft.budgetShare) }
-        : {}),
+      products: normalizedProducts,
+      status: "allocated",
     };
 
-    await runAction(`alloc-${ev.id}`, t("saved"), async () => {
-      if (typeof cateringApi.updateEventAllocation === "function") {
-        await cateringApi.updateEventAllocation(ev.id, payload);
+    await runAction(
+      `alloc-${ev.id}`,
+      `${t("saved")} (${t("allocated")})`,
+      async () => {
+        if (typeof cateringApi.updateEventAllocation === "function") {
+          await cateringApi.updateEventAllocation(ev.id, payload);
+        } else if (typeof cateringApi.updateEvent === "function") {
+          await cateringApi.updateEvent(ev.id, payload);
+        }
+      }
+    );
+  }
+
+  async function handleDeleteAllocation(ev) {
+    if (
+      !window.confirm(
+        `Delete allocation for "${ev.event_name}" and set status back to scheduled?`
+      )
+    ) {
+      return;
+    }
+
+    await runAction(`del-alloc-${ev.id}`, t("allocationDeleted"), async () => {
+      if (typeof cateringApi.deleteEventAllocation === "function") {
+        await cateringApi.deleteEventAllocation(ev.id);
+      } else if (typeof cateringApi.updateEventAllocation === "function") {
+        await cateringApi.updateEventAllocation(ev.id, {
+          assets: [],
+          asset_kit: "",
+          asset_allocations: [],
+          items: [],
+          status: "scheduled",
+        });
       } else if (typeof cateringApi.updateEvent === "function") {
-        await cateringApi.updateEvent(ev.id, payload);
+        await cateringApi.updateEvent(ev.id, {
+          assets: [],
+          asset_kit: "",
+          status: "scheduled",
+        });
+      }
+
+      setAllocations((prev) => ({
+        ...prev,
+        [ev.id]: {
+          foodMenu: "",
+          assetQuantities: {},
+          staffCount: "",
+          products: [emptyProductRow()],
+        },
+      }));
+    });
+  }
+
+  async function handleDeleteEvent(ev) {
+    if (
+      !window.confirm(
+        `Permanently delete event "${ev.event_name}"? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    await runAction(`del-ev-${ev.id}`, t("eventDeleted"), async () => {
+      if (typeof cateringApi.deleteEvent === "function") {
+        await cateringApi.deleteEvent(ev.id);
+      } else {
+        throw new Error("Delete event API is not configured.");
+      }
+      if (String(activeScheduleId) === String(ev.id)) {
+        setActiveScheduleId(null);
       }
     });
   }
 
-  function renderChoiceOrInput(ev, draft, field, choices) {
-    const value = draft[field];
-    const onChange = (e) =>
-      updateAllocationField(ev.id, field, e.target.value, draft.quoted);
+  async function handleDocumentUpload(ev, unlocked) {
+    if (!unlocked) return setError(t("lockedMsg"));
+    const file = documentsByEvent[ev.id];
+    if (!file) return setError(t("docRequired"));
 
-    if (choices.length > 0) {
-      return (
-        <select
-          value={value}
-          disabled={!canManageEvents}
-          onChange={onChange}
-          className={allocFieldClass}
-          style={inputStyle}
-        >
-          <option value="">—</option>
-          {value && !choices.includes(value) && (
-            <option value={value}>{value}</option>
-          )}
-          {choices.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
-      );
-    }
+    const formData = new FormData();
+    formData.append("document", file);
+    formData.append("file", file);
 
-    return (
-      <input
-        type="text"
-        disabled={!canManageEvents}
-        value={value}
-        onChange={onChange}
-        className={allocFieldClass}
-        style={inputStyle}
-      />
-    );
-  }
-
-  function renderNumberInput(ev, draft, field, extraProps = {}) {
-    return (
-      <input
-        type="number"
-        min="1"
-        step="1"
-        disabled={!canManageEvents}
-        value={draft[field]}
-        onChange={(e) =>
-          updateAllocationField(ev.id, field, e.target.value, draft.quoted)
-        }
-        className={`${allocFieldClass} tabular-nums`}
-        style={inputStyle}
-        {...extraProps}
-      />
-    );
+    await runAction(`doc-${ev.id}`, t("docUploaded"), async () => {
+      if (typeof cateringApi.uploadAllocationDocument === "function") {
+        await cateringApi.uploadAllocationDocument(ev.id, formData);
+      } else if (typeof cateringApi.uploadAllocationCsv === "function") {
+        await cateringApi.uploadAllocationCsv(ev.id, formData);
+      }
+      setDocumentsByEvent((prev) => ({ ...prev, [ev.id]: null }));
+    });
   }
 
   const isScheduling = activeScheduleId != null;
@@ -584,6 +833,17 @@ export default function EventsAndInstallments({
             const activeAmount =
               sel.plan === "full" ? s.balance : s.installmentAmount;
 
+            const productsSubtotal = draft.products.reduce((sum, row) => {
+              const qty = Number(row.quantity || 0);
+              const price = Number(row.unit_price || 0);
+              return (
+                sum +
+                (Number.isFinite(qty) && Number.isFinite(price)
+                  ? qty * price
+                  : 0)
+              );
+            }, 0);
+
             return (
               <div
                 key={ev.id}
@@ -598,6 +858,15 @@ export default function EventsAndInstallments({
                     <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0">
                       <span className="font-extrabold text-xs sm:text-base break-words">
                         {ev.event_name}
+                      </span>
+                      <span
+                        className={`text-[10px] sm:text-xs ${
+                          s.workflowStatus === "allocated"
+                            ? "gk-badge-black"
+                            : "gk-badge-red"
+                        }`}
+                      >
+                        {formatDynamicLabel(s.workflowStatus)}
                       </span>
                       <span className="gk-badge-black max-w-full truncate text-[10px] sm:text-xs">
                         {s.serviceLabel}
@@ -630,7 +899,7 @@ export default function EventsAndInstallments({
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-4 text-[10px] sm:text-xs tabular-nums pt-2 lg:pt-0 border-t lg:border-t-0 border-stone-100 min-w-0">
+                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-4 text-[10px] sm:text-xs tabular-nums pt-2 lg:pt-0 border-t lg:border-t-0 min-w-0">
                     {[
                       { label: t("quote"), value: formatKes(s.quoted) },
                       { label: t("paid"), value: formatKes(s.paid) },
@@ -660,8 +929,25 @@ export default function EventsAndInstallments({
                       }
                       className="gk-btn gk-btn-black col-span-2 sm:col-span-1 w-full sm:w-auto text-[10px] sm:text-xs py-1.5 px-2.5 sm:px-3"
                     >
-                      {isOpen ? t("back") : t("schedule")}
+                      {isOpen
+                        ? t("back")
+                        : s.workflowStatus === "allocated"
+                        ? t("editAllocation")
+                        : t("schedule")}
                     </button>
+
+                    {canManageEvents && (
+                      <button
+                        type="button"
+                        disabled={busyKey === `del-ev-${ev.id}`}
+                        onClick={() => handleDeleteEvent(ev)}
+                        className="gk-btn gk-btn-white col-span-2 sm:col-span-1 w-full sm:w-auto text-[10px] sm:text-xs py-1.5 px-2.5 sm:px-3"
+                      >
+                        {busyKey === `del-ev-${ev.id}`
+                          ? t("saving")
+                          : t("deleteEvent")}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -759,7 +1045,7 @@ export default function EventsAndInstallments({
                               type="button"
                               disabled={busyKey === `cash-${ev.id}`}
                               onClick={() => handlePayCash(ev, s, sel.plan)}
-                              className="gk-btn gk-btn-white text-[11px] sm:text-xs py-1.5 px-2 sm:px-3 min-w-0 break-words"
+                              className="gk-btn gk-btn-black text-[11px] sm:text-xs py-1.5 px-2 sm:px-3 min-w-0 break-words"
                             >
                               {busyKey === `cash-${ev.id}`
                                 ? t("saving")
@@ -770,102 +1056,427 @@ export default function EventsAndInstallments({
                       )}
                     </div>
 
-                    <form
-                      onSubmit={(e) =>
-                        handleSaveAllocation(e, ev, s.allocationUnlocked)
-                      }
-                      className="w-full max-w-full min-w-0 rounded-xl border p-2.5 sm:p-4 space-y-2.5 sm:space-y-3"
+                    <div
+                      className="rounded-xl border p-2.5 sm:p-4 space-y-3.5 min-w-0"
                       style={{
                         backgroundColor: "var(--gk-surface)",
                         borderColor: "var(--gk-border)",
                       }}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
-                        <span className="text-[11px] sm:text-xs font-extrabold">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+                        <strong className="text-xs sm:text-sm truncate">
                           {t("allocation")}
-                        </span>
-                        {!s.allocationUnlocked && (
-                          <span className="gk-badge-red">{t("locked")}</span>
-                        )}
+                        </strong>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className={`text-[10px] sm:text-xs ${
+                              s.workflowStatus === "allocated"
+                                ? "gk-badge-black"
+                                : "gk-badge-red"
+                            }`}
+                          >
+                            {formatDynamicLabel(s.workflowStatus)}
+                          </span>
+                          <span
+                            className={`text-[10px] sm:text-xs ${
+                              s.allocationUnlocked
+                                ? "gk-badge-black"
+                                : "gk-badge-red"
+                            }`}
+                          >
+                            {s.allocationUnlocked ? t("agreed") : t("locked")}
+                          </span>
+                          {canManageEvents &&
+                            (s.workflowStatus === "allocated" ||
+                              Object.keys(draft.assetQuantities).length >
+                                0) && (
+                              <button
+                                type="button"
+                                disabled={
+                                  !s.allocationUnlocked ||
+                                  busyKey === `del-alloc-${ev.id}`
+                                }
+                                onClick={() => handleDeleteAllocation(ev)}
+                                className="gk-btn gk-btn-white text-[10px] sm:text-xs py-1 px-2.5"
+                              >
+                                {busyKey === `del-alloc-${ev.id}`
+                                  ? t("saving")
+                                  : t("deleteAllocation")}
+                              </button>
+                            )}
+                        </div>
                       </div>
 
-                      {!s.allocationUnlocked ? (
-                        <p className="text-[11px] sm:text-xs opacity-70">
-                          {!s.agreed ? t("agreement") : t("payment")}
+                      {!s.allocationUnlocked && (
+                        <p className="text-[11px] sm:text-xs opacity-75">
+                          {t("lockedMsg")}
                         </p>
-                      ) : (
-                        <>
-                          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 text-[11px] sm:text-xs min-w-0">
-                            <label
-                              className={`${allocLabelClass} col-span-2 lg:col-span-2`}
+                      )}
+
+                      <form
+                        onSubmit={(e) =>
+                          handleSaveAllocation(e, ev, s.allocationUnlocked)
+                        }
+                        className="space-y-3 min-w-0"
+                      >
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 items-end min-w-0">
+                          <label className={allocLabelClass}>
+                            <span className={allocLabelTextClass}>
+                              {t("menu")}
+                            </span>
+                            {menuChoices.length > 0 ? (
+                              <select
+                                value={draft.foodMenu}
+                                disabled={
+                                  !canManageEvents || !s.allocationUnlocked
+                                }
+                                onChange={(e) =>
+                                  updateAllocationDraft(ev.id, ev, {
+                                    foodMenu: e.target.value,
+                                  })
+                                }
+                                className={allocFieldClass}
+                                style={inputStyle}
+                              >
+                                <option value="">{t("menu")}</option>
+                                {menuChoices.map((choice) => (
+                                  <option key={choice} value={choice}>
+                                    {choice}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <input
+                                type="text"
+                                value={draft.foodMenu}
+                                disabled={
+                                  !canManageEvents || !s.allocationUnlocked
+                                }
+                                onChange={(e) =>
+                                  updateAllocationDraft(ev.id, ev, {
+                                    foodMenu: e.target.value,
+                                  })
+                                }
+                                placeholder={t("menu")}
+                                className={allocFieldClass}
+                                style={inputStyle}
+                              />
+                            )}
+                          </label>
+
+                          <label className={allocLabelClass}>
+                            <span className={allocLabelTextClass}>
+                              {t("staff")}
+                            </span>
+                            <input
+                              type="number"
+                              min="1"
+                              value={draft.staffCount}
+                              disabled={
+                                !canManageEvents || !s.allocationUnlocked
+                              }
+                              onChange={(e) =>
+                                updateAllocationDraft(ev.id, ev, {
+                                  staffCount: e.target.value,
+                                })
+                              }
+                              placeholder={t("staff")}
+                              className={allocFieldClass}
+                              style={inputStyle}
+                            />
+                          </label>
+                        </div>
+
+                        <div className="space-y-1.5 min-w-0">
+                          <span className={allocLabelTextClass}>
+                            {t("assets")} &amp; {t("allocatedQty")}
+                          </span>
+                          {allAssetOptions.length === 0 ? (
+                            <p className="text-[11px] opacity-65">
+                              {t("noAssets")}
+                            </p>
+                          ) : (
+                            <div
+                              className="grid grid-cols-1 sm:grid-cols-2 gap-2 rounded-lg border p-2.5"
+                              style={{
+                                borderColor: "var(--gk-border)",
+                                backgroundColor: "var(--gk-white)",
+                              }}
                             >
-                              <span className={allocLabelTextClass}>
-                                {t("menu")}
-                              </span>
-                              {renderChoiceOrInput(
-                                ev,
-                                draft,
-                                "foodMenu",
-                                menuChoices
-                              )}
-                            </label>
+                              {allAssetOptions.map((assetOpt) => {
+                                const isChecked =
+                                  Object.prototype.hasOwnProperty.call(
+                                    draft.assetQuantities,
+                                    assetOpt.name
+                                  );
+                                const maxAvail = assetOpt.quantityAvailable;
+                                const outOfStock =
+                                  maxAvail != null && maxAvail <= 0 && !isChecked;
+                                const qtyVal =
+                                  draft.assetQuantities[assetOpt.name] ?? 1;
 
-                            <label
-                              className={`${allocLabelClass} col-span-2 lg:col-span-2`}
-                            >
-                              <span className={allocLabelTextClass}>
-                                {t("assets")}
-                              </span>
-                              {renderChoiceOrInput(
-                                ev,
-                                draft,
-                                "assetKit",
-                                assetChoices
-                              )}
-                            </label>
+                                return (
+                                  <div
+                                    key={assetOpt.name}
+                                    className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5 min-w-0"
+                                    style={{
+                                      borderColor: isChecked
+                                        ? "var(--gk-red)"
+                                        : "var(--gk-border)",
+                                      backgroundColor: "var(--gk-surface)",
+                                    }}
+                                  >
+                                    <label className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium cursor-pointer min-w-0">
+                                      <input
+                                        type="checkbox"
+                                        checked={isChecked}
+                                        disabled={
+                                          !canManageEvents ||
+                                          !s.allocationUnlocked ||
+                                          outOfStock
+                                        }
+                                        onChange={() =>
+                                          toggleAsset(ev, assetOpt)
+                                        }
+                                        className="h-3.5 w-3.5 shrink-0"
+                                        style={{ accentColor: "var(--gk-red)" }}
+                                      />
+                                      <span className="truncate font-semibold">
+                                        {assetOpt.name}
+                                      </span>
+                                      {maxAvail != null && (
+                                        <span className="text-[10px] opacity-65 shrink-0 tabular-nums">
+                                          ({maxAvail} {t("available")})
+                                        </span>
+                                      )}
+                                    </label>
 
-                            <label className={allocLabelClass}>
-                              <span className={allocLabelTextClass}>
-                                {t("staff")}
-                              </span>
-                              {renderNumberInput(ev, draft, "staffCount")}
-                            </label>
-
-                            <label className={allocLabelClass}>
-                              <span className={allocLabelTextClass}>
-                                {t("share")}
-                              </span>
-                              {renderNumberInput(ev, draft, "budgetShare", {
-                                max: "100",
+                                    {isChecked && (
+                                      <label className="inline-flex items-center gap-1 text-[11px] font-bold shrink-0">
+                                        <span className="opacity-70">
+                                          {t("qty")}
+                                        </span>
+                                        <input
+                                          type="number"
+                                          min="1"
+                                          max={
+                                            maxAvail != null && maxAvail > 0
+                                              ? maxAvail
+                                              : undefined
+                                          }
+                                          value={qtyVal}
+                                          disabled={
+                                            !canManageEvents ||
+                                            !s.allocationUnlocked
+                                          }
+                                          onChange={(e) =>
+                                            setAssetQuantity(
+                                              ev,
+                                              assetOpt,
+                                              e.target.value
+                                            )
+                                          }
+                                          aria-label={`${assetOpt.name} ${t(
+                                            "allocatedQty"
+                                          )}`}
+                                          className="w-16 sm:w-20 rounded border px-1.5 py-1 text-right text-[11px] sm:text-xs tabular-nums outline-none"
+                                          style={inputStyle}
+                                          required
+                                        />
+                                      </label>
+                                    )}
+                                  </div>
+                                );
                               })}
-                            </label>
+                            </div>
+                          )}
+                        </div>
 
-                            <label
-                              className={`${allocLabelClass} col-span-2 lg:col-span-1`}
+                        <div className="space-y-2 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className={allocLabelTextClass}>
+                              {t("products")}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={
+                                !canManageEvents || !s.allocationUnlocked
+                              }
+                              onClick={() => addProductRow(ev)}
+                              className="gk-btn gk-btn-white text-[10px] sm:text-xs py-1 px-2.5"
                             >
-                              <span className={allocLabelTextClass}>
-                                {t("budget")}
-                              </span>
-                              {renderNumberInput(ev, draft, "budgetAmount")}
-                            </label>
+                              {t("addRow")}
+                            </button>
+                          </div>
+
+                          <div className="space-y-2">
+                            {draft.products.map((row, idx) => {
+                              const rowSubtotal =
+                                (Number(row.quantity || 0) || 0) *
+                                (Number(row.unit_price || 0) || 0);
+                              return (
+                                <div
+                                  key={idx}
+                                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end rounded-lg border p-2"
+                                  style={{
+                                    borderColor: "var(--gk-border)",
+                                    backgroundColor: "var(--gk-white)",
+                                  }}
+                                >
+                                  <label className="sm:col-span-5 space-y-1 min-w-0">
+                                    <span className={allocLabelTextClass}>
+                                      {t("product")}
+                                    </span>
+                                    <input
+                                      type="text"
+                                      value={row.product_name}
+                                      disabled={
+                                        !canManageEvents || !s.allocationUnlocked
+                                      }
+                                      onChange={(e) =>
+                                        updateProductRow(
+                                          ev,
+                                          idx,
+                                          "product_name",
+                                          e.target.value
+                                        )
+                                      }
+                                      placeholder={t("product")}
+                                      className={allocFieldClass}
+                                      style={inputStyle}
+                                    />
+                                  </label>
+
+                                  <label className="sm:col-span-2 space-y-1 min-w-0">
+                                    <span className={allocLabelTextClass}>
+                                      {t("qty")}
+                                    </span>
+                                    <input
+                                      type="number"
+                                      min="1"
+                                      value={row.quantity}
+                                      disabled={
+                                        !canManageEvents || !s.allocationUnlocked
+                                      }
+                                      onChange={(e) =>
+                                        updateProductRow(
+                                          ev,
+                                          idx,
+                                          "quantity",
+                                          e.target.value
+                                        )
+                                      }
+                                      className={allocFieldClass}
+                                      style={inputStyle}
+                                    />
+                                  </label>
+
+                                  <label className="sm:col-span-3 space-y-1 min-w-0">
+                                    <span className={allocLabelTextClass}>
+                                      {t("unitPrice")}
+                                    </span>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="0.01"
+                                      value={row.unit_price}
+                                      disabled={
+                                        !canManageEvents || !s.allocationUnlocked
+                                      }
+                                      onChange={(e) =>
+                                        updateProductRow(
+                                          ev,
+                                          idx,
+                                          "unit_price",
+                                          e.target.value
+                                        )
+                                      }
+                                      className={allocFieldClass}
+                                      style={inputStyle}
+                                    />
+                                  </label>
+
+                                  <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
+                                    <span className="text-[11px] font-bold tabular-nums">
+                                      {formatKes(rowSubtotal)}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        !canManageEvents ||
+                                        !s.allocationUnlocked ||
+                                        draft.products.length <= 1
+                                      }
+                                      onClick={() => removeProductRow(ev, idx)}
+                                      className="gk-btn gk-btn-white text-[10px] py-1 px-2"
+                                    >
+                                      {t("remove")}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <div className="flex justify-end text-xs font-bold tabular-nums">
+                            <span>
+                              {t("productsTotal")}:{" "}
+                              <strong>{formatKes(productsSubtotal)}</strong>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t" style={{ borderColor: "var(--gk-border)" }}>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              type="file"
+                              accept=".csv,.pdf,.doc,.docx,.xls,.xlsx"
+                              disabled={
+                                !canManageEvents || !s.allocationUnlocked
+                              }
+                              onChange={(e) =>
+                                setDocumentsByEvent((prev) => ({
+                                  ...prev,
+                                  [ev.id]: e.target.files?.[0] || null,
+                                }))
+                              }
+                              className="text-[11px]"
+                            />
+                            <button
+                              type="button"
+                              disabled={
+                                !canManageEvents ||
+                                !s.allocationUnlocked ||
+                                busyKey === `doc-${ev.id}`
+                              }
+                              onClick={() =>
+                                handleDocumentUpload(ev, s.allocationUnlocked)
+                              }
+                              className="gk-btn gk-btn-white text-[10px] sm:text-xs py-1.5 px-2.5"
+                            >
+                              {busyKey === `doc-${ev.id}`
+                                ? t("sending")
+                                : t("uploadDocBtn")}
+                            </button>
                           </div>
 
                           {canManageEvents && (
-                            <div className="flex justify-end">
-                              <button
-                                type="submit"
-                                disabled={busyKey === `alloc-${ev.id}`}
-                                className="gk-btn gk-btn-black text-[11px] sm:text-xs py-1.5 px-3 sm:px-4"
-                              >
-                                {busyKey === `alloc-${ev.id}`
-                                  ? t("saving")
-                                  : t("save")}
-                              </button>
-                            </div>
+                            <button
+                              type="submit"
+                              disabled={
+                                !s.allocationUnlocked ||
+                                busyKey === `alloc-${ev.id}`
+                              }
+                              className="gk-btn gk-btn-red text-[11px] sm:text-xs py-1.5 px-3.5"
+                            >
+                              {busyKey === `alloc-${ev.id}`
+                                ? t("saving")
+                                : t("save")}
+                            </button>
                           )}
-                        </>
-                      )}
-                    </form>
+                        </div>
+                      </form>
+                    </div>
                   </div>
                 )}
               </div>

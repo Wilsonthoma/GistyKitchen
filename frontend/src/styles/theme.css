@@ -61,6 +61,7 @@
   --gk-btn-shadow: rgba(0, 0, 0, 0.18);
 
   /* ─── Radii ─────────────────────────────────────────────────────── */
+  --gk-radius-sm: 0.25rem;
   --gk-radius-md: 0.5rem;
   --gk-radius-lg: 0.75rem;
   --gk-radius-xl: 1rem;
@@ -145,6 +146,52 @@ textarea::placeholder {
   color: var(--gk-text-muted);
 }
 
+/* ─── Accessibility: Global focus styles ─────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--gk-red);
+  outline-offset: 2px;
+  border-radius: var(--gk-radius-md);
+}
+
+/* Skip link - hidden until focused */
+.gk-skip-link {
+  position: absolute;
+  top: -100px;
+  left: 0;
+  padding: 0.75rem 1rem;
+  background: var(--gk-red);
+  color: #fff;
+  z-index: 9999;
+  font-weight: 700;
+}
+.gk-skip-link:focus {
+  top: 0;
+}
+
+/* ─── High-contrast mode (Windows forced colors) ─────────────────── */
+@media (forced-colors: active) {
+  .gk-btn,
+  .gk-card,
+  .gk-surface-card {
+    border: 1px solid ButtonText;
+  }
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+}
+
+/* ─── Global reduced-motion fallback ─────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 .gk-page {
   min-height: 100vh;
   background-color: var(--gk-surface);
@@ -175,7 +222,7 @@ h1.gk-page-title {
   min-width: 0;
   font-family: var(--gk-font-heading);
   font-size: clamp(1.6rem, 1.35rem + 1.4vw, 2.4rem);
-  font-weight: 800; /* Bolded */
+  font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.01em;
   color: var(--gk-red);
@@ -423,4 +470,290 @@ h1.gk-home-section-title {
   background-color: var(--gk-btn-surface);
   color: var(--gk-btn-surface-text);
   border: 1px solid var(--gk-btn-surface-border);
+}
+
+/* ─── Login screen ──────────────────────────────────────────────── */
+.gk-login-screen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow: hidden;
+  z-index: 50;
+  background-color: #000;
+}
+
+/* Force video to completely cover the entire page */
+.gk-login-bg-video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  object-fit: cover; /* Stretches to cover, maintaining aspect ratio */
+  z-index: 0;
+  pointer-events: none;
+}
+
+.gk-login-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 0, 0, 0.75) 0%,
+    rgba(0, 0, 0, 0.55) 50%,
+    rgba(0, 0, 0, 0.75) 100%
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+
+[data-theme="light"] .gk-login-overlay {
+  background: linear-gradient(
+    135deg,
+    rgba(0, 0, 0, 0.6) 0%,
+    rgba(0, 0, 0, 0.4) 50%,
+    rgba(0, 0, 0, 0.6) 100%
+  );
+}
+
+/* ─── Theme toggle — anchored top right ─────────────────────────── */
+.gk-login-topbar {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 10;
+}
+
+@media (min-width: 640px) {
+  .gk-login-topbar {
+    top: 1.5rem;
+    right: 1.5rem;
+  }
+}
+
+/* ─── Main Card ─────────────────────────────────────────────────── */
+.gk-login-card-wrap {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  max-width: 420px;
+}
+
+.gk-login-card {
+  background-color: var(--gk-white);
+  border: 1px solid var(--gk-border);
+  border-radius: 1.25rem;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .gk-login-card {
+    padding: 2.5rem 2.25rem;
+    gap: 1.25rem;
+  }
+}
+
+.gk-login-logo-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.25rem;
+}
+
+.gk-login-logo {
+  height: 3.5rem;
+  width: auto;
+  object-fit: contain;
+}
+
+.gk-login-otp-hint {
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--gk-text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.gk-login-error {
+  background-color: var(--gk-red-soft);
+  border: 1px solid var(--gk-red);
+  color: var(--gk-black);
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.gk-login-warning {
+  background-color: rgba(245, 158, 11, 0.1);
+  border: 1px solid #f59e0b;
+  color: var(--gk-black);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.gk-login-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.gk-login-label-text {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--gk-text-heading);
+}
+
+.gk-login-input {
+  width: 100%;
+  background-color: var(--gk-surface);
+  border: 1px solid var(--gk-border);
+  color: var(--gk-text-body);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gk-login-input:focus-visible {
+  border-color: var(--gk-red);
+  box-shadow: 0 0 0 2px rgba(228, 0, 43, 0.25);
+  outline: none;
+}
+
+.gk-login-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gk-login-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.gk-login-password-input {
+  padding-right: 2.75rem;
+}
+
+.gk-login-eye {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--gk-text-muted);
+  cursor: pointer;
+  min-height: 28px;
+  min-width: 28px;
+}
+
+.gk-login-eye:hover {
+  color: var(--gk-text-body);
+}
+
+.gk-login-submit {
+  width: 100% !important;
+  justify-content: center !important;
+  margin-top: 0.5rem;
+  padding: 0.75rem !important;
+  font-size: 0.875rem !important;
+}
+
+.gk-login-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.gk-login-link {
+  border: 0;
+  background: transparent;
+  color: var(--gk-red);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.35rem 0.25rem;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.gk-login-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  color: var(--gk-text-muted);
+}
+
+.gk-login-link-muted {
+  color: var(--gk-text-muted);
+}
+
+/* ─── OTP Inputs ────────────────────────────────────────────────── */
+.gk-otp-row {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin: 0.5rem 0;
+}
+
+.gk-otp-input {
+  flex: 1;
+  width: 100%;
+  aspect-ratio: 1;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  border: 1px solid var(--gk-border);
+  border-radius: 0.5rem;
+  background-color: var(--gk-surface);
+  color: var(--gk-text-body);
+  outline: none;
+  padding: 0;
+}
+
+.gk-otp-input:focus-visible {
+  border-color: var(--gk-red);
+  box-shadow: 0 0 0 2px rgba(228, 0, 43, 0.25);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gk-login-card,
+  .gk-login-input,
+  .gk-otp-input {
+    transition: none !important;
+    animation: none !important;
+  }
+  .gk-login-bg-video {
+    display: none;
+  }
+}
+
+@media print {
+  .gk-login-screen {
+    display: none !important;
+  }
 }

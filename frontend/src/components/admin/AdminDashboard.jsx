@@ -7,6 +7,7 @@ import CreateEventForm from "./CreateEventForm";
 import InitialPaymentForm from "./InitialPaymentForm";
 import EventsAndInstallments from "./EventsAndInstallments";
 import InquiriesView from "./InquiriesView";
+import CompanyAssetsPanel from "./CompanyAssetsPanel";
 import CatalogManagerView from "./CatalogManagerView";
 import AnalyticsView from "./AnalyticsView";
 import UsersView from "./UsersView";
@@ -118,6 +119,14 @@ function NavIcon({ name }) {
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
       );
+    case "assets":
+      return (
+        <svg {...props}>
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+          <line x1="12" y1="22.08" x2="12" y2="12" />
+        </svg>
+      );
     case "catalog":
       return (
         <svg {...props}>
@@ -216,7 +225,7 @@ function SidebarContent({
                 }`}
                 style={{
                   backgroundColor: active ? "var(--gk-red)" : "transparent",
-                  color: active ? "var(--gk-white)" : "var(--gk-text-body)",
+                  color: active ? "#ffffff" : "var(--gk-text-body)",
                   opacity: locked && !active ? 0.65 : 1,
                 }}
               >
@@ -233,9 +242,7 @@ function SidebarContent({
                     <span
                       className="md:hidden absolute -top-1 -right-1 w-2 h-2 rounded-full"
                       style={{
-                        backgroundColor: active
-                          ? "var(--gk-white)"
-                          : "var(--gk-red)",
+                        backgroundColor: active ? "#ffffff" : "var(--gk-red)",
                       }}
                     />
                   )}
@@ -247,9 +254,7 @@ function SidebarContent({
                       mobileExpanded ? "inline-flex" : "hidden md:inline-flex"
                     }`}
                     style={{
-                      backgroundColor: active
-                        ? "var(--gk-white)"
-                        : "var(--gk-red-soft)",
+                      backgroundColor: active ? "#ffffff" : "var(--gk-red-soft)",
                       color: "var(--gk-red)",
                     }}
                   >
@@ -309,12 +314,18 @@ function DashboardOverview({
     <div className="space-y-4 sm:space-y-6 min-w-0">
       <SummaryCards summary={summary} />
 
-      <section className="gk-card p-3 sm:p-5 flex flex-row flex-wrap items-center justify-between gap-2.5 sm:gap-4 min-w-0">
+      <section
+        className="gk-card border p-3 sm:p-5 flex flex-row flex-wrap items-center justify-between gap-2.5 sm:gap-4 min-w-0"
+        style={{
+          backgroundColor: "var(--gk-white)",
+          borderColor: "var(--gk-border)",
+        }}
+      >
         <div className="space-y-0.5 min-w-0 flex-1">
           <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider">
             Operations Overview
           </h3>
-          <p className="text-[11px] sm:text-xs opacity-75 break-words">
+          <p className="gk-muted-text break-words">
             {safeEvents.length} active{" "}
             {safeEvents.length === 1 ? "event" : "events"} ({pendingEventsCount}{" "}
             with balance due) &bull; {newInquiriesCount} new{" "}
@@ -328,21 +339,21 @@ function DashboardOverview({
           <button
             type="button"
             onClick={() => onNavigate("events")}
-            className="gk-btn gk-btn-red text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3.5"
+            className="gk-btn gk-btn-red"
           >
             {canManageEvents ? "Create Event" : "View Events"}
           </button>
           <button
             type="button"
             onClick={() => onNavigate("installments")}
-            className="gk-btn gk-btn-black text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3.5"
+            className="gk-btn gk-btn-black"
           >
             Payments
           </button>
           <button
             type="button"
             onClick={() => onNavigate("inquiries")}
-            className="gk-btn gk-btn-white text-[11px] sm:text-xs py-1.5 px-2.5 sm:px-3.5"
+            className="gk-btn gk-btn-white"
           >
             Review Inquiries
           </button>
@@ -350,15 +361,19 @@ function DashboardOverview({
       </section>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-3.5 sm:gap-6 min-w-0">
-        <section className="gk-card p-3 sm:p-5 space-y-3 sm:space-y-4 min-w-0">
+        <section
+          className="gk-card border p-3 sm:p-5 space-y-3 sm:space-y-4 min-w-0"
+          style={{
+            backgroundColor: "var(--gk-white)",
+            borderColor: "var(--gk-border)",
+          }}
+        >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs sm:text-base font-extrabold">
-              Upcoming &amp; Recent Events
-            </h3>
+            <h3>Upcoming &amp; Recent Events</h3>
             <button
               type="button"
               onClick={() => onNavigate("installments")}
-              className="text-[11px] sm:text-xs font-extrabold underline shrink-0"
+              className="text-[11px] sm:text-xs font-extrabold underline shrink-0 cursor-pointer"
               style={{ color: "var(--gk-red)" }}
             >
               View all
@@ -367,7 +382,7 @@ function DashboardOverview({
 
           {recentEvents.length === 0 ? (
             <div
-              className="rounded-xl border border-dashed p-4 sm:p-6 text-center text-xs opacity-75"
+              className="rounded-xl border border-dashed p-4 sm:p-6 text-center text-xs gk-muted-text"
               style={{ borderColor: "var(--gk-border)" }}
             >
               No events scheduled yet.
@@ -399,7 +414,7 @@ function DashboardOverview({
                   >
                     <div className="min-w-0 space-y-0.5">
                       <p className="font-extrabold truncate">{ev.event_name}</p>
-                      <p className="opacity-75 truncate">
+                      <p className="gk-muted-text truncate">
                         {ev.client_name}
                         {serviceLabel ? ` • ${serviceLabel}` : ""} &bull;{" "}
                         {formatShortDate(ev.event_date)}
@@ -410,7 +425,8 @@ function DashboardOverview({
                       <p
                         className="font-bold"
                         style={{
-                          color: balance > 0 ? "var(--gk-red)" : "inherit",
+                          color:
+                            balance > 0 ? "var(--gk-red)" : "var(--gk-text-body)",
                         }}
                       >
                         {balance > 0 ? `Due: ${formatKes(balance)}` : "Settled"}
@@ -423,15 +439,19 @@ function DashboardOverview({
           )}
         </section>
 
-        <section className="gk-card p-3 sm:p-5 space-y-3 sm:space-y-4 min-w-0">
+        <section
+          className="gk-card border p-3 sm:p-5 space-y-3 sm:space-y-4 min-w-0"
+          style={{
+            backgroundColor: "var(--gk-white)",
+            borderColor: "var(--gk-border)",
+          }}
+        >
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs sm:text-base font-extrabold">
-              Recent Inquiries
-            </h3>
+            <h3>Recent Inquiries</h3>
             <button
               type="button"
               onClick={() => onNavigate("inquiries")}
-              className="text-[11px] sm:text-xs font-extrabold underline shrink-0"
+              className="text-[11px] sm:text-xs font-extrabold underline shrink-0 cursor-pointer"
               style={{ color: "var(--gk-red)" }}
             >
               View all
@@ -440,7 +460,7 @@ function DashboardOverview({
 
           {recentInquiries.length === 0 ? (
             <div
-              className="rounded-xl border border-dashed p-4 sm:p-6 text-center text-xs opacity-75"
+              className="rounded-xl border border-dashed p-4 sm:p-6 text-center text-xs gk-muted-text"
               style={{ borderColor: "var(--gk-border)" }}
             >
               No client inquiries yet.
@@ -471,7 +491,7 @@ function DashboardOverview({
                           inq.name ||
                           "Client Inquiry"}
                       </p>
-                      <p className="opacity-75 truncate">
+                      <p className="gk-muted-text truncate">
                         {topic} &bull;{" "}
                         {formatShortDate(inq.event_date || inq.created_at)}
                       </p>
@@ -530,6 +550,7 @@ export default function AdminDashboard({
       badge: newInquiriesCount > 0 ? newInquiriesCount : null,
       requiresManage: false,
     },
+    { key: "assets", label: "Assets", requiresManage: true },
     { key: "catalog", label: "Catalog & Gallery", requiresManage: true },
     { key: "analytics", label: "Analytics", requiresManage: true },
     { key: "users", label: "Users & Roles", requiresManage: true },
@@ -644,9 +665,7 @@ export default function AdminDashboard({
         >
           <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 min-w-0">
             <div className="pb-1 sm:pb-3 flex items-center justify-between gap-2 sm:gap-3">
-              <h1 className="text-lg sm:text-2xl font-extrabold tracking-tight">
-                {currentTab.label}
-              </h1>
+              <h1>{currentTab.label}</h1>
             </div>
 
             {workspaceError && (
@@ -685,14 +704,20 @@ export default function AdminDashboard({
                         onGoToInstallments={handleGoToInstallments}
                       />
                     ) : (
-                      <div className="gk-card p-4 sm:p-5 flex items-center justify-between gap-3 text-xs">
-                        <span className="opacity-75">
+                      <div
+                        className="gk-card border p-4 sm:p-5 flex items-center justify-between gap-3 text-xs"
+                        style={{
+                          backgroundColor: "var(--gk-white)",
+                          borderColor: "var(--gk-border)",
+                        }}
+                      >
+                        <span className="gk-muted-text">
                           Event creation requires event management permissions.
                         </span>
                         <button
                           type="button"
                           onClick={() => handleSelectTab("installments")}
-                          className="gk-btn gk-btn-black text-xs py-1.5 px-3.5 shrink-0 cursor-pointer"
+                          className="gk-btn gk-btn-black shrink-0"
                         >
                           Go to Payments
                         </button>
@@ -711,6 +736,7 @@ export default function AdminDashboard({
                     <EventsAndInstallments
                       events={events}
                       canManageEvents={canManageEvents}
+                      onSelectPayment={setActiveInitialPayment}
                       onActionComplete={onWorkspaceChanged}
                     />
                   </div>
@@ -720,6 +746,8 @@ export default function AdminDashboard({
                     canManageEvents={canManageEvents}
                     onInquiriesChanged={onWorkspaceChanged}
                   />
+                ) : activeTab === "assets" ? (
+                  <CompanyAssetsPanel onAssetsChanged={onWorkspaceChanged} />
                 ) : activeTab === "catalog" ? (
                   <CatalogManagerView />
                 ) : activeTab === "analytics" ? (

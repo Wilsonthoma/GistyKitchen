@@ -182,6 +182,20 @@ export const authApi = {
       body: JSON.stringify({ username, password }),
     });
   },
+  verifyOtp: async (sessionToken, otp) => {
+    await ensureCsrfCookie();
+    return apiRequest("/auth/verify-otp/", {
+      method: "POST",
+      body: JSON.stringify({ session_token: sessionToken, otp }),
+    });
+  },
+  resendOtp: async (sessionToken) => {
+    await ensureCsrfCookie();
+    return apiRequest("/auth/resend-otp/", {
+      method: "POST",
+      body: JSON.stringify({ session_token: sessionToken }),
+    });
+  },
   logout: async () => {
     try {
       return await apiRequest("/auth/logout/", {
@@ -198,6 +212,17 @@ export const cateringApi = {
   analytics: () => apiRequest("/analytics/"),
   catalog: () => apiRequest("/catalog/"),
   listEvents: () => apiRequest("/events/"),
+  listAssets: () => apiRequest("/assets/"),
+  createAsset: (payload) =>
+    apiRequest("/assets/", {
+      method: "POST",
+      body: payload,
+    }),
+  updateAsset: (assetId, payload) =>
+    apiRequest(`/assets/${assetId}/`, {
+      method: "PATCH",
+      body: payload,
+    }),
   listMenuItems: (params = {}) => {
     const query = new URLSearchParams();
     if (params.category) query.set("category", params.category);
@@ -224,10 +249,35 @@ export const cateringApi = {
       method: "PATCH",
       body: data,
     }),
+  deleteEvent: (eventId) =>
+    apiRequest(`/events/${eventId}/`, {
+      method: "DELETE",
+    }),
   updateEventAllocation: (eventId, data) =>
     apiRequest(`/events/${eventId}/allocation/`, {
       method: "PATCH",
       body: data,
+    }),
+  deleteEventAllocation: (eventId) =>
+    apiRequest(`/events/${eventId}/allocation/`, {
+      method: "DELETE",
+    }),
+  listAllocationItems: (eventId) =>
+    apiRequest(`/events/${eventId}/allocation-items/`),
+  addAllocationItem: (eventId, payload) =>
+    apiRequest(`/events/${eventId}/allocation-items/`, {
+      method: "POST",
+      body: payload,
+    }),
+  uploadAllocationCsv: (eventId, formData) =>
+    apiRequest(`/events/${eventId}/allocation-items/upload-csv/`, {
+      method: "POST",
+      body: formData,
+    }),
+  uploadAllocationDocument: (eventId, formData) =>
+    apiRequest(`/events/${eventId}/allocation-documents/`, {
+      method: "POST",
+      body: formData,
     }),
   listInstallments: () => apiRequest("/installments/"),
   listInquiries: () => apiRequest("/inquiries/"),
@@ -246,10 +296,13 @@ export const cateringApi = {
       method: "POST",
       body: payload,
     }),
-  requestStkPush: (installmentId, phone) =>
+  requestStkPush: (installmentId, phone, amount) =>
     apiRequest(`/payments/installments/${installmentId}/request-stk/`, {
       method: "POST",
-      body: phone ? { phone } : {},
+      body: {
+        ...(phone ? { phone } : {}),
+        ...(amount != null ? { amount } : {}),
+      },
     }),
   recordManualPayment: (installmentId, payload) =>
     apiRequest(`/payments/installments/${installmentId}/record-manual/`, {

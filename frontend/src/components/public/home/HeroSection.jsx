@@ -1,7 +1,7 @@
 ﻿import { memo, useEffect, useRef, useState } from "react";
 import { usePublicLanguage } from "../../../context/PublicLanguageContext";
 import { useTheme } from "../../../context/ThemeContext";
-import heroVideo from "../../../assets/video1.mp4";
+import heroVideo from "../../../assets/vedio3.mp4";
 
 const COPY = {
   en: {
@@ -68,7 +68,7 @@ const HERO_STYLES = `
     z-index: 0;
   }
 
-  /* Bottom blend for mobile video */
+  /* Bottom blend for mobile video — narrower fade, more video stays sharp */
   .gk-hero-media::after {
     content: "";
     position: absolute;
@@ -78,12 +78,13 @@ const HERO_STYLES = `
     background: linear-gradient(
       to bottom,
       transparent 0%,
-      transparent 65%,
-      color-mix(in srgb, var(--hero-fade-color) 45%, transparent) 84%,
+      transparent 75%,
+      color-mix(in srgb, var(--hero-fade-color) 25%, transparent) 90%,
       var(--hero-fade-color) 100%
     );
   }
 
+  /* ─── Video: sharp rendering ─────────────────────────────────────── */
   .gk-hero .gk-hero-video {
     position: absolute;
     inset: 0;
@@ -97,6 +98,19 @@ const HERO_STYLES = `
     border-radius: 0;
     background: transparent;
     box-shadow: none;
+
+    /* Disable browser smoothing — render video at native sharpness */
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+
+    /* Remove any inherited filter that could soften the video */
+    filter: none;
+    backdrop-filter: none;
+
+    /* GPU composition — sharper than CPU fallback on most browsers */
+    transform: translateZ(0);
+    will-change: transform;
+    backface-visibility: hidden;
   }
 
   /* DESKTOP FULL-BLEED VIDEO */
@@ -113,7 +127,7 @@ const HERO_STYLES = `
     height: 100%;
     object-position: center;
   }
-  /* Bottom blend for desktop video */
+  /* Bottom blend for desktop video — narrower fade */
   .gk-hero-video-bg::after {
     content: "";
     position: absolute;
@@ -122,8 +136,8 @@ const HERO_STYLES = `
     background: linear-gradient(
       to bottom,
       transparent 0%,
-      transparent 65%,
-      color-mix(in srgb, var(--hero-fade-color) 45%, transparent) 84%,
+      transparent 75%,
+      color-mix(in srgb, var(--hero-fade-color) 25%, transparent) 90%,
       var(--hero-fade-color) 100%
     );
   }
@@ -144,7 +158,7 @@ const HERO_STYLES = `
     position: relative;
     z-index: 2;
   }
-  
+
   .gk-hero .gk-hero-title {
     width: 100%;
     font-family: var(--gk-font-heading);
@@ -165,7 +179,7 @@ const HERO_STYLES = `
     font-weight: 800;
     line-height: 1.35;
   }
-  
+
   .gk-hero-type > span { grid-area: 1 / 1; }
   .gk-hero-sizer { visibility: hidden; }
   .gk-hero-typed { align-self: center; }
@@ -181,7 +195,7 @@ const HERO_STYLES = `
     animation: gk-hero-blink 1s steps(2, start) infinite;
   }
   @keyframes gk-hero-blink { to { visibility: hidden; } }
-  
+
   .gk-hero .gk-hero-text {
     max-width: 32rem;
     font-size: clamp(0.9375rem, 0.85rem + 0.35vw, 1.125rem);
@@ -190,7 +204,7 @@ const HERO_STYLES = `
     text-wrap: pretty;
     color: var(--hero-body);
   }
-  
+
   .gk-hero-actions {
     display: flex;
     flex-wrap: wrap;
@@ -249,7 +263,7 @@ const HERO_STYLES = `
       padding: 2.5rem clamp(1.5rem, 4vw, 3rem) 2.5rem clamp(1.5rem, 4.5vw, 4rem);
       text-align: left;
       z-index: 3;
-      /* Desktop content gradient - fades from solid surface to transparent */
+      /* Desktop content gradient — fades from solid surface to transparent */
       background: linear-gradient(
         to right,
         var(--hero-fade-color) 0%,
@@ -352,7 +366,7 @@ const HeroVideo = memo(function HeroVideo({ src, reducedMotion }) {
       muted
       loop
       playsInline
-      preload="metadata"
+      preload="auto"
       disablePictureInPicture
       tabIndex={-1}
       className="gk-hero-video"
