@@ -70,6 +70,14 @@ export default function EventCard({
   const supportsIntersectionObserver =
     typeof IntersectionObserver !== "undefined";
 
+  useEffect(() => {
+    setFailedImage("");
+  }, [resolvedImageUrl]);
+
+  useEffect(() => {
+    setFailedVideo("");
+  }, [resolvedVideoUrl]);
+
   const imgFailed =
     Boolean(resolvedImageUrl) && failedImage === resolvedImageUrl;
   const videoFailed =

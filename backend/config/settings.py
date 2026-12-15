@@ -19,6 +19,9 @@ SECRET_KEY = os.environ.get(
 _debug_raw = os.environ.get("DJANGO_DEBUG", os.environ.get("DEBUG", "false"))
 DEBUG = str(_debug_raw).strip().lower() in {"1", "true", "yes", "on"}
 
+_serve_media_raw = os.environ.get("SERVE_MEDIA", "false")
+SERVE_MEDIA = str(_serve_media_raw).strip().lower() in {"1", "true", "yes", "on"}
+
 _hosts_raw = os.environ.get(
     "DJANGO_ALLOWED_HOSTS",
     os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1"),
@@ -28,6 +31,15 @@ ALLOWED_HOSTS = [
     for host in str(_hosts_raw).split(",")
     if host.strip()
 ]
+
+_cloudinary_url = os.environ.get("CLOUDINARY_URL", "").strip()
+_cloudinary_cloud_name = os.environ.get("CLOUDINARY_CLOUD_NAME", "").strip()
+_cloudinary_api_key = os.environ.get("CLOUDINARY_API_KEY", "").strip()
+_cloudinary_api_secret = os.environ.get("CLOUDINARY_API_SECRET", "").strip()
+USE_CLOUDINARY_MEDIA = bool(
+    _cloudinary_url
+    or (_cloudinary_cloud_name and _cloudinary_api_key and _cloudinary_api_secret)
+)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -45,6 +57,10 @@ INSTALLED_APPS = [
     "notifications",
     "auditing",
 ]
+
+if USE_CLOUDINARY_MEDIA:
+    INSTALLED_APPS.insert(INSTALLED_APPS.index("django.contrib.staticfiles"), "cloudinary_storage")
+    INSTALLED_APPS.append("cloudinary")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -106,6 +122,31 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+if USE_CLOUDINARY_MEDIA:
+    if _cloudinary_cloud_name and _cloudinary_api_key and _cloudinary_api_secret:
+        CLOUDINARY_STORAGE = {
+            "CLOUD_NAME": _cloudinary_cloud_name,
+            "API_KEY": _cloudinary_api_key,
+            "API_SECRET": _cloudinary_api_secret,
+        }
+    STORAGES = {
+        "default": {
+            "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+        },
+    }
+else:
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+        },
+        "staticfiles": {
+            "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+        },
+    }
 
 # CORS & CSRF for custom React frontend
 CORS_ALLOW_CREDENTIALS = True
