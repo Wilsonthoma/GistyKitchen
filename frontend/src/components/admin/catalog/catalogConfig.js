@@ -116,6 +116,38 @@ export const INPUT_STYLE = {
 
 const DEFAULT_SLUG = SERVICE_SLUG_OPTIONS[0].value;
 
+function getBackendOrigin() {
+  if (typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+    return `http://${window.location.hostname}:8000`;
+  }
+  const envBase = (
+    import.meta.env?.VITE_API_URL ||
+    import.meta.env?.VITE_API_BASE ||
+    import.meta.env?.VITE_API_BASE_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  if (!envBase) return "";
+  return envBase.endsWith("/api") ? envBase.slice(0, -4) : envBase;
+}
+
+export function normalizeMediaUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return "";
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "";
+  if (
+    trimmed.startsWith("blob:") ||
+    trimmed.startsWith("data:") ||
+    /^https?:\/\//i.test(trimmed)
+  ) {
+    return trimmed;
+  }
+  const origin = getBackendOrigin();
+  const normalizedPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  return origin ? `${origin}${normalizedPath}` : normalizedPath;
+}
+
 export function extractListPayload(data) {
   if (Array.isArray(data)) return data;
   for (const key of ["results", "items", "data"]) {
@@ -126,7 +158,7 @@ export function extractListPayload(data) {
 
 export function resolveItemImage(item) {
   if (!item || typeof item !== "object") return "";
-  return (
+  const candidate =
     item.resolved_image_url ||
     item.image_url ||
     (typeof item.image === "string" ? item.image : item.image?.url) ||
@@ -135,13 +167,15 @@ export function resolveItemImage(item) {
     item.thumbnail ||
     item.photo ||
     item.cover_image ||
-    ""
-  );
+    "";
+  return normalizeMediaUrl(candidate);
 }
 
 export function resolveItemVideo(item) {
   if (!item || typeof item !== "object") return "";
-  return item.resolved_video_url || item.video_url || item.video || "";
+  const candidate =
+    item.resolved_video_url || item.video_url || item.video || "";
+  return normalizeMediaUrl(candidate);
 }
 
 export const EMPTY_FORMS = {
@@ -155,6 +189,7 @@ export const EMPTY_FORMS = {
     featuresText: "",
     imageFile: null,
     existingImage: "",
+    removeImage: false,
     is_featured: false,
     is_active: true,
     sort_order: 0,
@@ -169,6 +204,7 @@ export const EMPTY_FORMS = {
     is_available: true,
     imageFile: null,
     existingImage: "",
+    removeImage: false,
     sort_order: 0,
   },
   services: {
@@ -185,8 +221,10 @@ export const EMPTY_FORMS = {
     cta_secondary: "",
     imageFile: null,
     existingImage: "",
+    removeImage: false,
     videoFile: null,
     existingVideo: "",
+    removeVideo: false,
     mediaType: "image",
     is_active: true,
     sort_order: 0,
@@ -199,8 +237,10 @@ export const EMPTY_FORMS = {
     event_date: "",
     imageFile: null,
     existingImage: "",
+    removeImage: false,
     videoFile: null,
     existingVideo: "",
+    removeVideo: false,
     mediaType: "image",
     is_featured: false,
     is_active: true,
@@ -212,6 +252,7 @@ export const EMPTY_FORMS = {
     content: "",
     imageFile: null,
     existingImage: "",
+    removeImage: false,
     is_active: true,
     sort_order: 0,
   },
@@ -221,16 +262,19 @@ export function itemToForm(tabKey, item) {
   const base = EMPTY_FORMS[tabKey] || EMPTY_FORMS.packages;
   if (!item) return { ...base };
 
+  const existingImage = resolveItemImage(item);
+  const existingVideo = resolveItemVideo(item);
+
   const shared = {
     ...base,
     imageFile: null,
-    existingImage: resolveItemImage(item),
+    existingImage,
     removeImage: false,
     videoFile: null,
-    existingVideo: resolveItemVideo(item),
+    existingVideo,
     removeVideo: false,
     mediaType:
-      (tabKey === "services" || tabKey === "gallery") && resolveItemVideo(item)
+      (tabKey === "services" || tabKey === "gallery") && existingVideo
         ? "video"
         : "image",
     is_active: item.is_active !== false,
@@ -265,6 +309,11 @@ export function itemToForm(tabKey, item) {
   }
 
   if (tabKey === "services") {
+    const includedList = Array.isArray(item.included)
+      ? item.included
+      : typeof item.included === "string" && item.included.trim()
+      ? item.included.split(",").map((s) => s.trim()).filter(Boolean)
+      : [];
     return {
       ...shared,
       title: item.title || "",
@@ -273,7 +322,7 @@ export function itemToForm(tabKey, item) {
       overview: item.overview || "",
       who_for: item.who_for || WHO_FOR_OPTIONS[0],
       where: item.where || "",
-      included: item.included ? [item.included] : [],
+      included: includedList,
       pricing_summary: item.pricing_summary || PRICING_SUMMARY_OPTIONS[0],
       next_step: item.next_step || "",
       cta_primary: item.cta_primary || "",

@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 
+const DEFAULT_API_BASE =
+  typeof window !== "undefined" &&
+  ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? `http://${window.location.hostname}:8000`
+    : "";
+
 const API_BASE =
   (
     (typeof import.meta !== "undefined" &&
       (import.meta.env?.VITE_API_URL ||
         import.meta.env?.VITE_API_BASE ||
         import.meta.env?.VITE_API_BASE_URL)) ||
-    ""
+    DEFAULT_API_BASE
   )
     .replace(/\/api\/?$/i, "")
     .replace(/\/+$/, "");
@@ -58,30 +64,40 @@ export default function EventCard({
   const resolvedImageUrl = resolveMediaUrl(imageUrl);
   const resolvedVideoUrl = resolveMediaUrl(videoUrl);
   const [failedImage, setFailedImage] = useState("");
+  const [failedVideo, setFailedVideo] = useState("");
   const [videoInView, setVideoInView] = useState(false);
   const videoRef = useRef(null);
-  const supportsIntersectionObserver = typeof IntersectionObserver !== "undefined";
+  const supportsIntersectionObserver =
+    typeof IntersectionObserver !== "undefined";
+
   const imgFailed =
     Boolean(resolvedImageUrl) && failedImage === resolvedImageUrl;
+  const videoFailed =
+    Boolean(resolvedVideoUrl) && failedVideo === resolvedVideoUrl;
   const showImage = Boolean(resolvedImageUrl) && !imgFailed;
+  const showVideo = Boolean(resolvedVideoUrl) && !videoFailed;
   const displayCaption = caption ?? category ?? "";
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!resolvedVideoUrl || !video) return undefined;
-    if (!supportsIntersectionObserver) return undefined;
+    if (!showVideo || !video) return undefined;
+    video.load();
+    if (!supportsIntersectionObserver) {
+      setVideoInView(true);
+      return undefined;
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => setVideoInView(entry.isIntersecting),
-      { rootMargin: "120px" }
+      { rootMargin: "160px" }
     );
     observer.observe(video);
     return () => observer.disconnect();
-  }, [resolvedVideoUrl, supportsIntersectionObserver]);
+  }, [resolvedVideoUrl, showVideo, supportsIntersectionObserver]);
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !showVideo) return;
     const shouldPlay =
       videoAutoPlay && (videoInView || !supportsIntersectionObserver);
     if (!shouldPlay) {
@@ -92,6 +108,7 @@ export default function EventCard({
     video.play().catch(() => {});
   }, [
     resolvedVideoUrl,
+    showVideo,
     supportsIntersectionObserver,
     videoAutoPlay,
     videoInView,
@@ -167,16 +184,17 @@ export default function EventCard({
           backgroundColor: isDark ? "#2B2B2B" : "#f1f5f9",
         }}
       >
-        {resolvedVideoUrl ? (
+        {showVideo ? (
           <video
             ref={videoRef}
             src={resolvedVideoUrl}
             poster={showImage ? resolvedImageUrl : undefined}
-            autoPlay={videoAutoPlay && videoInView}
+            autoPlay={videoAutoPlay}
             muted
             loop
             playsInline
-            preload="none"
+            preload="metadata"
+            onError={() => setFailedVideo(resolvedVideoUrl)}
             aria-label={`Video: ${title}`}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           />
