@@ -118,6 +118,16 @@ CORS_ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
+_cors_regex_raw = os.environ.get(
+    "CORS_ALLOWED_ORIGIN_REGEXES",
+    r"^https://gisty-kitchen-.*-wilsons-projects-685d063f\.vercel\.app$",
+)
+CORS_ALLOWED_ORIGIN_REGEXES = [
+    pattern.strip().strip('"').strip("'")
+    for pattern in str(_cors_regex_raw).split(",")
+    if pattern.strip()
+]
+
 CSRF_TRUSTED_ORIGINS = [
     origin.strip().strip('"').strip("'")
     for origin in os.environ.get(
