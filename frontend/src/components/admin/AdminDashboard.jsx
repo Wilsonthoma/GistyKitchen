@@ -1,4 +1,4 @@
-﻿import { Suspense, useState } from "react";
+﻿import { Suspense, useEffect, useState } from "react";
 import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 import ThemeToggle from "../shared/ThemeToggle";
 import LoadingSpinner from "../shared/LoadingSpinner";
@@ -24,6 +24,40 @@ const SERVICE_LABELS = {
   "custom-dietary-menus": "Custom Dietary Menus",
   "onsite-crew-cleanup": "Onsite Crew & Cleanup",
 };
+
+const TAB_STORAGE_KEY = "gk_admin_active_tab";
+
+function readInitialTab(validKeys) {
+  try {
+    // 1) Prefer ?tab= in the URL (survives refresh + shareable)
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = params.get("tab");
+      if (fromUrl && validKeys.includes(fromUrl)) return fromUrl;
+    }
+    // 2) Fallback to sessionStorage (survives refresh)
+    const stored = sessionStorage.getItem(TAB_STORAGE_KEY);
+    if (stored && validKeys.includes(stored)) return stored;
+  } catch {
+    // ignore storage/URL errors
+  }
+  return "dashboard";
+}
+
+function persistTab(tabKey) {
+  try {
+    sessionStorage.setItem(TAB_STORAGE_KEY, tabKey);
+    const url = new URL(window.location.href);
+    if (tabKey === "dashboard") {
+      url.searchParams.delete("tab");
+    } else {
+      url.searchParams.set("tab", tabKey);
+    }
+    window.history.replaceState({}, "", url.toString());
+  } catch {
+    // ignore
+  }
+}
 
 function MenuDrawerIcon() {
   return (
@@ -173,7 +207,7 @@ function SidebarContent({
 }) {
   return (
     <div className="flex flex-col justify-between h-full gap-3">
-      <div className="space-y-2.5 overflow-y-auto">
+      <div className="space-y-2.5 flex-1 min-h-0 overflow-y-auto">
         <div
           className={`md:hidden flex items-center pb-2 ${
             mobileExpanded ? "justify-between" : "justify-end"
@@ -388,7 +422,7 @@ function DashboardOverview({
               No events scheduled yet.
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-1 gap-2 min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-1 gap-2 min-w-0">
               {recentEvents.map((ev) => {
                 const quoted = Number(ev.total_quote || 0);
                 const paid = Number(ev.amount_paid ?? ev.total_paid ?? 0);
@@ -466,7 +500,7 @@ function DashboardOverview({
               No client inquiries yet.
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-1 gap-2 min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-1 gap-2 min-w-0">
               {recentInquiries.map((inq) => {
                 const topic =
                   inq.package_interest ||
@@ -528,7 +562,6 @@ export default function AdminDashboard({
   onWorkspaceChanged,
 }) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("dashboard");
   const [activeInitialPayment, setActiveInitialPayment] = useState(null);
 
   const safeInquiries = Array.isArray(inquiries) ? inquiries : [];
@@ -539,11 +572,7 @@ export default function AdminDashboard({
   const navItems = [
     { key: "dashboard", label: "Dashboard", requiresManage: false },
     { key: "events", label: "Create Event", requiresManage: false },
-    {
-      key: "installments",
-      label: "Payments",
-      requiresManage: false,
-    },
+    { key: "installments", label: "Payments", requiresManage: false },
     {
       key: "inquiries",
       label: "Inquiries",
@@ -556,6 +585,27 @@ export default function AdminDashboard({
     { key: "users", label: "Users & Roles", requiresManage: true },
     { key: "settings", label: "Settings", requiresManage: false },
   ];
+  const validKeys = navItems.map((n) => n.key);
+
+  // Restore active tab from URL or sessionStorage — survives refresh.
+  const [activeTab, setActiveTab] = useState(() =>
+    readInitialTab(validKeys)
+  );
+
+  // Persist whenever activeTab changes so refresh stays put.
+  useEffect(() => {
+    persistTab(activeTab);
+  }, [activeTab]);
+
+  // Lock body scroll while mobile drawer is open.
+  useEffect(() => {
+    if (!mobileDrawerOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileDrawerOpen]);
 
   const currentTab =
     navItems.find((item) => item.key === activeTab) || navItems[0];
@@ -593,6 +643,7 @@ export default function AdminDashboard({
 
   return (
     <div className="gk-page min-h-screen md:h-screen md:overflow-hidden flex flex-col">
+      {/* Header stays fixed at top on every screen size */}
       <header
         className="sticky top-0 z-30 shrink-0 px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-3"
         style={{
@@ -626,6 +677,7 @@ export default function AdminDashboard({
         </div>
       </header>
 
+      {/* Shell: sidebar + main, both confined to remaining height */}
       <div className="relative flex-1 flex min-h-0 md:overflow-hidden">
         {mobileDrawerOpen && (
           <div
@@ -635,13 +687,14 @@ export default function AdminDashboard({
           />
         )}
 
+        {/* Sidebar — fixed on mobile drawer, in-flow on md+, always its own scroll */}
         <aside
           aria-label="Admin navigation"
           className={`shrink-0 border-r transition-all duration-200 ease-out flex flex-col ${
             mobileDrawerOpen
               ? "fixed inset-y-0 left-0 z-40 w-60 max-w-[80vw] p-3 shadow-xl md:static md:w-60 lg:w-64 md:p-4 md:shadow-none"
               : "sticky top-[49px] h-[calc(100vh-49px)] w-11 p-1.5 md:static md:h-full md:w-60 lg:w-64 md:p-4"
-          } overflow-y-auto`}
+          } overflow-hidden`}
           style={{
             backgroundColor: "var(--gk-white)",
             borderColor: "var(--gk-border)",
@@ -658,6 +711,7 @@ export default function AdminDashboard({
           />
         </aside>
 
+        {/* Main — the only scrolling area on md+; page scroll on mobile */}
         <main
           className={`flex-1 min-w-0 overflow-x-hidden p-3 sm:p-6 md:p-8 md:h-full md:overflow-y-auto transition-opacity duration-200 ${
             mobileDrawerOpen ? "opacity-65 md:opacity-100" : "opacity-100"
