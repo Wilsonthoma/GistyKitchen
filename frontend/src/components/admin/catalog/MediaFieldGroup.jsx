@@ -1,5 +1,10 @@
 ﻿import { useEffect, useRef } from "react";
 import { INPUT_STYLE } from "./catalogConfig";
+import {
+  compressImage,
+  validateVideoFile,
+  MAX_VIDEO_MB,
+} from "../../../utils/compressImage";
 
 function MediaUploadField({
   label,
@@ -9,6 +14,7 @@ function MediaUploadField({
   previewUrl,
   onFileChange,
   onClearFile,
+  onLocalError,
 }) {
   const inputRef = useRef(null);
 
@@ -20,11 +26,24 @@ function MediaUploadField({
     };
   }, [previewUrl]);
 
-  const handleFileInput = (event) => {
+  const handleFileInput = async (event) => {
     const selectedFile = event.target.files?.[0] || null;
-    if (selectedFile) {
+    if (!selectedFile) return;
+    onLocalError?.("");
+
+    if (type === "video") {
+      const check = validateVideoFile(selectedFile);
+      if (!check.ok) {
+        onLocalError?.(check.message);
+        if (inputRef.current) inputRef.current.value = "";
+        return;
+      }
       onFileChange(selectedFile, URL.createObjectURL(selectedFile), type);
+      return;
     }
+
+    const optimized = await compressImage(selectedFile);
+    onFileChange(optimized, URL.createObjectURL(optimized), type);
   };
 
   const handleRemoveSelected = () => {
@@ -37,6 +56,11 @@ function MediaUploadField({
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="text-[10px] sm:text-xs font-bold break-words">
           {label}
+          {type === "video" && (
+            <span className="ml-1 font-normal opacity-60">
+              (max {MAX_VIDEO_MB} MB)
+            </span>
+          )}
         </span>
         {(file || previewUrl) && (
           <button
@@ -107,6 +131,7 @@ export default function MediaFieldGroup({
   exclusiveMedia = false,
   mediaType = "image",
   onMediaTypeChange,
+  onLocalError,
 }) {
   const imageField = (
     <MediaUploadField
@@ -117,6 +142,7 @@ export default function MediaFieldGroup({
       previewUrl={previewUrl}
       onFileChange={onFileChange}
       onClearFile={onClearFile}
+      onLocalError={onLocalError}
     />
   );
   const videoField = (
@@ -128,6 +154,7 @@ export default function MediaFieldGroup({
       previewUrl={videoPreviewUrl}
       onFileChange={onFileChange}
       onClearFile={onClearFile}
+      onLocalError={onLocalError}
     />
   );
 

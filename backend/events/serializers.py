@@ -3,6 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
+from cloudinary.exceptions import Error as CloudinaryError
 from .models import (
     BlogPost,
     CateringPackage,
@@ -30,6 +31,20 @@ def validate_word_limit(value, limit):
         )
     return value
 
+
+def save_with_cloudinary_errors(saver):
+    """Run a model save and convert Cloudinary errors into clean 400 responses."""
+    try:
+        return saver()
+    except CloudinaryError as exc:
+        raise serializers.ValidationError(
+            {"media": f"Media upload failed: {exc}"}
+        ) from exc
+
+
+# ============================================================
+# CORE APP SERIALIZERS
+# ============================================================
 
 class EventCategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -87,21 +102,13 @@ class ServiceOfferingSerializer(serializers.ModelSerializer):
     def get_resolved_image_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.image and hasattr(obj.image, "url"):
-            return (
-                request.build_absolute_uri(obj.image.url)
-                if request
-                else obj.image.url
-            )
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
         return ""
 
     def get_resolved_video_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.video and hasattr(obj.video, "url"):
-            return (
-                request.build_absolute_uri(obj.video.url)
-                if request
-                else obj.video.url
-            )
+            return request.build_absolute_uri(obj.video.url) if request else obj.video.url
         return ""
 
     def validate_slug(self, value):
@@ -121,14 +128,20 @@ class ServiceOfferingSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop("remove_image", None)
         validated_data.pop("remove_video", None)
-        return super().create(validated_data)
+        return save_with_cloudinary_errors(
+            lambda: super(ServiceOfferingSerializer, self).create(validated_data)
+        )
 
     def update(self, instance, validated_data):
         if validated_data.pop("remove_image", False):
             validated_data["image"] = None
         if validated_data.pop("remove_video", False):
             validated_data["video"] = None
-        return super().update(instance, validated_data)
+        return save_with_cloudinary_errors(
+            lambda: super(ServiceOfferingSerializer, self).update(
+                instance, validated_data
+            )
+        )
 
 
 class MenuItemSerializer(serializers.ModelSerializer):
@@ -158,12 +171,18 @@ class MenuItemSerializer(serializers.ModelSerializer):
     def get_resolved_image_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.image and hasattr(obj.image, "url"):
-            return (
-                request.build_absolute_uri(obj.image.url)
-                if request
-                else obj.image.url
-            )
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
         return ""
+
+    def create(self, validated_data):
+        return save_with_cloudinary_errors(
+            lambda: super(MenuItemSerializer, self).create(validated_data)
+        )
+
+    def update(self, instance, validated_data):
+        return save_with_cloudinary_errors(
+            lambda: super(MenuItemSerializer, self).update(instance, validated_data)
+        )
 
 
 class CateringPackageSerializer(serializers.ModelSerializer):
@@ -190,12 +209,20 @@ class CateringPackageSerializer(serializers.ModelSerializer):
     def get_resolved_image_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.image and hasattr(obj.image, "url"):
-            return (
-                request.build_absolute_uri(obj.image.url)
-                if request
-                else obj.image.url
-            )
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
         return ""
+
+    def create(self, validated_data):
+        return save_with_cloudinary_errors(
+            lambda: super(CateringPackageSerializer, self).create(validated_data)
+        )
+
+    def update(self, instance, validated_data):
+        return save_with_cloudinary_errors(
+            lambda: super(CateringPackageSerializer, self).update(
+                instance, validated_data
+            )
+        )
 
 
 class GalleryItemSerializer(serializers.ModelSerializer):
@@ -230,11 +257,7 @@ class GalleryItemSerializer(serializers.ModelSerializer):
     def _build_media_url(self, file_field):
         request = self.context.get("request")
         if file_field and hasattr(file_field, "url"):
-            return (
-                request.build_absolute_uri(file_field.url)
-                if request
-                else file_field.url
-            )
+            return request.build_absolute_uri(file_field.url) if request else file_field.url
         return ""
 
     def get_resolved_image_url(self, obj) -> str:
@@ -264,14 +287,20 @@ class GalleryItemSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop("remove_image", None)
         validated_data.pop("remove_video", None)
-        return super().create(validated_data)
+        return save_with_cloudinary_errors(
+            lambda: super(GalleryItemSerializer, self).create(validated_data)
+        )
 
     def update(self, instance, validated_data):
         if validated_data.pop("remove_image", False):
             validated_data["image"] = None
         if validated_data.pop("remove_video", False):
             validated_data["video"] = None
-        return super().update(instance, validated_data)
+        return save_with_cloudinary_errors(
+            lambda: super(GalleryItemSerializer, self).update(
+                instance, validated_data
+            )
+        )
 
 
 class BlogPostSerializer(serializers.ModelSerializer):
@@ -297,12 +326,18 @@ class BlogPostSerializer(serializers.ModelSerializer):
     def get_resolved_image_url(self, obj) -> str:
         request = self.context.get("request")
         if obj.image and hasattr(obj.image, "url"):
-            return (
-                request.build_absolute_uri(obj.image.url)
-                if request
-                else obj.image.url
-            )
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
         return ""
+
+    def create(self, validated_data):
+        return save_with_cloudinary_errors(
+            lambda: super(BlogPostSerializer, self).create(validated_data)
+        )
+
+    def update(self, instance, validated_data):
+        return save_with_cloudinary_errors(
+            lambda: super(BlogPostSerializer, self).update(instance, validated_data)
+        )
 
 
 class CustomerSerializer(serializers.ModelSerializer):
@@ -403,6 +438,20 @@ class EventAllocationDocumentSerializer(serializers.ModelSerializer):
                 else obj.document.url
             )
         return ""
+
+    def create(self, validated_data):
+        return save_with_cloudinary_errors(
+            lambda: super(EventAllocationDocumentSerializer, self).create(
+                validated_data
+            )
+        )
+
+    def update(self, instance, validated_data):
+        return save_with_cloudinary_errors(
+            lambda: super(EventAllocationDocumentSerializer, self).update(
+                instance, validated_data
+            )
+        )
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -924,3 +973,95 @@ class InquirySerializer(serializers.ModelSerializer):
         if self.instance is None and not (attrs.get("name") or "").strip():
             raise serializers.ValidationError({"name": "Client name is required."})
         return attrs
+
+
+# ============================================================
+# LIGHTWEIGHT LIST SERIALIZERS (for faster page loads)
+# ============================================================
+
+class ServiceOfferingListSerializer(serializers.ModelSerializer):
+    resolved_image_url = serializers.SerializerMethodField()
+    resolved_video_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ServiceOffering
+        fields = [
+            "id",
+            "title",
+            "slug",
+            "summary",
+            "resolved_image_url",
+            "resolved_video_url",
+            "who_for",
+            "where",
+            "pricing_summary",
+            "is_active",
+            "sort_order",
+        ]
+
+    def get_resolved_image_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.image and hasattr(obj.image, "url"):
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        return ""
+
+    def get_resolved_video_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.video and hasattr(obj.video, "url"):
+            return request.build_absolute_uri(obj.video.url) if request else obj.video.url
+        return ""
+
+
+class CateringPackageListSerializer(serializers.ModelSerializer):
+    resolved_image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CateringPackage
+        fields = [
+            "id",
+            "name",
+            "subtitle",
+            "service_slug",
+            "resolved_image_url",
+            "price_kes",
+            "per_guest",
+            "min_guests",
+            "is_featured",
+            "is_active",
+            "sort_order",
+        ]
+
+    def get_resolved_image_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.image and hasattr(obj.image, "url"):
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        return ""
+
+
+class MenuItemListSerializer(serializers.ModelSerializer):
+    category_label = serializers.CharField(
+        source="get_category_display", read_only=True
+    )
+    resolved_image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MenuItem
+        fields = [
+            "id",
+            "name",
+            "category",
+            "category_label",
+            "service_slug",
+            "resolved_image_url",
+            "price_kes",
+            "serving_info",
+            "dietary_notes",
+            "is_available",
+            "sort_order",
+        ]
+
+    def get_resolved_image_url(self, obj) -> str:
+        request = self.context.get("request")
+        if obj.image and hasattr(obj.image, "url"):
+            return request.build_absolute_uri(obj.image.url) if request else obj.image.url
+        return ""

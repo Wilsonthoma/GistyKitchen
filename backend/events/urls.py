@@ -40,7 +40,12 @@ urlpatterns = [
     path(
         "events/<int:event_pk>/allocation-items/<int:pk>/",
         EventAllocationItemViewSet.as_view(
-            {"get": "retrieve", "patch": "partial_update", "put": "update", "delete": "destroy"}
+            {
+                "get": "retrieve",
+                "patch": "partial_update",
+                "put": "update",
+                "delete": "destroy",
+            }
         ),
         name="event-allocation-item-detail",
     ),

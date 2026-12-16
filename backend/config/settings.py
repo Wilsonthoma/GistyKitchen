@@ -212,6 +212,29 @@ MPESA_PASSKEY = os.environ.get("MPESA_PASSKEY", "").strip()
 MPESA_TRANSACTION_TYPE = os.environ.get("MPESA_TRANSACTION_TYPE", "CustomerPayBillOnline").strip()
 MPESA_CALLBACK_URL = os.environ.get("MPESA_CALLBACK_URL", "").strip()
 
+# Cloudinary SDK timeout — helps slow networks & large video uploads
+if USE_CLOUDINARY_MEDIA:
+    try:
+        import cloudinary
+
+        cloudinary.config(
+            cloud_name=_cloudinary_cloud_name,
+            api_key=_cloudinary_api_key,
+            api_secret=_cloudinary_api_secret,
+            secure=True,
+            timeout=60,
+        )
+    except Exception:
+        pass
+
+# Local-memory cache for GET caching on read-heavy endpoints
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "gisty-cache",
+    }
+}
+
 # Logging so Render shows real 500 tracebacks
 LOGGING = {
     "version": 1,

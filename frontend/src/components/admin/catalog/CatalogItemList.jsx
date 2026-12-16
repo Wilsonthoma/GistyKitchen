@@ -120,7 +120,7 @@ export default function CatalogItemList({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3 min-w-0">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 min-w-0">
           {filtered.map((item) => {
             const title = item.name || item.title || "Untitled item";
             const thumb = resolveItemImage(item);
@@ -162,13 +162,13 @@ export default function CatalogItemList({
             return (
               <article
                 key={item.id}
-                className="flex min-w-0 flex-col gap-2 sm:gap-2.5 rounded-2xl border p-2 sm:p-3.5"
+                className="flex min-w-0 flex-col gap-2.5 sm:gap-3 rounded-2xl border p-3 sm:p-4"
                 style={{
                   borderColor: "var(--gk-border)",
                   backgroundColor: "var(--gk-white)",
                 }}
               >
-                <div className="flex min-w-0 flex-col sm:flex-row items-start gap-2 sm:gap-3">
+                <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
                   {videoThumb ? (
                     <video
                       src={videoThumb}
@@ -178,20 +178,20 @@ export default function CatalogItemList({
                       loop
                       playsInline
                       preload="metadata"
-                      className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-lg sm:rounded-xl border object-cover"
+                      className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-xl border object-cover"
                       style={{ borderColor: "var(--gk-border)" }}
                     />
                   ) : thumb ? (
                     <img
                       src={thumb}
                       alt={title}
-                      className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-lg sm:rounded-xl border object-cover"
+                      className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-xl border object-cover"
                       style={{ borderColor: "var(--gk-border)" }}
                     />
                   ) : (
                     <div
                       aria-hidden="true"
-                      className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border text-[9px] sm:text-[10px] font-bold uppercase opacity-50"
+                      className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-xl border text-[9px] sm:text-[10px] font-bold uppercase opacity-50"
                       style={{
                         borderColor: "var(--gk-border)",
                         backgroundColor: "var(--gk-surface)",
@@ -261,13 +261,13 @@ export default function CatalogItemList({
                   </div>
                 </div>
 
-                <div className="mt-auto grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end gap-1.5 sm:gap-2 min-w-0">
+                <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 min-w-0">
                   {activeTab === "packages" && (
                     <button
                       type="button"
                       onClick={() => onEditPricing(item)}
                       aria-label={`Edit pricing for ${title}`}
-                      className="gk-btn gk-btn-surface text-[10px] sm:text-xs py-1.5 px-2 sm:px-3.5 rounded-lg cursor-pointer min-w-0 break-words"
+                      className="gk-btn gk-btn-surface text-[10px] sm:text-xs py-1.5 px-2.5 sm:px-3.5 rounded-lg cursor-pointer min-w-0 break-words"
                     >
                       Edit Pricing
                     </button>
@@ -276,7 +276,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onEdit(item)}
                     aria-label={`Edit ${title}`}
-                    className="gk-btn gk-btn-black text-[10px] sm:text-xs py-1.5 px-2 sm:px-3.5 rounded-lg cursor-pointer min-w-0 break-words"
+                    className="gk-btn gk-btn-black text-[10px] sm:text-xs py-1.5 px-2.5 sm:px-3.5 rounded-lg cursor-pointer min-w-0 break-words"
                   >
                     Edit
                   </button>
@@ -284,11 +284,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onDelete(item.id)}
                     aria-label={`Delete ${title}`}
-                    className={`gk-btn gk-btn-red text-[10px] sm:text-xs py-1.5 px-2 sm:px-3.5 rounded-lg cursor-pointer min-w-0 break-words ${
-                      activeTab === "packages"
-                        ? "col-span-2 sm:col-span-1"
-                        : "col-span-2 sm:col-span-1"
-                    }`}
+                    className="gk-btn gk-btn-red text-[10px] sm:text-xs py-1.5 px-2.5 sm:px-3.5 rounded-lg cursor-pointer min-w-0 break-words"
                   >
                     Delete
                   </button>

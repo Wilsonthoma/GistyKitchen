@@ -1,10 +1,8 @@
-﻿import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  createCatalogItem,
   deleteCatalogItem,
   fetchCatalogItems,
   updatePackagePricing,
-  updateCatalogItem,
 } from "./catalog/catalogApi";
 import {
   EMPTY_FORMS,
@@ -14,10 +12,18 @@ import {
 } from "./catalog/catalogConfig";
 import CatalogItemForm from "./catalog/CatalogItemForm";
 import CatalogItemList from "./catalog/CatalogItemList";
+import {
+  uploadWithProgress,
+  extractApiError,
+} from "../../utils/uploadWithProgress";
 
 function getErrorMessage(err, fallback = "Something went wrong.") {
   if (!err) return fallback;
   if (typeof err === "string") return err.trim() || fallback;
+
+  if (err?.message && !err?.response) {
+    return err.message.trim() || fallback;
+  }
 
   const data = err?.response?.data;
   if (data) {
@@ -28,6 +34,7 @@ function getErrorMessage(err, fallback = "Something went wrong.") {
     if (typeof data?.message === "string" && data.message.trim()) {
       return data.message.trim();
     }
+    if (data?.media) return String(data.media);
     if (Array.isArray(data?.non_field_errors) && data.non_field_errors.length) {
       return String(data.non_field_errors[0]);
     }
@@ -65,7 +72,9 @@ export default function CatalogManagerView() {
   const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [formError, setFormError] = useState("");
+  const [localError, setLocalError] = useState("");
   const [toast, setToast] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [pricingItem, setPricingItem] = useState(null);
@@ -76,10 +85,14 @@ export default function CatalogManagerView() {
   });
   const [pricingSaving, setPricingSaving] = useState(false);
   const [pricingError, setPricingError] = useState("");
+
+  const submittingRef = useRef(false);
+
   const currentTab = useMemo(
     () => TABS.find((tab) => tab.key === activeTab) || TABS[0],
     [activeTab]
   );
+
   const addItemLabel =
     activeTab === "blog"
       ? "Blog Post"
@@ -96,6 +109,8 @@ export default function CatalogManagerView() {
       setVideoPreviewUrl("");
       setEditingId(null);
       setFormError("");
+      setLocalError("");
+      setUploadProgress(0);
     },
     [activeTab]
   );
@@ -192,6 +207,7 @@ export default function CatalogManagerView() {
     setPreviewUrl("");
     setVideoPreviewUrl("");
     setFormError("");
+    setLocalError("");
     setFormOpen(true);
   };
 
@@ -218,7 +234,7 @@ export default function CatalogManagerView() {
 
   const handleSavePricing = async (e) => {
     e.preventDefault();
-    if (!pricingItem) return;
+    if (!pricingItem || pricingSaving) return;
 
     setPricingSaving(true);
     setPricingError("");
@@ -268,6 +284,9 @@ export default function CatalogManagerView() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (submittingRef.current || saving) return;
+
     if (activeTab === "gallery") {
       const hasSelectedMedia =
         form.mediaType === "video"
@@ -283,28 +302,52 @@ export default function CatalogManagerView() {
       }
     }
 
+    submittingRef.current = true;
     setSaving(true);
+    setUploadProgress(0);
     setFormError("");
+    setLocalError("");
+
     const itemLabel = activeTab === "blog" ? "Blog post" : currentTab.label;
 
     try {
-      if (editingId) {
-        await updateCatalogItem(activeTab, editingId, form);
-        setToast(`${itemLabel} updated.`);
-      } else {
-        await createCatalogItem(activeTab, form);
-        setToast(`${itemLabel} created.`);
-      }
+      const formData = buildCatalogFormData(activeTab, form);
+
+      const API_BASE =
+        import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
+        "https://gistykitchen.onrender.com";
+
+      const endpoint = {
+        packages: "packages",
+        menus: "menu-items",
+        services: "services",
+        blog: "blog-posts",
+        gallery: "gallery-items",
+      }[activeTab];
+
+      const url = editingId
+        ? `${API_BASE}/api/${endpoint}/${editingId}/`
+        : `${API_BASE}/api/${endpoint}/`;
+
+      const method = editingId ? "PATCH" : "POST";
+
+      await uploadWithProgress(url, method, formData, setUploadProgress);
+
+      setToast(`${itemLabel} ${editingId ? "updated" : "created"}.`);
       await loadItems(activeTab);
       resetFormState(activeTab);
       setFormOpen(false);
       setTimeout(() => setToast(""), 2500);
     } catch (err) {
-      setFormError(
-        getErrorMessage(err, `Unable to save ${itemLabel.toLowerCase()}.`)
-      );
+      const msg =
+        extractApiError(err?.data) ||
+        err?.message ||
+        getErrorMessage(err, `Unable to save ${itemLabel.toLowerCase()}.`);
+      setFormError(msg);
     } finally {
+      submittingRef.current = false;
       setSaving(false);
+      setUploadProgress(0);
     }
   };
 
@@ -409,7 +452,10 @@ export default function CatalogManagerView() {
               videoPreviewUrl={videoPreviewUrl}
               editingId={editingId}
               saving={saving}
+              uploadProgress={uploadProgress}
               error={formError}
+              localError={localError}
+              onLocalError={setLocalError}
               onFieldChange={handleFieldChange}
               onFileChange={handleFileChange}
               onClearFile={handleClearFile}
@@ -478,8 +524,8 @@ export default function CatalogManagerView() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
-              <label className="block space-y-1 min-w-0 col-span-2 sm:col-span-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
+              <label className="block space-y-1 min-w-0 sm:col-span-1">
                 <span className="text-[10px] sm:text-xs font-bold">
                   Price (KES)
                 </span>
@@ -503,7 +549,7 @@ export default function CatalogManagerView() {
                 />
               </label>
 
-              <label className="block space-y-1 min-w-0 col-span-2 sm:col-span-1">
+              <label className="block space-y-1 min-w-0 sm:col-span-1">
                 <span className="text-[10px] sm:text-xs font-bold">
                   Minimum Guests
                 </span>
@@ -555,4 +601,100 @@ export default function CatalogManagerView() {
       )}
     </div>
   );
+}
+
+/* ============================================================
+   Inline FormData builder
+   Delete this and import from catalogApi if you already export one.
+   ============================================================ */
+export function buildCatalogFormData(activeTab, form) {
+  const fd = new FormData();
+
+  const appendIf = (key, value) => {
+    if (value === undefined || value === null) return;
+    if (typeof value === "boolean") {
+      fd.append(key, value ? "true" : "false");
+    } else {
+      fd.append(key, String(value));
+    }
+  };
+
+  if (activeTab === "packages") {
+    appendIf("name", form.name);
+    appendIf("subtitle", form.subtitle);
+    appendIf("service_slug", form.service_slug);
+    appendIf("price_kes", form.price_kes);
+    appendIf("min_guests", form.min_guests);
+    appendIf("per_guest", Boolean(form.per_guest));
+    appendIf("is_featured", Boolean(form.is_featured));
+    appendIf("is_active", form.is_active !== false);
+    appendIf("sort_order", form.sort_order ?? 0);
+    const features = String(form.featuresText || "")
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    fd.append("features", JSON.stringify(features));
+    if (form.imageFile) fd.append("image", form.imageFile);
+    if (form.removeImage) fd.append("remove_image", "true");
+  }
+
+  if (activeTab === "menus") {
+    appendIf("name", form.name);
+    appendIf("service_slug", form.service_slug);
+    appendIf("price_kes", form.price_kes);
+    appendIf("serving_info", form.serving_info);
+    appendIf("dietary_notes", form.dietary_notes);
+    appendIf("description", form.description);
+    appendIf("is_available", form.is_available !== false);
+    appendIf("sort_order", form.sort_order ?? 0);
+    if (form.imageFile) fd.append("image", form.imageFile);
+    if (form.removeImage) fd.append("remove_image", "true");
+  }
+
+  if (activeTab === "services") {
+    appendIf("title", form.title);
+    appendIf("slug", form.slug);
+    appendIf("who_for", form.who_for);
+    appendIf("pricing_summary", form.pricing_summary);
+    appendIf("overview", form.overview);
+    appendIf("where", form.where);
+    appendIf("is_active", form.is_active !== false);
+    appendIf("sort_order", form.sort_order ?? 0);
+    const included = Array.isArray(form.included) ? form.included : [];
+    fd.append("included", included.join(", "));
+    if (form.imageFile) fd.append("image", form.imageFile);
+    if (form.videoFile) fd.append("video", form.videoFile);
+    if (form.removeImage) fd.append("remove_image", "true");
+    if (form.removeVideo) fd.append("remove_video", "true");
+  }
+
+  if (activeTab === "blog") {
+    appendIf("title", form.title);
+    appendIf("summary", form.summary);
+    appendIf("content", form.content);
+    appendIf("is_active", form.is_active !== false);
+    appendIf("sort_order", form.sort_order ?? 0);
+    if (form.imageFile) fd.append("image", form.imageFile);
+    if (form.removeImage) fd.append("remove_image", "true");
+  }
+
+  if (activeTab === "gallery") {
+    appendIf("title", form.title);
+    appendIf("service_slug", form.service_slug);
+    appendIf("location", form.location);
+    appendIf("event_date", form.event_date);
+    appendIf("caption", form.caption);
+    appendIf("is_featured", Boolean(form.is_featured));
+    appendIf("is_active", form.is_active !== false);
+    appendIf("sort_order", form.sort_order ?? 0);
+    if (form.mediaType === "video") {
+      if (form.videoFile) fd.append("video", form.videoFile);
+      if (form.removeVideo) fd.append("remove_video", "true");
+    } else {
+      if (form.imageFile) fd.append("image", form.imageFile);
+      if (form.removeImage) fd.append("remove_image", "true");
+    }
+  }
+
+  return fd;
 }

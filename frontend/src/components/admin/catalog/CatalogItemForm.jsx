@@ -49,10 +49,7 @@ function TextField({
   maxWords,
   className = "",
 }) {
-  const wordCount = String(value ?? "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
+  const wordCount = String(value ?? "").trim().split(/\s+/).filter(Boolean).length;
   const handleChange = (nextValue) => {
     const nextWordCount = nextValue.trim().split(/\s+/).filter(Boolean).length;
     if (maxWords && nextWordCount > maxWords) return;
@@ -162,7 +159,7 @@ function IncludedField({ values, options, onChange }) {
         <div
           role="group"
           aria-label="Included services"
-          className="mt-2 grid grid-cols-2 sm:grid-cols-2 gap-1 rounded-xl border p-2 min-w-0"
+          className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1 rounded-xl border p-2 min-w-0"
           style={{
             borderColor: "var(--gk-border)",
             backgroundColor: "var(--gk-white)",
@@ -196,7 +193,7 @@ function IncludedField({ values, options, onChange }) {
 function FlagsGroup({ flags }) {
   return (
     <div
-      className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-4 rounded-xl border p-2.5 sm:p-3 text-[10px] sm:text-xs font-bold min-w-0"
+      className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 sm:gap-4 rounded-xl border p-2.5 sm:p-3 text-[10px] sm:text-xs font-bold min-w-0"
       style={{
         borderColor: "var(--gk-border)",
         backgroundColor: "var(--gk-surface)",
@@ -228,7 +225,10 @@ export default function CatalogItemForm({
   videoPreviewUrl,
   editingId,
   saving,
+  uploadProgress = 0,
   error,
+  localError,
+  onLocalError,
   onFieldChange,
   onFileChange,
   onClearFile,
@@ -325,7 +325,7 @@ export default function CatalogItemForm({
         </button>
       </div>
 
-      {error && (
+      {(error || localError) && (
         <div
           role="alert"
           className="rounded-xl border px-2.5 sm:px-3.5 py-2 sm:py-3 text-[11px] sm:text-sm font-semibold break-words"
@@ -335,7 +335,7 @@ export default function CatalogItemForm({
             color: "var(--gk-text-body)",
           }}
         >
-          {error}
+          {localError || error}
         </div>
       )}
 
@@ -359,7 +359,7 @@ export default function CatalogItemForm({
             onChange={setField("service_slug")}
             options={serviceOptions}
           />
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Price"
               type="number"
@@ -401,7 +401,7 @@ export default function CatalogItemForm({
 
       {activeTab === "menus" && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Dish Name"
               required
@@ -416,7 +416,7 @@ export default function CatalogItemForm({
               options={serviceOptions}
             />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Price"
               type="number"
@@ -461,7 +461,7 @@ export default function CatalogItemForm({
 
       {activeTab === "services" && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Service Title"
               required
@@ -476,7 +476,7 @@ export default function CatalogItemForm({
               options={serviceOptions}
             />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <SelectField
               label="Who For"
               value={form.who_for}
@@ -543,7 +543,7 @@ export default function CatalogItemForm({
 
       {activeTab === "gallery" && (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <TextField
               label="Media Title"
               required
@@ -558,7 +558,7 @@ export default function CatalogItemForm({
               options={serviceOptions}
             />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 min-w-0">
             <SelectField
               label="Location"
               value={form.location}
@@ -601,6 +601,7 @@ export default function CatalogItemForm({
           exclusiveMedia={activeTab === "gallery"}
           mediaType={form.mediaType}
           onMediaTypeChange={setField("mediaType")}
+          onLocalError={onLocalError}
         />
       )}
 
@@ -630,6 +631,33 @@ export default function CatalogItemForm({
         </div>
       </details>
 
+      {saving && (
+        <div
+          className="rounded-xl border px-3 py-2 text-[11px] sm:text-xs font-bold"
+          style={{
+            borderColor: "var(--gk-border)",
+            backgroundColor: "var(--gk-surface)",
+          }}
+        >
+          <div className="flex items-center justify-between mb-1">
+            <span>Uploading…</span>
+            <span className="tabular-nums">{uploadProgress}%</span>
+          </div>
+          <div
+            className="h-1.5 w-full rounded-full overflow-hidden"
+            style={{ backgroundColor: "var(--gk-border)" }}
+          >
+            <div
+              className="h-full rounded-full transition-[width] duration-200"
+              style={{
+                width: `${uploadProgress}%`,
+                backgroundColor: "var(--gk-red)",
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       <div className="flex justify-end">
         <button
           type="submit"
@@ -637,7 +665,7 @@ export default function CatalogItemForm({
           className="gk-btn gk-btn-red w-full sm:w-auto rounded-xl text-[11px] sm:text-xs font-extrabold cursor-pointer disabled:opacity-60 py-1.5 sm:py-2 px-3 sm:px-5"
         >
           {saving
-            ? "Saving..."
+            ? `Saving… ${uploadProgress}%`
             : editingId
             ? `Update ${itemLabel}`
             : `Save ${itemLabel}`}

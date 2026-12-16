@@ -2,8 +2,11 @@ import csv
 import io
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import cache_page
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -33,6 +36,7 @@ from .permissions import (
 )
 from .serializers import (
     BlogPostSerializer,
+    CateringPackageListSerializer,
     CateringPackageSerializer,
     CompanyAssetSerializer,
     CustomerSerializer,
@@ -43,7 +47,9 @@ from .serializers import (
     GalleryItemSerializer,
     InquirySerializer,
     InstallmentSerializer,
+    MenuItemListSerializer,
     MenuItemSerializer,
+    ServiceOfferingListSerializer,
     ServiceOfferingSerializer,
 )
 
@@ -82,6 +88,18 @@ class EventCategoryViewSet(_PublicReadAdminWriteViewSet):
         ):
             return qs.filter(is_active=True)
         return qs
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        cache.clear()
 
 
 class CompanyAssetViewSet(viewsets.ModelViewSet):
@@ -140,7 +158,11 @@ class CompanyAssetViewSet(viewsets.ModelViewSet):
 
 class ServiceOfferingViewSet(_PublicReadAdminWriteViewSet):
     queryset = ServiceOffering.objects.order_by("sort_order", "title")
-    serializer_class = ServiceOfferingSerializer
+
+    def get_serializer_class(self):
+        if self.action == "list":
+            return ServiceOfferingListSerializer
+        return ServiceOfferingSerializer
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -152,10 +174,34 @@ class ServiceOfferingViewSet(_PublicReadAdminWriteViewSet):
             return qs.filter(is_active=True)
         return qs
 
+    @method_decorator(cache_page(60 * 5))
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @method_decorator(cache_page(60 * 5))
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        cache.clear()
+
 
 class MenuItemViewSet(_PublicReadAdminWriteViewSet):
     queryset = MenuItem.objects.order_by("category", "sort_order", "name")
-    serializer_class = MenuItemSerializer
+
+    def get_serializer_class(self):
+        if self.action == "list":
+            return MenuItemListSerializer
+        return MenuItemSerializer
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -173,10 +219,34 @@ class MenuItemViewSet(_PublicReadAdminWriteViewSet):
             qs = qs.filter(service_slug=service_slug)
         return qs
 
+    @method_decorator(cache_page(60 * 5))
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @method_decorator(cache_page(60 * 5))
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        cache.clear()
+
 
 class CateringPackageViewSet(_PublicReadAdminWriteViewSet):
     queryset = CateringPackage.objects.order_by("sort_order", "price_kes")
-    serializer_class = CateringPackageSerializer
+
+    def get_serializer_class(self):
+        if self.action == "list":
+            return CateringPackageListSerializer
+        return CateringPackageSerializer
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -187,6 +257,26 @@ class CateringPackageViewSet(_PublicReadAdminWriteViewSet):
         ):
             return qs.filter(is_active=True)
         return qs
+
+    @method_decorator(cache_page(60 * 5))
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @method_decorator(cache_page(60 * 5))
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        cache.clear()
 
 
 class GalleryItemViewSet(_PublicReadAdminWriteViewSet):
@@ -206,6 +296,26 @@ class GalleryItemViewSet(_PublicReadAdminWriteViewSet):
             qs = qs.filter(service_slug=service_slug)
         return qs
 
+    @method_decorator(cache_page(60 * 5))
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @method_decorator(cache_page(60 * 5))
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        cache.clear()
+
 
 class BlogPostViewSet(_PublicReadAdminWriteViewSet):
     queryset = BlogPost.objects.order_by("sort_order", "-created_at", "id")
@@ -218,6 +328,26 @@ class BlogPostViewSet(_PublicReadAdminWriteViewSet):
         ):
             return qs.filter(is_active=True)
         return qs
+
+    @method_decorator(cache_page(60 * 5))
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @method_decorator(cache_page(60 * 5))
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_update(self, serializer):
+        serializer.save()
+        cache.clear()
+
+    def perform_destroy(self, instance):
+        instance.delete()
+        cache.clear()
 
 
 @api_view(["GET"])
