@@ -58,10 +58,11 @@ INSTALLED_APPS = [
     "auditing",
 ]
 
-# Cloudinary must be registered AFTER django.contrib.staticfiles
+# Correct order for django-cloudinary-storage:
+# cloudinary BEFORE staticfiles, cloudinary_storage AFTER staticfiles
 if USE_CLOUDINARY_MEDIA:
-    INSTALLED_APPS.append("cloudinary_storage")
-    INSTALLED_APPS.append("cloudinary")
+    INSTALLED_APPS.insert(INSTALLED_APPS.index("django.contrib.staticfiles"), "cloudinary")
+    INSTALLED_APPS.insert(INSTALLED_APPS.index("django.contrib.staticfiles") + 1, "cloudinary_storage")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -151,7 +152,8 @@ else:
     }
 
 # Compatibility shim for django-cloudinary-storage 0.3.0 on Django 6+
-STATICFILES_STORAGE = STORAGES["staticfiles"]["BACKEND"]
+# Use the non-hashed static storage to avoid TypeError when DEBUG=False
+STATICFILES_STORAGE = "whitenoise.storage.StaticFilesStorage"
 
 # CORS & CSRF for custom React frontend
 CORS_ALLOW_CREDENTIALS = True
@@ -213,3 +215,25 @@ MPESA_SHORTCODE = os.environ.get("MPESA_SHORTCODE", "174379").strip()
 MPESA_PASSKEY = os.environ.get("MPESA_PASSKEY", "").strip()
 MPESA_TRANSACTION_TYPE = os.environ.get("MPESA_TRANSACTION_TYPE", "CustomerPayBillOnline").strip()
 MPESA_CALLBACK_URL = os.environ.get("MPESA_CALLBACK_URL", "").strip()
+
+# Logging so Render shows real 500 tracebacks
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "ERROR",
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+    },
+}
