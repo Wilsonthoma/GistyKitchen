@@ -29,17 +29,15 @@ const TAB_STORAGE_KEY = "gk_admin_active_tab";
 
 function readInitialTab(validKeys) {
   try {
-    // 1) Prefer ?tab= in the URL (survives refresh + shareable)
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const fromUrl = params.get("tab");
       if (fromUrl && validKeys.includes(fromUrl)) return fromUrl;
     }
-    // 2) Fallback to sessionStorage (survives refresh)
     const stored = sessionStorage.getItem(TAB_STORAGE_KEY);
     if (stored && validKeys.includes(stored)) return stored;
   } catch {
-    // ignore storage/URL errors
+    // ignore
   }
   return "dashboard";
 }
@@ -196,6 +194,11 @@ function NavIcon({ name }) {
   }
 }
 
+/**
+ * Sidebar content:
+ *  - top area (logo + hamburger on mobile, nav list) takes available space, scrolls internally if needed
+ *  - bottom Sign Out button is always pinned and never pushed off-screen
+ */
 function SidebarContent({
   navItems,
   activeKey,
@@ -206,10 +209,11 @@ function SidebarContent({
   onToggleMobileDrawer,
 }) {
   return (
-    <div className="flex flex-col justify-between h-full gap-3">
-      <div className="space-y-2.5 flex-1 min-h-0 overflow-y-auto">
+    <div className="flex flex-col justify-between h-full min-h-0 gap-3">
+      {/* Top: logo + hamburger + nav list. Flexes to fill, scrolls ONLY this block if it overflows */}
+      <div className="flex-1 min-h-0 flex flex-col gap-2.5">
         <div
-          className={`md:hidden flex items-center pb-2 ${
+          className={`md:hidden flex items-center pb-1 shrink-0 ${
             mobileExpanded ? "justify-between" : "justify-end"
           }`}
         >
@@ -220,7 +224,6 @@ function SidebarContent({
               className="h-7 w-auto max-w-[120px] object-contain shrink-0"
             />
           )}
-
           <button
             type="button"
             onClick={onToggleMobileDrawer}
@@ -241,7 +244,7 @@ function SidebarContent({
           </button>
         </div>
 
-        <nav className="space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5">
           {navItems.map((item) => {
             const active = item.key === activeKey;
             const locked = item.requiresManage && !canManageEvents;
@@ -301,7 +304,8 @@ function SidebarContent({
         </nav>
       </div>
 
-      <div className="pt-2 shrink-0">
+      {/* Bottom: Sign Out — always visible, never scrolls away */}
+      <div className="shrink-0 pt-1 border-t" style={{ borderColor: "var(--gk-border)" }}>
         <button
           type="button"
           title="Sign Out"
@@ -422,7 +426,7 @@ function DashboardOverview({
               No events scheduled yet.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-1 gap-2 min-w-0">
+            <div className="grid grid-cols-1 gap-2 min-w-0">
               {recentEvents.map((ev) => {
                 const quoted = Number(ev.total_quote || 0);
                 const paid = Number(ev.amount_paid ?? ev.total_paid ?? 0);
@@ -500,7 +504,7 @@ function DashboardOverview({
               No client inquiries yet.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-1 gap-2 min-w-0">
+            <div className="grid grid-cols-1 gap-2 min-w-0">
               {recentInquiries.map((inq) => {
                 const topic =
                   inq.package_interest ||
@@ -587,17 +591,13 @@ export default function AdminDashboard({
   ];
   const validKeys = navItems.map((n) => n.key);
 
-  // Restore active tab from URL or sessionStorage — survives refresh.
-  const [activeTab, setActiveTab] = useState(() =>
-    readInitialTab(validKeys)
-  );
+  const [activeTab, setActiveTab] = useState(() => readInitialTab(validKeys));
 
-  // Persist whenever activeTab changes so refresh stays put.
   useEffect(() => {
     persistTab(activeTab);
   }, [activeTab]);
 
-  // Lock body scroll while mobile drawer is open.
+  // Lock body scroll while mobile drawer is open
   useEffect(() => {
     if (!mobileDrawerOpen) return undefined;
     const prev = document.body.style.overflow;
@@ -643,7 +643,7 @@ export default function AdminDashboard({
 
   return (
     <div className="gk-page min-h-screen md:h-screen md:overflow-hidden flex flex-col">
-      {/* Header stays fixed at top on every screen size */}
+      {/* Header stays at top on all screens */}
       <header
         className="sticky top-0 z-30 shrink-0 px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-3"
         style={{
@@ -677,7 +677,7 @@ export default function AdminDashboard({
         </div>
       </header>
 
-      {/* Shell: sidebar + main, both confined to remaining height */}
+      {/* Shell: everything below header is bounded to the remaining viewport height */}
       <div className="relative flex-1 flex min-h-0 md:overflow-hidden">
         {mobileDrawerOpen && (
           <div
@@ -687,14 +687,14 @@ export default function AdminDashboard({
           />
         )}
 
-        {/* Sidebar — fixed on mobile drawer, in-flow on md+, always its own scroll */}
+        {/* Sidebar — fixed position, never scrolls with page content */}
         <aside
           aria-label="Admin navigation"
           className={`shrink-0 border-r transition-all duration-200 ease-out flex flex-col ${
             mobileDrawerOpen
               ? "fixed inset-y-0 left-0 z-40 w-60 max-w-[80vw] p-3 shadow-xl md:static md:w-60 lg:w-64 md:p-4 md:shadow-none"
-              : "sticky top-[49px] h-[calc(100vh-49px)] w-11 p-1.5 md:static md:h-full md:w-60 lg:w-64 md:p-4"
-          } overflow-hidden`}
+              : "fixed top-[49px] bottom-0 left-0 z-20 w-11 p-1.5 md:static md:h-full md:w-60 lg:w-64 md:p-4"
+          }`}
           style={{
             backgroundColor: "var(--gk-white)",
             borderColor: "var(--gk-border)",
@@ -711,10 +711,12 @@ export default function AdminDashboard({
           />
         </aside>
 
-        {/* Main — the only scrolling area on md+; page scroll on mobile */}
+        {/* Main — scrollable area; offset by sidebar width so it doesn't sit under the fixed rail */}
         <main
           className={`flex-1 min-w-0 overflow-x-hidden p-3 sm:p-6 md:p-8 md:h-full md:overflow-y-auto transition-opacity duration-200 ${
-            mobileDrawerOpen ? "opacity-65 md:opacity-100" : "opacity-100"
+            mobileDrawerOpen
+              ? "ml-0 opacity-65 md:opacity-100"
+              : "ml-11 md:ml-0 opacity-100"
           }`}
         >
           <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 min-w-0">
