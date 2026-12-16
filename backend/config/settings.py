@@ -58,8 +58,9 @@ INSTALLED_APPS = [
     "auditing",
 ]
 
+# Cloudinary must be registered AFTER django.contrib.staticfiles
 if USE_CLOUDINARY_MEDIA:
-    INSTALLED_APPS.insert(INSTALLED_APPS.index("django.contrib.staticfiles"), "cloudinary_storage")
+    INSTALLED_APPS.append("cloudinary_storage")
     INSTALLED_APPS.append("cloudinary")
 
 MIDDLEWARE = [
@@ -129,6 +130,7 @@ if USE_CLOUDINARY_MEDIA:
             "CLOUD_NAME": _cloudinary_cloud_name,
             "API_KEY": _cloudinary_api_key,
             "API_SECRET": _cloudinary_api_secret,
+            "SECURE": True,
         }
     STORAGES = {
         "default": {
@@ -147,6 +149,9 @@ else:
             "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
         },
     }
+
+# Compatibility shim for django-cloudinary-storage 0.3.0 on Django 6+
+STATICFILES_STORAGE = STORAGES["staticfiles"]["BACKEND"]
 
 # CORS & CSRF for custom React frontend
 CORS_ALLOW_CREDENTIALS = True
