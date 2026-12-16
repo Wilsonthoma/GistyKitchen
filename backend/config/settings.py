@@ -47,7 +47,9 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "cloudinary",
     "django.contrib.staticfiles",
+    "cloudinary_storage",
     # Third-party
     "rest_framework",
     "corsheaders",
@@ -57,12 +59,6 @@ INSTALLED_APPS = [
     "notifications",
     "auditing",
 ]
-
-# Correct order for django-cloudinary-storage:
-# cloudinary BEFORE staticfiles, cloudinary_storage AFTER staticfiles
-if USE_CLOUDINARY_MEDIA:
-    INSTALLED_APPS.insert(INSTALLED_APPS.index("django.contrib.staticfiles"), "cloudinary")
-    INSTALLED_APPS.insert(INSTALLED_APPS.index("django.contrib.staticfiles") + 1, "cloudinary_storage")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -152,7 +148,7 @@ else:
     }
 
 # Compatibility shim for django-cloudinary-storage 0.3.0 on Django 6+
-# Use the non-hashed static storage to avoid TypeError when DEBUG=False
+# Avoid StaticHashedCloudinaryStorage which throws TypeError when DEBUG=False
 STATICFILES_STORAGE = "whitenoise.storage.StaticFilesStorage"
 
 # CORS & CSRF for custom React frontend
