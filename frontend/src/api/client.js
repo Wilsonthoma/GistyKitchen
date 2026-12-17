@@ -1,4 +1,6 @@
-﻿const DEFAULT_API_BASE =
+﻿// frontend/src/api/client.js
+
+const DEFAULT_API_BASE =
   typeof window !== "undefined" &&
   ["localhost", "127.0.0.1"].includes(window.location.hostname)
     ? `http://${window.location.hostname}:8000`
@@ -13,6 +15,8 @@ const API_BASE = (
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+let _csrfPromise = null;
+
 function getCsrfToken() {
   if (typeof document === "undefined") return "";
   const match = document.cookie
@@ -21,18 +25,32 @@ function getCsrfToken() {
   return match ? decodeURIComponent(match.split("=")[1]) : "";
 }
 
-export async function ensureCsrfCookie() {
+export async function ensureCsrfCookie(force = false) {
+  const existing = getCsrfToken();
+  if (existing && !force) return existing;
+  if (_csrfPromise && !force) return _csrfPromise;
+
   const csrfUrl = API_BASE.endsWith("/api")
     ? `${API_BASE}/auth/csrf/`
     : `${API_BASE}/api/auth/csrf/`;
-  const response = await fetch(csrfUrl, {
-    credentials: "include",
-  });
-  if (!response.ok) {
-    throw new Error("Could not initialize CSRF token.");
-  }
-  const data = await response.json().catch(() => ({}));
-  return data.csrftoken || getCsrfToken();
+
+  _csrfPromise = (async () => {
+    try {
+      const response = await fetch(csrfUrl, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error("Could not initialize CSRF token.");
+      }
+      const data = await response.json().catch(() => ({}));
+      return data.csrftoken || getCsrfToken();
+    } finally {
+      _csrfPromise = null;
+    }
+  })();
+
+  return _csrfPromise;
 }
 
 function resolveApiUrl(path) {
@@ -103,7 +121,8 @@ export async function apiRequest(
   });
 
   if (response.status === 403 && isMutating && !_retriedCsrf) {
-    await ensureCsrfCookie();
+    // Force a fresh CSRF fetch, then retry once
+    await ensureCsrfCookie(true);
     return apiRequest(path, {
       method: upperMethod,
       body,
@@ -165,6 +184,7 @@ export async function apiRequest(
 
 export const authApi = {
   csrf: ensureCsrfCookie,
+
   async me() {
     try {
       return await apiRequest("/auth/me/");
@@ -175,13 +195,18 @@ export const authApi = {
       throw err;
     }
   },
+
   login: async (username, password) => {
-    await ensureCsrfCookie();
-    return apiRequest("/auth/login/", {
+    await ensureCsrfCookie(true);
+    const result = await apiRequest("/auth/login/", {
       method: "POST",
       body: JSON.stringify({ username, password }),
     });
+    // After login, refresh CSRF token — Django rotates it on login
+    await ensureCsrfCookie(true);
+    return result;
   },
+
   verifyOtp: async (sessionToken, otp) => {
     await ensureCsrfCookie();
     return apiRequest("/auth/verify-otp/", {
@@ -189,6 +214,7 @@ export const authApi = {
       body: JSON.stringify({ session_token: sessionToken, otp }),
     });
   },
+
   resendOtp: async (sessionToken) => {
     await ensureCsrfCookie();
     return apiRequest("/auth/resend-otp/", {
@@ -196,8 +222,10 @@ export const authApi = {
       body: JSON.stringify({ session_token: sessionToken }),
     });
   },
+
   logout: async () => {
     try {
+      await ensureCsrfCookie();
       return await apiRequest("/auth/logout/", {
         method: "POST",
       });
