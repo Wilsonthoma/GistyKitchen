@@ -3,7 +3,6 @@ from django.db import models
 from django.utils.text import slugify
 
 from cloudinary_storage.storage import VideoMediaCloudinaryStorage
-from cloudinary_storage.validators import validate_video
 
 
 class Customer(models.Model):
@@ -38,7 +37,7 @@ class ServiceOffering(models.Model):
     video = models.FileField(
         upload_to="catalog/services/videos/",
         storage=VideoMediaCloudinaryStorage(),
-        validators=[validate_video],
+        validators=[FileExtensionValidator(["mp4", "webm", "mov", "m4v"])],
         blank=True,
         null=True,
     )
@@ -145,7 +144,7 @@ class GalleryItem(models.Model):
     video = models.FileField(
         upload_to="gallery/videos/",
         storage=VideoMediaCloudinaryStorage(),
-        validators=[validate_video],
+        validators=[FileExtensionValidator(["mp4", "webm", "mov", "m4v"])],
         blank=True,
         null=True,
     )
