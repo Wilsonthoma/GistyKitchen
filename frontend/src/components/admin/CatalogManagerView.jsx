@@ -21,44 +21,31 @@ import {
 function getErrorMessage(err, fallback = "Something went wrong.") {
   if (!err) return fallback;
   if (typeof err === "string") return err.trim() || fallback;
-
-  if (err?.message && !err?.response) {
-    return err.message.trim() || fallback;
-  }
+  if (err?.message && !err?.response) return err.message.trim() || fallback;
 
   const data = err?.response?.data;
   if (data) {
     if (typeof data === "string" && data.trim()) return data.trim();
-    if (typeof data?.detail === "string" && data.detail.trim()) {
-      return data.detail.trim();
-    }
-    if (typeof data?.message === "string" && data.message.trim()) {
-      return data.message.trim();
-    }
+    if (typeof data?.detail === "string" && data.detail.trim()) return data.detail.trim();
+    if (typeof data?.message === "string" && data.message.trim()) return data.message.trim();
     if (data?.media) return String(data.media);
-    if (Array.isArray(data?.non_field_errors) && data.non_field_errors.length) {
+    if (Array.isArray(data?.non_field_errors) && data.non_field_errors.length)
       return String(data.non_field_errors[0]);
-    }
     if (typeof data === "object") {
       for (const [field, messages] of Object.entries(data)) {
         const fieldLabel =
           field === "service_slug" || field === "slug"
             ? "Service"
             : field.replace(/_/g, " ");
-        if (Array.isArray(messages) && messages.length) {
+        if (Array.isArray(messages) && messages.length)
           return `${fieldLabel}: ${messages[0]}`;
-        }
-        if (typeof messages === "string" && messages.trim()) {
+        if (typeof messages === "string" && messages.trim())
           return `${fieldLabel}: ${messages.trim()}`;
-        }
       }
     }
   }
-
-  if (typeof err?.message === "string" && err.message.trim()) {
+  if (typeof err?.message === "string" && err.message.trim())
     return err.message.trim();
-  }
-
   return fallback;
 }
 
@@ -178,11 +165,8 @@ export default function CatalogManagerView() {
       [removeKey]: false,
       ...(activeTab === "gallery" ? { mediaType } : {}),
     }));
-    if (mediaType === "video") {
-      setVideoPreviewUrl(objectUrl || "");
-    } else {
-      setPreviewUrl(objectUrl || "");
-    }
+    if (mediaType === "video") setVideoPreviewUrl(objectUrl || "");
+    else setPreviewUrl(objectUrl || "");
   };
 
   const handleClearFile = (mediaType) => {
@@ -195,11 +179,8 @@ export default function CatalogManagerView() {
       [fileKey]: null,
       [removeKey]: Boolean(prev[existingKey]),
     }));
-    if (isVideo) {
-      setVideoPreviewUrl("");
-    } else {
-      setPreviewUrl("");
-    }
+    if (isVideo) setVideoPreviewUrl("");
+    else setPreviewUrl("");
   };
 
   const handleEdit = (item) => {
@@ -244,9 +225,7 @@ export default function CatalogManagerView() {
         price_kes: pricingForm.price_kes,
         per_guest: pricingForm.per_guest,
         min_guests:
-          pricingForm.min_guests === ""
-            ? null
-            : Number(pricingForm.min_guests),
+          pricingForm.min_guests === "" ? null : Number(pricingForm.min_guests),
       });
       if (editingId === pricingItem.id) {
         setForm((currentForm) => ({
@@ -285,7 +264,6 @@ export default function CatalogManagerView() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (submittingRef.current || saving) return;
 
     if (activeTab === "gallery") {
@@ -295,9 +273,7 @@ export default function CatalogManagerView() {
           : Boolean(form.imageFile || (form.existingImage && !form.removeImage));
       if (!hasSelectedMedia) {
         setFormError(
-          `Select a ${
-            form.mediaType === "video" ? "video" : "photo"
-          } before saving.`
+          `Select a ${form.mediaType === "video" ? "video" : "photo"} before saving.`
         );
         return;
       }
@@ -313,7 +289,6 @@ export default function CatalogManagerView() {
 
     try {
       const formData = buildCatalogFormData(activeTab, form);
-
       const API_BASE =
         import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") ||
         "https://gistykitchen.onrender.com";
@@ -329,19 +304,10 @@ export default function CatalogManagerView() {
       const url = editingId
         ? `${API_BASE}/api/${endpoint}/${editingId}/`
         : `${API_BASE}/api/${endpoint}/`;
-
       const method = editingId ? "PATCH" : "POST";
 
-      // Ensure we have a valid csrftoken cookie before sending the upload
       const csrfToken = await ensureCsrf(API_BASE);
-
-      await uploadWithProgress(
-        url,
-        method,
-        formData,
-        setUploadProgress,
-        csrfToken
-      );
+      await uploadWithProgress(url, method, formData, setUploadProgress, csrfToken);
 
       setToast(`${itemLabel} ${editingId ? "updated" : "created"}.`);
       await loadItems(activeTab);
@@ -365,10 +331,7 @@ export default function CatalogManagerView() {
     <div className="space-y-4 sm:space-y-6 min-w-0">
       <section
         className="space-y-4 sm:space-y-5 rounded-2xl border p-3 sm:p-6 min-w-0"
-        style={{
-          borderColor: "var(--gk-border)",
-          backgroundColor: "var(--gk-white)",
-        }}
+        style={{ borderColor: "var(--gk-border)", backgroundColor: "var(--gk-white)" }}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0">
           <div className="min-w-0">
@@ -449,10 +412,7 @@ export default function CatalogManagerView() {
             aria-modal="true"
             aria-labelledby="catalog-form-title"
             className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl shadow-xl"
-            style={{
-              backgroundColor: "var(--gk-white)",
-              color: "var(--gk-text-body)",
-            }}
+            style={{ backgroundColor: "var(--gk-white)", color: "var(--gk-text-body)" }}
           >
             <CatalogItemForm
               activeTab={activeTab}
@@ -613,20 +573,13 @@ export default function CatalogManagerView() {
   );
 }
 
-/* ============================================================
-   Inline FormData builder
-   Delete this and import from catalogApi if you already export one.
-   ============================================================ */
 export function buildCatalogFormData(activeTab, form) {
   const fd = new FormData();
 
   const appendIf = (key, value) => {
     if (value === undefined || value === null) return;
-    if (typeof value === "boolean") {
-      fd.append(key, value ? "true" : "false");
-    } else {
-      fd.append(key, String(value));
-    }
+    if (typeof value === "boolean") fd.append(key, value ? "true" : "false");
+    else fd.append(key, String(value));
   };
 
   if (activeTab === "packages") {

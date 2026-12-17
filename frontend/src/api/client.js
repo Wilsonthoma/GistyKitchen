@@ -15,9 +15,10 @@ const API_BASE = (
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+let _csrfToken = null;
 let _csrfPromise = null;
 
-function getCsrfToken() {
+function getCsrfTokenFromCookie() {
   if (typeof document === "undefined") return "";
   const match = document.cookie
     .split("; ")
@@ -25,9 +26,16 @@ function getCsrfToken() {
   return match ? decodeURIComponent(match.split("=")[1]) : "";
 }
 
+export function setCsrfToken(token) {
+  _csrfToken = token || null;
+}
+
+export function getCsrfToken() {
+  return _csrfToken || getCsrfTokenFromCookie() || "";
+}
+
 export async function ensureCsrfCookie(force = false) {
-  const existing = getCsrfToken();
-  if (existing && !force) return existing;
+  if (_csrfToken && !force) return _csrfToken;
   if (_csrfPromise && !force) return _csrfPromise;
 
   const csrfUrl = API_BASE.endsWith("/api")
@@ -44,7 +52,13 @@ export async function ensureCsrfCookie(force = false) {
         throw new Error("Could not initialize CSRF token.");
       }
       const data = await response.json().catch(() => ({}));
-      return data.csrftoken || getCsrfToken();
+      if (data.csrftoken) {
+        _csrfToken = data.csrftoken;
+        return _csrfToken;
+      }
+      return getCsrfTokenFromCookie();
+    } catch (err) {
+      return getCsrfTokenFromCookie();
     } finally {
       _csrfPromise = null;
     }
@@ -58,14 +72,11 @@ function resolveApiUrl(path) {
     ? path
     : `/api/${String(path || "").replace(/^\/+/, "")}`;
 
-  if (!API_BASE) {
-    return cleanPath;
-  }
+  if (!API_BASE) return cleanPath;
 
   if (API_BASE.endsWith("/api") && cleanPath.startsWith("/api/")) {
     return `${API_BASE}${cleanPath.slice(4)}`;
   }
-
   return `${API_BASE}${cleanPath}`;
 }
 
@@ -77,7 +88,7 @@ export function invalidateCatalogCache() {
       .filter((key) => key.startsWith("gk_catalog_"))
       .forEach((key) => sessionStorage.removeItem(key));
   } catch {
-    // Ignore storage access restrictions
+    // ignore
   }
 }
 
@@ -121,7 +132,6 @@ export async function apiRequest(
   });
 
   if (response.status === 403 && isMutating && !_retriedCsrf) {
-    // Force a fresh CSRF fetch, then retry once
     await ensureCsrfCookie(true);
     return apiRequest(path, {
       method: upperMethod,
@@ -131,9 +141,7 @@ export async function apiRequest(
     });
   }
 
-  if (response.status === 204) {
-    return null;
-  }
+  if (response.status === 204) return null;
 
   const contentType = response.headers.get("content-type") || "";
   const isJson = contentType.toLowerCase().includes("application/json");
@@ -202,8 +210,11 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ username, password }),
     });
-    // After login, refresh CSRF token — Django rotates it on login
-    await ensureCsrfCookie(true);
+    if (result?.csrftoken) {
+      _csrfToken = result.csrftoken;
+    } else {
+      await ensureCsrfCookie(true);
+    }
     return result;
   },
 
@@ -242,15 +253,9 @@ export const cateringApi = {
   listEvents: () => apiRequest("/events/"),
   listAssets: () => apiRequest("/assets/"),
   createAsset: (payload) =>
-    apiRequest("/assets/", {
-      method: "POST",
-      body: payload,
-    }),
+    apiRequest("/assets/", { method: "POST", body: payload }),
   updateAsset: (assetId, payload) =>
-    apiRequest(`/assets/${assetId}/`, {
-      method: "PATCH",
-      body: payload,
-    }),
+    apiRequest(`/assets/${assetId}/`, { method: "PATCH", body: payload }),
   listMenuItems: (params = {}) => {
     const query = new URLSearchParams();
     if (params.category) query.set("category", params.category);
@@ -268,28 +273,18 @@ export const cateringApi = {
     return apiRequest(`/gallery-items/${suffix}`);
   },
   createEvent: (data) =>
-    apiRequest("/events/", {
-      method: "POST",
-      body: data,
-    }),
+    apiRequest("/events/", { method: "POST", body: data }),
   updateEvent: (eventId, data) =>
-    apiRequest(`/events/${eventId}/`, {
-      method: "PATCH",
-      body: data,
-    }),
+    apiRequest(`/events/${eventId}/`, { method: "PATCH", body: data }),
   deleteEvent: (eventId) =>
-    apiRequest(`/events/${eventId}/`, {
-      method: "DELETE",
-    }),
+    apiRequest(`/events/${eventId}/`, { method: "DELETE" }),
   updateEventAllocation: (eventId, data) =>
     apiRequest(`/events/${eventId}/allocation/`, {
       method: "PATCH",
       body: data,
     }),
   deleteEventAllocation: (eventId) =>
-    apiRequest(`/events/${eventId}/allocation/`, {
-      method: "DELETE",
-    }),
+    apiRequest(`/events/${eventId}/allocation/`, { method: "DELETE" }),
   listAllocationItems: (eventId) =>
     apiRequest(`/events/${eventId}/allocation-items/`),
   addAllocationItem: (eventId, payload) =>
@@ -310,10 +305,7 @@ export const cateringApi = {
   listInstallments: () => apiRequest("/installments/"),
   listInquiries: () => apiRequest("/inquiries/"),
   submitInquiry: (data) =>
-    apiRequest("/inquiries/", {
-      method: "POST",
-      body: data,
-    }),
+    apiRequest("/inquiries/", { method: "POST", body: data }),
   updateInquiryStatus: (inquiryId, status) =>
     apiRequest(`/inquiries/${inquiryId}/`, {
       method: "PATCH",
@@ -342,22 +334,13 @@ export const cateringApi = {
 export const usersApi = {
   list: () => apiRequest("/users/"),
   create: (payload) =>
-    apiRequest("/users/", {
-      method: "POST",
-      body: payload,
-    }),
+    apiRequest("/users/", { method: "POST", body: payload }),
   updateRole: (userId, payload) =>
-    apiRequest(`/users/${userId}/`, {
-      method: "PATCH",
-      body: payload,
-    }),
+    apiRequest(`/users/${userId}/`, { method: "PATCH", body: payload }),
   resetPassword: (userId, payload) =>
     apiRequest(`/users/${userId}/reset-password/`, {
       method: "POST",
       body: payload,
     }),
-  delete: (userId) =>
-    apiRequest(`/users/${userId}/`, {
-      method: "DELETE",
-    }),
+  delete: (userId) => apiRequest(`/users/${userId}/`, { method: "DELETE" }),
 };

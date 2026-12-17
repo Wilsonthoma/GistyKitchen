@@ -7,7 +7,7 @@ from cloudinary_storage.storage import VideoMediaCloudinaryStorage
 
 class Customer(models.Model):
     name = models.CharField(max_length=200)
-    phone = models.CharField(max_length=15, unique=True)  # Format: 2547XXXXXXXX or 2541XXXXXXXX
+    phone = models.CharField(max_length=15, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -207,9 +207,7 @@ class Event(models.Model):
     customer = models.ForeignKey(Customer, on_delete=models.PROTECT, related_name="events")
     event_name = models.CharField(max_length=200)
     event_type = models.CharField(
-        max_length=20,
-        choices=EventType.choices,
-        default=EventType.OTHER,
+        max_length=20, choices=EventType.choices, default=EventType.OTHER
     )
     service_slug = models.CharField(max_length=80, blank=True, default="")
     event_date = models.DateField()
@@ -255,7 +253,7 @@ class Installment(models.Model):
         FAILED = "failed", "Failed"
 
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="installments")
-    label = models.CharField(max_length=100)  # "Deposit", "Balance"
+    label = models.CharField(max_length=100)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
     due_date = models.DateField()
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
@@ -285,11 +283,7 @@ class Inquiry(models.Model):
     message = models.TextField(blank=True, default="")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
     converted_event = models.ForeignKey(
-        Event,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="source_inquiries",
+        Event, on_delete=models.SET_NULL, null=True, blank=True, related_name="source_inquiries"
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -302,9 +296,7 @@ class Inquiry(models.Model):
 
 class EventAllocationItem(models.Model):
     event = models.ForeignKey(
-        Event,
-        on_delete=models.CASCADE,
-        related_name="allocation_items",
+        Event, on_delete=models.CASCADE, related_name="allocation_items"
     )
     product_name = models.CharField(max_length=200)
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
@@ -327,9 +319,7 @@ class EventAllocationItem(models.Model):
 
 class EventAllocationDocument(models.Model):
     event = models.ForeignKey(
-        Event,
-        on_delete=models.CASCADE,
-        related_name="allocation_documents",
+        Event, on_delete=models.CASCADE, related_name="allocation_documents"
     )
     document = models.FileField(
         upload_to="allocations/documents/%Y/%m/",

@@ -147,12 +147,13 @@ else:
         },
     }
 
-# Compatibility shim for django-cloudinary-storage 0.3.0 on Django 6+
-# Avoid StaticHashedCloudinaryStorage which throws TypeError when DEBUG=False
 STATICFILES_STORAGE = "whitenoise.storage.StaticFilesStorage"
 
-# CORS & CSRF for custom React frontend
+# ============================================================
+# CORS & CSRF — Vercel frontend + Render backend
+# ============================================================
 CORS_ALLOW_CREDENTIALS = True
+
 CORS_ALLOWED_ORIGINS = [
     origin.strip().strip('"').strip("'")
     for origin in os.environ.get(
@@ -164,12 +165,24 @@ CORS_ALLOWED_ORIGINS = [
 
 _cors_regex_raw = os.environ.get(
     "CORS_ALLOWED_ORIGIN_REGEXES",
-    r"^https://gisty-kitchen-.*-wilsons-projects-685d063f\.vercel\.app$",
+    r"^https://gisty-kitchen-.*\.vercel\.app$",
 )
 CORS_ALLOWED_ORIGIN_REGEXES = [
     pattern.strip().strip('"').strip("'")
     for pattern in str(_cors_regex_raw).split(",")
     if pattern.strip()
+]
+
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "dnt",
+    "origin",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
@@ -180,27 +193,15 @@ CSRF_TRUSTED_ORIGINS = [
     ).split(",")
     if origin.strip()
 ]
+for _wildcard in ("https://gisty-kitchen-*.vercel.app", "https://gisty-kitchen.vercel.app"):
+    if _wildcard not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_wildcard)
 
-# Enable cross-site HTTPS cookies when deployed (e.g., Vercel frontend + Render backend)
-CROSS_SITE_COOKIES = (
-    os.environ.get("DJANGO_CROSS_SITE_COOKIES", "false").strip().lower() in {"1", "true", "yes", "on"}
-)
-if CROSS_SITE_COOKIES:
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-    SESSION_COOKIE_SAMESITE = "None"
-    CSRF_COOKIE_SAMESITE = "None"
-
-# CSRF cookie must be readable by JS (Django default is False — make it explicit)
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SESSION_COOKIE_SAMESITE = "None"
+CSRF_COOKIE_SAMESITE = "None"
 CSRF_COOKIE_HTTPONLY = False
-
-# Cross-site cookies need Secure + SameSite=None so Vercel JS can read csrftoken
-# and send it back to Render on XHR.
-if CROSS_SITE_COOKIES:
-    CSRF_COOKIE_SAMESITE = "None"
-    CSRF_COOKIE_SECURE = True
-    SESSION_COOKIE_SAMESITE = "None"
-    SESSION_COOKIE_SECURE = True
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -223,7 +224,6 @@ MPESA_PASSKEY = os.environ.get("MPESA_PASSKEY", "").strip()
 MPESA_TRANSACTION_TYPE = os.environ.get("MPESA_TRANSACTION_TYPE", "CustomerPayBillOnline").strip()
 MPESA_CALLBACK_URL = os.environ.get("MPESA_CALLBACK_URL", "").strip()
 
-# Cloudinary SDK timeout — helps slow networks & large video uploads
 if USE_CLOUDINARY_MEDIA:
     try:
         import cloudinary
@@ -238,7 +238,6 @@ if USE_CLOUDINARY_MEDIA:
     except Exception:
         pass
 
-# Local-memory cache for GET caching on read-heavy endpoints
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
@@ -246,7 +245,6 @@ CACHES = {
     }
 }
 
-# Logging so Render shows real 500 tracebacks
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -263,6 +261,11 @@ LOGGING = {
         "django": {
             "handlers": ["console"],
             "level": "ERROR",
+            "propagate": False,
+        },
+        "django.request": {
+            "handlers": ["console"],
+            "level": "WARNING",
             "propagate": False,
         },
     },

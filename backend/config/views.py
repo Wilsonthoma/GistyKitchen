@@ -1,6 +1,5 @@
 from django.contrib.auth import authenticate, login, logout
 from django.middleware.csrf import get_token
-from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
@@ -51,12 +50,21 @@ def api_root_view(request):
     )
 
 
-@ensure_csrf_cookie
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def csrf_view(request):
     token = get_token(request)
-    return Response({"csrftoken": token})
+    response = Response({"csrftoken": token})
+    response.set_cookie(
+        "csrftoken",
+        token,
+        max_age=31449600,
+        secure=True,
+        samesite="None",
+        httponly=False,
+        path="/",
+    )
+    return response
 
 
 @api_view(["POST"])
@@ -99,6 +107,8 @@ def login_view(request):
         )
 
     login(request, user)
+    new_token = get_token(request)
+
     record_audit(
         actor=user,
         action="auth.login_succeeded",
@@ -106,12 +116,24 @@ def login_view(request):
         target_id=user.id,
         details={"username": user.username},
     )
-    return Response(
+
+    response = Response(
         {
             "message": "Logged in successfully.",
             "user": _user_payload(user),
+            "csrftoken": new_token,
         }
     )
+    response.set_cookie(
+        "csrftoken",
+        new_token,
+        max_age=31449600,
+        secure=True,
+        samesite="None",
+        httponly=False,
+        path="/",
+    )
+    return response
 
 
 @api_view(["POST"])
