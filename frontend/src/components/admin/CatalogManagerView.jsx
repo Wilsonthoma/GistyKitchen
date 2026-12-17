@@ -15,6 +15,7 @@ import CatalogItemList from "./catalog/CatalogItemList";
 import {
   uploadWithProgress,
   extractApiError,
+  ensureCsrf,
 } from "../../utils/uploadWithProgress";
 
 function getErrorMessage(err, fallback = "Something went wrong.") {
@@ -331,7 +332,16 @@ export default function CatalogManagerView() {
 
       const method = editingId ? "PATCH" : "POST";
 
-      await uploadWithProgress(url, method, formData, setUploadProgress);
+      // Ensure we have a valid csrftoken cookie before sending the upload
+      const csrfToken = await ensureCsrf(API_BASE);
+
+      await uploadWithProgress(
+        url,
+        method,
+        formData,
+        setUploadProgress,
+        csrfToken
+      );
 
       setToast(`${itemLabel} ${editingId ? "updated" : "created"}.`);
       await loadItems(activeTab);

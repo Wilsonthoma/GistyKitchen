@@ -191,6 +191,17 @@ if CROSS_SITE_COOKIES:
     SESSION_COOKIE_SAMESITE = "None"
     CSRF_COOKIE_SAMESITE = "None"
 
+# CSRF cookie must be readable by JS (Django default is False — make it explicit)
+CSRF_COOKIE_HTTPONLY = False
+
+# Cross-site cookies need Secure + SameSite=None so Vercel JS can read csrftoken
+# and send it back to Render on XHR.
+if CROSS_SITE_COOKIES:
+    CSRF_COOKIE_SAMESITE = "None"
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SAMESITE = "None"
+    SESSION_COOKIE_SECURE = True
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",

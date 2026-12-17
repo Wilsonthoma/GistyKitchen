@@ -1,14 +1,60 @@
 // frontend/src/utils/uploadWithProgress.js
 
-export function uploadWithProgress(url, method, formData, onProgress) {
+/**
+ * Ensure a csrftoken cookie exists on the backend domain.
+ * Returns the token value (string) or null if it could not be obtained.
+ */
+export async function ensureCsrf(apiBase) {
+  const readCookie = () => {
+    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+  };
+
+  const existing = readCookie();
+  if (existing) return existing;
+
+  try {
+    await fetch(`${apiBase}/api/auth/csrf/`, {
+      credentials: "include",
+    });
+  } catch {
+    // ignore — uploadWithProgress will surface any real error
+  }
+
+  return readCookie();
+}
+
+/**
+ * Upload FormData via XHR so we get real progress events.
+ * Works for POST, PATCH, PUT.
+ *
+ * @param {string} url
+ * @param {"POST"|"PATCH"|"PUT"} method
+ * @param {FormData} formData
+ * @param {(pct: number) => void} onProgress
+ * @param {string|null} [csrfToken] optional — pass the value from ensureCsrf()
+ * @returns {Promise<any>}
+ */
+export function uploadWithProgress(
+  url,
+  method,
+  formData,
+  onProgress,
+  csrfToken = null
+) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(method, url, true);
     xhr.withCredentials = true;
 
-    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    if (match) {
-      xhr.setRequestHeader("X-CSRFToken", decodeURIComponent(match[1]));
+    // Prefer the token passed in; otherwise read the cookie directly.
+    let token = csrfToken;
+    if (!token) {
+      const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+      token = match ? decodeURIComponent(match[1]) : null;
+    }
+    if (token) {
+      xhr.setRequestHeader("X-CSRFToken", token);
     }
 
     xhr.upload.onprogress = (e) => {
@@ -28,7 +74,8 @@ export function uploadWithProgress(url, method, formData, onProgress) {
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve(data);
       } else {
-        const msg = extractApiError(data) || `Upload failed (${xhr.status})`;
+        const msg =
+          extractApiError(data) || `Upload failed (${xhr.status})`;
         const err = new Error(msg);
         err.status = xhr.status;
         err.data = data;
