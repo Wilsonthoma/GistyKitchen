@@ -315,12 +315,16 @@ h1.gk-home-section-title {
   font-size: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
 }
 
+/* ============================================================
+   Cards — DO NOT force width:100% here — let layout classes
+   (grid, flex, w-24, max-w-*) control width.
+   ============================================================ */
 .gk-card {
   background-color: var(--gk-surface);
   border-radius: var(--gk-radius-xl);
   min-width: 0;
-  width: 100%;
   max-width: 100%;
+  box-sizing: border-box;
   transition: background-color 0.2s ease, color 0.2s ease;
   overflow: hidden;
 }
@@ -347,6 +351,7 @@ h1.gk-home-section-title {
   background-color: var(--gk-surface);
   border-radius: var(--gk-radius-xl);
   min-width: 0;
+  max-width: 100%;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
