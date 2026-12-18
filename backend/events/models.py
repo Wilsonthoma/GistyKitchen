@@ -77,9 +77,7 @@ class MenuItem(models.Model):
 
     name = models.CharField(max_length=150)
     category = models.CharField(
-        max_length=30,
-        choices=Category.choices,
-        default=Category.MAIN,
+        max_length=30, choices=Category.choices, default=Category.MAIN
     )
     service_slug = models.CharField(max_length=80, blank=True, default="")
     description = models.TextField(blank=True, default="")

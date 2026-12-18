@@ -18,22 +18,18 @@ const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 let _csrfToken = null;
 let _csrfPromise = null;
 
-function getCsrfTokenFromCookie() {
-  if (typeof document === "undefined") return "";
-  const match = document.cookie
-    .split("; ")
-    .find((row) => row.startsWith("csrftoken="));
-  return match ? decodeURIComponent(match.split("=")[1]) : "";
-}
-
 export function setCsrfToken(token) {
   _csrfToken = token || null;
 }
 
 export function getCsrfToken() {
-  return _csrfToken || getCsrfTokenFromCookie() || "";
+  return _csrfToken || "";
 }
 
+/**
+ * Always fetches CSRF token from JSON response and caches in memory.
+ * Never relies on document.cookie — cross-domain cannot read the backend cookie.
+ */
 export async function ensureCsrfCookie(force = false) {
   if (_csrfToken && !force) return _csrfToken;
   if (_csrfPromise && !force) return _csrfPromise;
@@ -52,13 +48,13 @@ export async function ensureCsrfCookie(force = false) {
         throw new Error("Could not initialize CSRF token.");
       }
       const data = await response.json().catch(() => ({}));
-      if (data.csrftoken) {
+      if (data && data.csrftoken) {
         _csrfToken = data.csrftoken;
         return _csrfToken;
       }
-      return getCsrfTokenFromCookie();
-    } catch (err) {
-      return getCsrfTokenFromCookie();
+      return _csrfToken || "";
+    } catch {
+      return _csrfToken || "";
     } finally {
       _csrfPromise = null;
     }
@@ -210,9 +206,12 @@ export const authApi = {
       method: "POST",
       body: JSON.stringify({ username, password }),
     });
-    if (result?.csrftoken) {
+    // Prefer the rotated token returned in the login response
+    if (result && result.csrftoken) {
       _csrfToken = result.csrftoken;
     } else {
+      // Fetch a fresh token as fallback (post-login Django rotates it)
+      _csrfToken = null;
       await ensureCsrfCookie(true);
     }
     return result;

@@ -53,6 +53,12 @@ def api_root_view(request):
 @api_view(["GET"])
 @permission_classes([permissions.AllowAny])
 def csrf_view(request):
+    """
+    Returns a CSRF token in the JSON body AND sets the csrftoken cookie
+    with cross-site-friendly attributes so both:
+      - frontend reading the JSON can cache the token in memory
+      - browser sending the cookie back to Django works for DRF SessionAuthentication
+    """
     token = get_token(request)
     response = Response({"csrftoken": token})
     response.set_cookie(

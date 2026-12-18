@@ -17,6 +17,7 @@ import {
   extractApiError,
   ensureCsrf,
 } from "../../utils/uploadWithProgress";
+import { getCsrfToken } from "../../api/client";
 
 function getErrorMessage(err, fallback = "Something went wrong.") {
   if (!err) return fallback;
@@ -26,8 +27,10 @@ function getErrorMessage(err, fallback = "Something went wrong.") {
   const data = err?.response?.data;
   if (data) {
     if (typeof data === "string" && data.trim()) return data.trim();
-    if (typeof data?.detail === "string" && data.detail.trim()) return data.detail.trim();
-    if (typeof data?.message === "string" && data.message.trim()) return data.message.trim();
+    if (typeof data?.detail === "string" && data.detail.trim())
+      return data.detail.trim();
+    if (typeof data?.message === "string" && data.message.trim())
+      return data.message.trim();
     if (data?.media) return String(data.media);
     if (Array.isArray(data?.non_field_errors) && data.non_field_errors.length)
       return String(data.non_field_errors[0]);
@@ -273,7 +276,9 @@ export default function CatalogManagerView() {
           : Boolean(form.imageFile || (form.existingImage && !form.removeImage));
       if (!hasSelectedMedia) {
         setFormError(
-          `Select a ${form.mediaType === "video" ? "video" : "photo"} before saving.`
+          `Select a ${
+            form.mediaType === "video" ? "video" : "photo"
+          } before saving.`
         );
         return;
       }
@@ -306,8 +311,19 @@ export default function CatalogManagerView() {
         : `${API_BASE}/api/${endpoint}/`;
       const method = editingId ? "PATCH" : "POST";
 
-      const csrfToken = await ensureCsrf(API_BASE);
-      await uploadWithProgress(url, method, formData, setUploadProgress, csrfToken);
+      // Prefer the shared in-memory token from client.js
+      let csrfToken = getCsrfToken();
+      if (!csrfToken) {
+        csrfToken = await ensureCsrf(API_BASE);
+      }
+
+      await uploadWithProgress(
+        url,
+        method,
+        formData,
+        setUploadProgress,
+        csrfToken
+      );
 
       setToast(`${itemLabel} ${editingId ? "updated" : "created"}.`);
       await loadItems(activeTab);
@@ -331,7 +347,10 @@ export default function CatalogManagerView() {
     <div className="space-y-4 sm:space-y-6 min-w-0">
       <section
         className="space-y-4 sm:space-y-5 rounded-2xl border p-3 sm:p-6 min-w-0"
-        style={{ borderColor: "var(--gk-border)", backgroundColor: "var(--gk-white)" }}
+        style={{
+          borderColor: "var(--gk-border)",
+          backgroundColor: "var(--gk-white)",
+        }}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between min-w-0">
           <div className="min-w-0">
@@ -412,7 +431,10 @@ export default function CatalogManagerView() {
             aria-modal="true"
             aria-labelledby="catalog-form-title"
             className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl shadow-xl"
-            style={{ backgroundColor: "var(--gk-white)", color: "var(--gk-text-body)" }}
+            style={{
+              backgroundColor: "var(--gk-white)",
+              color: "var(--gk-text-body)",
+            }}
           >
             <CatalogItemForm
               activeTab={activeTab}

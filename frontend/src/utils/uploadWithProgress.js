@@ -1,40 +1,52 @@
 // frontend/src/utils/uploadWithProgress.js
 
+let _csrfToken = null;
+
 /**
- * Read the csrftoken cookie value, or fetch /api/auth/csrf/ if missing.
- * Returns the token string, or null if it could not be obtained.
+ * Always fetches the CSRF token from /api/auth/csrf/ as JSON and caches it
+ * in memory. Never relies on document.cookie (which cannot read the backend's
+ * cookie when frontend and backend are on different domains).
  */
 export async function ensureCsrf(apiBase) {
-  const readCookie = () => {
-    if (typeof document === "undefined") return null;
-    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : null;
-  };
+  if (_csrfToken) return _csrfToken;
 
-  const existing = readCookie();
-  if (existing) return existing;
+  const base = String(apiBase || "").replace(/\/+$/, "");
+  if (!base) return null;
+
+  const csrfUrl = base.endsWith("/api")
+    ? `${base}/auth/csrf/`
+    : `${base}/api/auth/csrf/`;
 
   try {
-    await fetch(`${apiBase}/api/auth/csrf/`, {
+    const res = await fetch(csrfUrl, {
       credentials: "include",
+      cache: "no-store",
     });
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (data && data.csrftoken) {
+        _csrfToken = data.csrftoken;
+        return _csrfToken;
+      }
+    }
   } catch {
-    // ignore; uploadWithProgress will surface the real error
+    // ignore
   }
 
-  return readCookie();
+  return null;
+}
+
+export function setCsrfToken(token) {
+  _csrfToken = token || null;
+}
+
+export function invalidateCsrf() {
+  _csrfToken = null;
 }
 
 /**
  * Upload FormData via XHR with real progress events.
- * Retries once with a refreshed CSRF token if the server returns 403.
- *
- * @param {string} url
- * @param {"POST"|"PATCH"|"PUT"} method
- * @param {FormData} formData
- * @param {(pct: number) => void} onProgress
- * @param {string|null} [csrfToken]
- * @returns {Promise<any>}
+ * Retries once with a freshly fetched CSRF token on 403.
  */
 export async function uploadWithProgress(
   url,
@@ -43,16 +55,13 @@ export async function uploadWithProgress(
   onProgress,
   csrfToken = null
 ) {
-  let token = csrfToken;
+  let token = csrfToken || _csrfToken;
   if (!token) {
-    // Derive API base from the url so ensureCsrf hits the right backend.
     try {
       const u = new URL(url, window.location.origin);
-      const base = `${u.protocol}//${u.host}`;
-      token = await ensureCsrf(base);
+      token = await ensureCsrf(`${u.protocol}//${u.host}`);
     } catch {
-      const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-      token = match ? decodeURIComponent(match[1]) : null;
+      token = null;
     }
   }
 
@@ -92,7 +101,6 @@ export async function uploadWithProgress(
 
       xhr.onerror = () => reject(new Error("Network error during upload"));
       xhr.onabort = () => reject(new Error("Upload cancelled"));
-
       xhr.send(formData);
     });
 
@@ -100,27 +108,14 @@ export async function uploadWithProgress(
     return await attempt(token);
   } catch (err) {
     if (err?.status === 403) {
-      // Retry once with a freshly fetched CSRF token
+      // Refresh token from JSON and retry once
+      invalidateCsrf();
       let retryToken = null;
       try {
         const u = new URL(url, window.location.origin);
-        const base = `${u.protocol}//${u.host}`;
-        // Force re-fetch by clearing local token first
-        retryToken = await ensureCsrf(base);
+        retryToken = await ensureCsrf(`${u.protocol}//${u.host}`);
       } catch {
         retryToken = null;
-      }
-      // If ensureCsrf returned the same stale value, force refetch
-      if (!retryToken || retryToken === token) {
-        try {
-          await fetch(`${new URL(url, window.location.origin).origin}/api/auth/csrf/`, {
-            credentials: "include",
-          });
-          const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-          retryToken = match ? decodeURIComponent(match[1]) : null;
-        } catch {
-          // ignore
-        }
       }
       if (retryToken) {
         if (onProgress) onProgress(0);
