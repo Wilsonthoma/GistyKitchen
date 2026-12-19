@@ -223,7 +223,7 @@ function FlagsGroup({ flags }) {
 
 export default function CatalogItemForm({
   activeTab,
-  curre ntTab,
+  currentTab,
   form,
   previewUrl,
   videoPreviewUrl,
@@ -322,8 +322,7 @@ export default function CatalogItemForm({
           type="button"
           onClick={onReset}
           disabled={saving}
-          className="gk-btn gk-btn-sm !min-h-0 rounded-lg border font-bold cursor-pointer disabled:opacity-60 shrink-0"
-          style={{ borderColor: "var(--gk-border)" }}
+          className="gk-btn gk-btn-sm gk-btn-surface rounded-lg cursor-pointer disabled:opacity-60 shrink-0"
         >
           {editingId ? "Cancel" : "Close"}
         </button>

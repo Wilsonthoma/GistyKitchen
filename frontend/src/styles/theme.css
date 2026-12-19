@@ -315,9 +315,6 @@ h1.gk-home-section-title {
   font-size: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
 }
 
-/* ============================================================
-   Cards
-   ============================================================ */
 .gk-card {
   background-color: var(--gk-surface);
   border-radius: var(--gk-radius-xl);
@@ -354,7 +351,7 @@ h1.gk-home-section-title {
 }
 
 /* ============================================================
-   Buttons — scale down text with viewport, no wrapping
+   Buttons
    ============================================================ */
 .gk-btn {
   box-sizing: border-box;
@@ -369,11 +366,9 @@ h1.gk-home-section-title {
   min-height: 2rem;
   border-radius: var(--gk-radius-md);
   font-family: var(--gk-font-body);
-  /* font-size scales smoothly from 9px (tiny phones) to 12px (tablet+) */
   font-size: clamp(0.5625rem, 0.45rem + 0.5vw, 0.75rem);
   font-weight: 700;
   line-height: 1.15;
-  /* padding scales too so buttons stay proportional */
   padding: clamp(0.25rem, 0.2rem + 0.5vw, 0.5rem)
     clamp(0.4rem, 0.3rem + 0.8vw, 1.1rem);
   text-align: center;
@@ -458,15 +453,16 @@ h1.gk-home-section-title {
 }
 
 /* ============================================================
-   Small catalog action buttons — fit inside narrow cards
+   Compact catalog buttons — ALWAYS compact (never scale up on desktop)
    ============================================================ */
 .gk-btn-sm {
-  font-size: clamp(0.5rem, 0.4rem + 0.45vw, 0.6875rem);
-  padding: clamp(0.2rem, 0.15rem + 0.4vw, 0.375rem)
-    clamp(0.35rem, 0.25rem + 0.6vw, 0.75rem);
+  font-size: clamp(0.5rem, 0.42rem + 0.35vw, 0.75rem);
+  padding: clamp(0.2rem, 0.15rem + 0.3vw, 0.375rem)
+    clamp(0.35rem, 0.28rem + 0.5vw, 0.75rem);
   min-height: 0;
   gap: 0.25rem;
   border-radius: 0.5rem;
+  line-height: 1.15;
 }
 
 /* ============================================================
@@ -795,9 +791,6 @@ h1.gk-home-section-title {
   outline: none;
 }
 
-/* ============================================================
-   Hero actions
-   ============================================================ */
 .gk-hero-actions > .gk-btn {
   flex: 1 1 100%;
   width: 100%;

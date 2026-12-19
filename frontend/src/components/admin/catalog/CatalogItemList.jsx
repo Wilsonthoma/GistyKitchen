@@ -74,11 +74,7 @@ export default function CatalogItemList({
           type="button"
           onClick={onRetry}
           disabled={loading}
-          className="rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold shrink-0 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-          style={{
-            borderColor: "var(--gk-border)",
-            backgroundColor: "var(--gk-surface)",
-          }}
+          className="gk-btn gk-btn-sm gk-btn-surface rounded-xl shrink-0 cursor-pointer disabled:opacity-60"
         >
           {loading ? "Loading..." : "Refresh"}
         </button>
@@ -261,14 +257,14 @@ export default function CatalogItemList({
                   </div>
                 </div>
 
-                {/* Action buttons — single row, text shrinks to fit via .gk-btn-sm */}
-                <div className="mt-auto flex flex-row items-stretch gap-1.5 sm:gap-2 min-w-0 w-full">
+                {/* Action buttons — compact, single row, consistent size */}
+                <div className="mt-auto flex flex-row items-center justify-end gap-1.5 sm:gap-2 min-w-0 w-full">
                   {activeTab === "packages" && (
                     <button
                       type="button"
                       onClick={() => onEditPricing(item)}
                       aria-label={`Edit pricing for ${title}`}
-                      className="gk-btn gk-btn-sm gk-btn-surface flex-1 min-w-0 cursor-pointer"
+                      className="gk-btn gk-btn-sm gk-btn-surface cursor-pointer"
                     >
                       Edit Pricing
                     </button>
@@ -277,7 +273,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onEdit(item)}
                     aria-label={`Edit ${title}`}
-                    className="gk-btn gk-btn-sm gk-btn-black flex-1 min-w-0 cursor-pointer"
+                    className="gk-btn gk-btn-sm gk-btn-black cursor-pointer"
                   >
                     Edit
                   </button>
@@ -285,7 +281,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onDelete(item.id)}
                     aria-label={`Delete ${title}`}
-                    className="gk-btn gk-btn-sm gk-btn-red flex-1 min-w-0 cursor-pointer"
+                    className="gk-btn gk-btn-sm gk-btn-red cursor-pointer"
                   >
                     Delete
                   </button>
