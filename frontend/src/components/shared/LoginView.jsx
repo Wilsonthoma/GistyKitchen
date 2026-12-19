@@ -17,7 +17,7 @@ function formatCountdown(seconds) {
 }
 
 export default function LoginView({ onLoginSuccess }) {
-  const [phase, setPhase] = useState("credentials"); // "credentials" | "otp"
+  const [phase, setPhase] = useState("credentials");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -25,12 +25,10 @@ export default function LoginView({ onLoginSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Lockout state
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState(0);
   const [lockoutLeft, setLockoutLeft] = useState(0);
 
-  // OTP state
   const [sessionToken, setSessionToken] = useState("");
   const [maskedContact, setMaskedContact] = useState("");
   const [otpDigits, setOtpDigits] = useState(Array(OTP_LENGTH).fill(""));
@@ -41,7 +39,6 @@ export default function LoginView({ onLoginSuccess }) {
   const usernameRef = useRef(null);
   const otpRefs = useRef([]);
 
-  // Lockout countdown
   useEffect(() => {
     if (!lockoutUntil) return undefined;
     const tick = () => {
@@ -57,7 +54,6 @@ export default function LoginView({ onLoginSuccess }) {
     return () => clearInterval(timer);
   }, [lockoutUntil]);
 
-  // Resend cooldown
   useEffect(() => {
     if (resendCooldown <= 0) return undefined;
     const timer = setTimeout(
@@ -67,7 +63,6 @@ export default function LoginView({ onLoginSuccess }) {
     return () => clearTimeout(timer);
   }, [resendCooldown]);
 
-  // Autofocus
   useEffect(() => {
     if (phase === "credentials" && !lockoutUntil) {
       const t = setTimeout(() => usernameRef.current?.focus(), 100);
@@ -80,7 +75,6 @@ export default function LoginView({ onLoginSuccess }) {
     return undefined;
   }, [phase, lockoutUntil]);
 
-  // Prevent page scroll on mount
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -248,7 +242,6 @@ export default function LoginView({ onLoginSuccess }) {
 
   return (
     <div className="gk-login-screen">
-      {/* Full screen background video */}
       <video
         autoPlay
         loop
@@ -257,15 +250,13 @@ export default function LoginView({ onLoginSuccess }) {
         className="gk-login-bg-video"
         src={loginVideo}
       />
-      
+
       <div className="gk-login-overlay" aria-hidden="true" />
 
-      {/* Theme toggle without any extra layout wrapper */}
       <div className="gk-login-topbar">
         <ThemeToggle />
       </div>
 
-      {/* Main Card */}
       <div className="gk-login-card-wrap">
         <form
           onSubmit={phase === "otp" ? handleVerifyOtp : handleSubmit}

@@ -68,7 +68,6 @@ const HERO_STYLES = `
     z-index: 0;
   }
 
-  /* Bottom blend for mobile video — narrower fade, more video stays sharp */
   .gk-hero-media::after {
     content: "";
     position: absolute;
@@ -98,16 +97,10 @@ const HERO_STYLES = `
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-
-    /* Disable browser smoothing — render video at native sharpness */
     image-rendering: -webkit-optimize-contrast;
     image-rendering: crisp-edges;
-
-    /* Remove any inherited filter that could soften the video */
     filter: none;
     backdrop-filter: none;
-
-    /* GPU composition — sharper than CPU fallback on most browsers */
     transform: translateZ(0);
     will-change: transform;
     backface-visibility: hidden;
@@ -127,7 +120,6 @@ const HERO_STYLES = `
     height: 100%;
     object-position: center;
   }
-  /* Bottom blend for desktop video — narrower fade */
   .gk-hero-video-bg::after {
     content: "";
     position: absolute;
@@ -263,7 +255,6 @@ const HERO_STYLES = `
       padding: 2.5rem clamp(1.5rem, 4vw, 3rem) 2.5rem clamp(1.5rem, 4.5vw, 4rem);
       text-align: left;
       z-index: 3;
-      /* Desktop content gradient — fades from solid surface to transparent */
       background: linear-gradient(
         to right,
         var(--hero-fade-color) 0%,
@@ -448,6 +439,29 @@ function Typewriter({ phrases, reducedMotion }) {
   );
 }
 
+function useIsDesktopHero() {
+  const getMatch = () => {
+    if (typeof window === "undefined") return true;
+    return window.matchMedia(
+      "(min-width: 1024px), (orientation: landscape) and (min-width: 768px), (orientation: landscape) and (min-width: 540px) and (max-height: 500px)"
+    ).matches;
+  };
+
+  const [isDesktop, setIsDesktop] = useState(getMatch);
+
+  useEffect(() => {
+    const query = window.matchMedia(
+      "(min-width: 1024px), (orientation: landscape) and (min-width: 768px), (orientation: landscape) and (min-width: 540px) and (max-height: 500px)"
+    );
+    const update = () => setIsDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return isDesktop;
+}
+
 export default function HeroSection({ onNavigate }) {
   const { publicLang, tp } = usePublicLanguage();
   const { theme } = useTheme();
@@ -524,27 +538,4 @@ export default function HeroSection({ onNavigate }) {
       )}
     </section>
   );
-}
-
-function useIsDesktopHero() {
-  const getMatch = () => {
-    if (typeof window === "undefined") return true;
-    return window.matchMedia(
-      "(min-width: 1024px), (orientation: landscape) and (min-width: 768px), (orientation: landscape) and (min-width: 540px) and (max-height: 500px)"
-    ).matches;
-  };
-
-  const [isDesktop, setIsDesktop] = useState(getMatch);
-
-  useEffect(() => {
-    const query = window.matchMedia(
-      "(min-width: 1024px), (orientation: landscape) and (min-width: 768px), (orientation: landscape) and (min-width: 540px) and (max-height: 500px)"
-    );
-    const update = () => setIsDesktop(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  return isDesktop;
 }

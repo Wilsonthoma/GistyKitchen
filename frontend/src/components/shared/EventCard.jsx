@@ -134,9 +134,7 @@ export default function EventCard({
     Boolean(href || onSelect || onBook);
 
   const handleCardClick = () => {
-    if (onSelect) {
-      onSelect(id);
-    }
+    if (onSelect) onSelect(id);
   };
 
   const handleKeyDown = (e) => {
@@ -184,10 +182,9 @@ export default function EventCard({
         isInteractive ? "cursor-pointer" : ""
       } ${className}`}
     >
+      {/* Media — fixed aspect ratio so cards never grow taller than peers */}
       <div
-        className={`relative z-[1] w-full shrink-0 overflow-hidden ${
-          compact ? "h-28 sm:h-32 md:h-36" : "h-36 sm:h-40 md:h-44"
-        }`}
+        className="relative z-[1] w-full shrink-0 overflow-hidden aspect-[4/3]"
         style={{
           backgroundColor: isDark ? "#2B2B2B" : "#f1f5f9",
         }}
@@ -235,7 +232,7 @@ export default function EventCard({
 
         {isFeatured && (
           <span
-            className="absolute top-3 left-3 z-20 rounded-md px-2.5 py-1 text-[0.65rem] font-bold tracking-wide text-white uppercase shadow"
+            className="absolute top-2.5 left-2.5 z-20 rounded-md px-2 py-0.5 text-[0.6rem] sm:text-[0.65rem] font-bold tracking-wide text-white uppercase shadow"
             style={{
               background: "linear-gradient(135deg, #f59e0b, #ec6408)",
             }}
@@ -261,24 +258,23 @@ export default function EventCard({
                   ? "rgba(24, 24, 27, 0.8)"
                   : "rgba(0, 0, 0, 0.6)",
             }}
-            className="absolute top-3 right-3 z-[100] flex items-center rounded-full px-3 py-1.5 text-[0.7rem] font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:bg-[#ef4444]"
+            className="absolute top-2.5 right-2.5 z-[100] flex items-center rounded-full px-2.5 py-1 text-[0.65rem] font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:bg-[#ef4444]"
           >
             <span>{isSaved ? savedLabel : saveLabel}</span>
           </button>
         )}
       </div>
 
+      {/* Body — flex-grow so cards of different heights align */}
       <div
         style={bodySurfaceStyle}
-        className="relative z-10 flex min-w-0 flex-grow flex-col gap-1.5 px-3.5 pt-2.5 pb-3 transition-colors duration-300 sm:px-4 overflow-hidden"
+        className="relative z-10 flex min-w-0 flex-grow flex-col gap-1 px-3 pt-2.5 pb-2.5 transition-colors duration-300 sm:px-4 sm:pt-3 sm:pb-3 overflow-hidden"
       >
         <h3
           style={{
             color: isDark ? "#f8fafc" : "#1e293b",
           }}
-          className={`text-sm leading-snug font-bold whitespace-normal break-words transition-colors duration-200 group-hover:text-[#f59e0b] sm:text-base ${
-            compact ? "line-clamp-2" : ""
-          }`}
+          className={`text-[13px] sm:text-sm md:text-base leading-snug font-bold whitespace-normal break-words transition-colors duration-200 group-hover:text-[#f59e0b] line-clamp-2`}
         >
           {href ? (
             <a
@@ -304,9 +300,7 @@ export default function EventCard({
             style={{
               color: isDark ? "#cbd5e1" : "#475569",
             }}
-            className={`text-xs leading-relaxed whitespace-normal break-words transition-colors duration-300 ${
-              compact ? "line-clamp-2" : ""
-            }`}
+            className="text-[11px] sm:text-xs leading-relaxed whitespace-normal break-words transition-colors duration-300 line-clamp-2"
           >
             {displayCaption}
           </p>
@@ -317,13 +311,11 @@ export default function EventCard({
             style={{
               color: isDark ? "#94a3b8" : "#64748b",
             }}
-            className={`mt-0.5 flex flex-col gap-1 text-[0.7rem] whitespace-normal break-words transition-colors duration-300 ${
-              compact ? "line-clamp-1" : ""
-            }`}
+            className="mt-0.5 flex flex-col gap-0.5 text-[10px] sm:text-[0.7rem] whitespace-normal break-words transition-colors duration-300"
           >
-            {venue && <span className="break-words">{venue}</span>}
-            {county && <span className="break-words">{county}</span>}
-            {date && <span className="break-words">{date}</span>}
+            {venue && <span className="break-words line-clamp-1">{venue}</span>}
+            {county && <span className="break-words line-clamp-1">{county}</span>}
+            {date && <span className="break-words line-clamp-1">{date}</span>}
           </div>
         )}
 
@@ -333,7 +325,7 @@ export default function EventCard({
               style={{
                 color: isDark ? "#fb923c" : "#ec6408",
               }}
-              className="text-base font-extrabold"
+              className="text-sm sm:text-base font-extrabold tabular-nums"
             >
               KES {Number(price).toLocaleString()}
               {priceSuffix ? ` ${priceSuffix}` : ""}
@@ -343,7 +335,7 @@ export default function EventCard({
                 style={{
                   color: isDark ? "#94a3b8" : "#94a3b8",
                 }}
-                className="text-[0.7rem] font-normal line-through"
+                className="text-[0.65rem] sm:text-[0.7rem] font-normal line-through"
               >
                 KES {Number(originalPrice).toLocaleString()}
               </span>
@@ -352,10 +344,11 @@ export default function EventCard({
         )}
       </div>
 
+      {/* Actions — one row, buttons share width */}
       {showActions && (
         <div
           style={actionsSurfaceStyle}
-          className="relative z-[100] flex gap-2 px-3.5 pt-2 pb-3 transition-colors duration-300 sm:px-4"
+          className="relative z-[100] flex gap-1.5 sm:gap-2 px-3 pt-1.5 pb-2.5 sm:px-4 sm:pb-3 transition-colors duration-300"
         >
           {(href || onSelect) && (
             <a
@@ -372,7 +365,7 @@ export default function EventCard({
                 borderColor: isDark ? "#52525b" : "#e2e8f0",
                 color: isDark ? "#e2e8f0" : "#475569",
               }}
-              className="flex flex-1 items-center justify-center rounded-lg border px-2.5 py-1.5 text-[0.7rem] font-semibold transition-all duration-200 hover:-translate-y-px hover:opacity-90"
+              className="flex flex-1 items-center justify-center rounded-lg border px-2 py-1.5 text-[0.65rem] sm:text-[0.7rem] font-semibold transition-all duration-200 hover:-translate-y-px hover:opacity-90 whitespace-nowrap"
             >
               {detailsLabel}
             </a>
@@ -388,7 +381,7 @@ export default function EventCard({
               style={{
                 background: "linear-gradient(135deg, #f59e0b, #ec6408)",
               }}
-              className="flex flex-1 items-center justify-center rounded-lg px-2.5 py-1.5 text-[0.7rem] font-semibold text-white shadow-sm shadow-orange-500/15 transition-all duration-200 hover:-translate-y-px hover:shadow-md hover:shadow-orange-500/25"
+              className="flex flex-1 items-center justify-center rounded-lg px-2 py-1.5 text-[0.65rem] sm:text-[0.7rem] font-semibold text-white shadow-sm shadow-orange-500/15 transition-all duration-200 hover:-translate-y-px hover:shadow-md hover:shadow-orange-500/25 whitespace-nowrap"
             >
               {bookLabel}
             </button>

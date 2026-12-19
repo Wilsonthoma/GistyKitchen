@@ -55,7 +55,7 @@ export default function CatalogItemList({
   return (
     <section className="space-y-3 sm:space-y-4 min-w-0">
       <div
-        className="rounded-2xl border p-2.5 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 min-w-0"
+        className="rounded-2xl border p-2.5 sm:p-3.5 flex flex-row items-center justify-between gap-2 sm:gap-3 min-w-0"
         style={{
           borderColor: "var(--gk-border)",
           backgroundColor: "var(--gk-white)",
@@ -67,14 +67,14 @@ export default function CatalogItemList({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
-          className="w-full min-w-0 rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm"
+          className="flex-1 min-w-0 rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-sm"
           style={INPUT_STYLE}
         />
         <button
           type="button"
           onClick={onRetry}
           disabled={loading}
-          className="rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold shrink-0 cursor-pointer disabled:opacity-60 w-full sm:w-auto"
+          className="rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold shrink-0 cursor-pointer disabled:opacity-60"
           style={{
             borderColor: "var(--gk-border)",
             backgroundColor: "var(--gk-surface)",
@@ -261,13 +261,14 @@ export default function CatalogItemList({
                   </div>
                 </div>
 
-                <div className="mt-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 min-w-0">
+                {/* Action buttons — single row on all screens */}
+                <div className="mt-auto flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 overflow-x-auto min-w-0">
                   {activeTab === "packages" && (
                     <button
                       type="button"
                       onClick={() => onEditPricing(item)}
                       aria-label={`Edit pricing for ${title}`}
-                      className="gk-btn gk-btn-surface text-[10px] sm:text-xs py-1.5 px-2.5 sm:px-3.5 rounded-lg cursor-pointer min-w-0 break-words"
+                      className="gk-btn gk-btn-surface text-[10px] sm:text-xs py-1.5 px-2 sm:px-3.5 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                     >
                       Edit Pricing
                     </button>
@@ -276,7 +277,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onEdit(item)}
                     aria-label={`Edit ${title}`}
-                    className="gk-btn gk-btn-black text-[10px] sm:text-xs py-1.5 px-2.5 sm:px-3.5 rounded-lg cursor-pointer min-w-0 break-words"
+                    className="gk-btn gk-btn-black text-[10px] sm:text-xs py-1.5 px-2 sm:px-3.5 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Edit
                   </button>
@@ -284,7 +285,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onDelete(item.id)}
                     aria-label={`Delete ${title}`}
-                    className="gk-btn gk-btn-red text-[10px] sm:text-xs py-1.5 px-2.5 sm:px-3.5 rounded-lg cursor-pointer min-w-0 break-words"
+                    className="gk-btn gk-btn-red text-[10px] sm:text-xs py-1.5 px-2 sm:px-3.5 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Delete
                   </button>

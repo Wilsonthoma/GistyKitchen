@@ -27,11 +27,11 @@ export default function FeaturedPackagesSection({ onNavigate }) {
 
   return (
     <section
-      className="w-full min-w-0 max-w-full px-3 py-6 sm:px-8 sm:py-10"
+      className="w-full min-w-0 max-w-full px-4 py-10 sm:px-6 sm:py-14 md:py-16"
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
-      <div className="mx-auto max-w-7xl space-y-4 sm:space-y-6 min-w-0">
-        <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words text-center">
+      <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-7 md:space-y-8 min-w-0">
+        <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words text-center text-xl sm:text-2xl md:text-3xl">
           {tp("homePackagesHeading")}
         </h1>
 
@@ -50,7 +50,7 @@ export default function FeaturedPackagesSection({ onNavigate }) {
             No catering packages available yet.
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5 min-w-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 md:gap-6 min-w-0">
             {displayedPackages.map((pkg, idx) => {
               const media = PACKAGE_MEDIA[idx % PACKAGE_MEDIA.length];
               const summaryText =
@@ -60,7 +60,10 @@ export default function FeaturedPackagesSection({ onNavigate }) {
                   : "Catering Package");
 
               return (
-                <div key={pkg.id ?? pkg.name} className="min-w-0">
+                <div
+                  key={pkg.id ?? pkg.name}
+                  className="min-w-0 h-full [&>*]:h-full"
+                >
                   <EventCard
                     id={pkg.id ?? media.id}
                     title={pkg.name}

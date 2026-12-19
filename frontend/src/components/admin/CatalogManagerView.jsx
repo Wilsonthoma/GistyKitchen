@@ -311,7 +311,6 @@ export default function CatalogManagerView() {
         : `${API_BASE}/api/${endpoint}/`;
       const method = editingId ? "PATCH" : "POST";
 
-      // Prefer the shared in-memory token from client.js
       let csrfToken = getCsrfToken();
       if (!csrfToken) {
         csrfToken = await ensureCsrf(API_BASE);
@@ -370,10 +369,11 @@ export default function CatalogManagerView() {
           </button>
         </div>
 
+        {/* Tabs — one horizontal scroll row on all screen sizes */}
         <div
           aria-label="Catalog sections"
           role="group"
-          className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 border-b pb-3 sm:pb-4 min-w-0"
+          className="flex flex-nowrap gap-2 border-b pb-3 sm:pb-4 overflow-x-auto min-w-0"
           style={{ borderColor: "var(--gk-border)" }}
         >
           {TABS.map((tab) => (
@@ -382,7 +382,7 @@ export default function CatalogManagerView() {
               type="button"
               aria-pressed={activeTab === tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`gk-btn cursor-pointer px-2 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs min-w-0 break-words ${
+              className={`gk-btn cursor-pointer px-2 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs whitespace-nowrap shrink-0 ${
                 activeTab === tab.key ? "gk-btn-red" : "gk-btn-black"
               }`}
             >

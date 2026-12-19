@@ -193,7 +193,7 @@ function IncludedField({ values, options, onChange }) {
 function FlagsGroup({ flags }) {
   return (
     <div
-      className="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 sm:gap-4 rounded-xl border p-2.5 sm:p-3 text-[10px] sm:text-xs font-bold min-w-0"
+      className="flex flex-wrap gap-2 sm:gap-4 rounded-xl border p-2.5 sm:p-3 text-[10px] sm:text-xs font-bold min-w-0"
       style={{
         borderColor: "var(--gk-border)",
         backgroundColor: "var(--gk-surface)",

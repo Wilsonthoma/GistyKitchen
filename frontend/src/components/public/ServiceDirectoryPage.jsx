@@ -116,7 +116,7 @@ export default function ServiceDirectoryPage({
   const copy = GROUP_COPY[publicLang] || GROUP_COPY.en;
 
   return (
-    <section className="space-y-4 sm:space-y-6 px-3 sm:px-0 py-5 sm:py-8 md:py-10 min-w-0">
+    <section className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-6 md:space-y-8 px-4 py-6 sm:px-6 sm:py-10 md:py-14 min-w-0">
       <header
         className="mx-auto w-full max-w-4xl flex flex-col gap-3 sm:gap-5 rounded-2xl border p-3.5 sm:p-6 md:flex-row md:items-center md:justify-between md:p-8 min-w-0"
         style={{
@@ -171,7 +171,8 @@ export default function ServiceDirectoryPage({
         </p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 min-w-0">
+      {/* Responsive grid: 1 col phone, 2 tablet, 3 laptop, 4 large desktop */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 min-w-0">
         {GENERAL_SERVICE_GROUPS.map((group) => {
           const text = copy[group.key];
           const serviceMedia = group.serviceSlugs
@@ -182,16 +183,18 @@ export default function ServiceDirectoryPage({
                 (resolveItemImage(service) || resolveItemVideo(service))
             );
           return (
-            <div key={group.key} className="flex flex-col gap-2 sm:gap-3 min-w-0">
-              <EventCard
-                title={text.title}
-                caption={text.summary}
-                imageUrl={
-                  resolveItemImage(serviceMedia) || GROUP_IMAGES[group.key]
-                }
-                videoUrl={resolveItemVideo(serviceMedia)}
-                variant="partner"
-              />
+            <div key={group.key} className="flex flex-col gap-2 sm:gap-3 min-w-0 h-full">
+              <div className="min-w-0 h-full [&>*]:h-full">
+                <EventCard
+                  title={text.title}
+                  caption={text.summary}
+                  imageUrl={
+                    resolveItemImage(serviceMedia) || GROUP_IMAGES[group.key]
+                  }
+                  videoUrl={resolveItemVideo(serviceMedia)}
+                  variant="partner"
+                />
+              </div>
               <div className="flex flex-wrap gap-1.5 sm:gap-2 min-w-0">
                 {group.serviceSlugs.map((slug) => {
                   const service = publishedBySlug.get(slug);
