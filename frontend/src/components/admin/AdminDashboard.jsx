@@ -27,6 +27,23 @@ const SERVICE_LABELS = {
 
 const TAB_STORAGE_KEY = "gk_admin_active_tab";
 
+const LOGO_STYLE = {
+  display: "block",
+  width: "auto",
+  height: "clamp(1.75rem, 1.6vw + 0.9rem, 3rem)",
+  maxWidth: "clamp(6rem, 9vw + 2.5rem, 11rem)",
+  maxHeight: "100%",
+  objectFit: "contain",
+};
+
+const LOGO_STYLE_SMALL = {
+  display: "block",
+  width: "auto",
+  height: "clamp(1.5rem, 1.2vw + 0.9rem, 2.25rem)",
+  maxWidth: "clamp(5rem, 7vw + 2rem, 8rem)",
+  objectFit: "contain",
+};
+
 function readInitialTab(validKeys) {
   try {
     if (typeof window !== "undefined") {
@@ -194,11 +211,6 @@ function NavIcon({ name }) {
   }
 }
 
-/**
- * Sidebar content:
- *  - top area (logo + hamburger on mobile, nav list) takes available space, scrolls internally if needed
- *  - bottom Sign Out button is always pinned and never pushed off-screen
- */
 function SidebarContent({
   navItems,
   activeKey,
@@ -210,7 +222,6 @@ function SidebarContent({
 }) {
   return (
     <div className="flex flex-col justify-between h-full min-h-0 gap-3">
-      {/* Top: logo + hamburger + nav list. Flexes to fill, scrolls ONLY this block if it overflows */}
       <div className="flex-1 min-h-0 flex flex-col gap-2.5">
         <div
           className={`md:hidden flex items-center pb-1 shrink-0 ${
@@ -218,11 +229,7 @@ function SidebarContent({
           }`}
         >
           {mobileExpanded && (
-            <img
-              src={logo}
-              alt="Logo"
-              className="h-7 w-auto max-w-[120px] object-contain shrink-0"
-            />
+            <img src={logo} alt="Logo" style={LOGO_STYLE_SMALL} />
           )}
           <button
             type="button"
@@ -304,8 +311,10 @@ function SidebarContent({
         </nav>
       </div>
 
-      {/* Bottom: Sign Out — always visible, never scrolls away */}
-      <div className="shrink-0 pt-1 border-t" style={{ borderColor: "var(--gk-border)" }}>
+      <div
+        className="shrink-0 pt-1 border-t"
+        style={{ borderColor: "var(--gk-border)" }}
+      >
         <button
           type="button"
           title="Sign Out"
@@ -597,7 +606,6 @@ export default function AdminDashboard({
     persistTab(activeTab);
   }, [activeTab]);
 
-  // Lock body scroll while mobile drawer is open
   useEffect(() => {
     if (!mobileDrawerOpen) return undefined;
     const prev = document.body.style.overflow;
@@ -643,7 +651,6 @@ export default function AdminDashboard({
 
   return (
     <div className="gk-page min-h-screen md:h-screen md:overflow-hidden flex flex-col">
-      {/* Header stays at top on all screens */}
       <header
         className="sticky top-0 z-30 shrink-0 px-3 sm:px-6 py-2 flex items-center justify-between gap-2 sm:gap-3"
         style={{
@@ -652,11 +659,7 @@ export default function AdminDashboard({
         }}
       >
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <img
-            src={logo}
-            alt="Logo"
-            className="h-7 sm:h-10 w-auto max-w-[115px] sm:max-w-[170px] object-contain shrink-0"
-          />
+          <img src={logo} alt="Logo" style={LOGO_STYLE} />
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
@@ -677,7 +680,6 @@ export default function AdminDashboard({
         </div>
       </header>
 
-      {/* Shell: everything below header is bounded to the remaining viewport height */}
       <div className="relative flex-1 flex min-h-0 md:overflow-hidden">
         {mobileDrawerOpen && (
           <div
@@ -687,7 +689,6 @@ export default function AdminDashboard({
           />
         )}
 
-        {/* Sidebar — fixed position, never scrolls with page content */}
         <aside
           aria-label="Admin navigation"
           className={`shrink-0 border-r transition-all duration-200 ease-out flex flex-col ${
@@ -711,7 +712,6 @@ export default function AdminDashboard({
           />
         </aside>
 
-        {/* Main — scrollable area; offset by sidebar width so it doesn't sit under the fixed rail */}
         <main
           className={`flex-1 min-w-0 overflow-x-hidden p-3 sm:p-6 md:p-8 md:h-full md:overflow-y-auto transition-opacity duration-200 ${
             mobileDrawerOpen
