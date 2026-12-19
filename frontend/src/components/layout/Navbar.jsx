@@ -95,7 +95,6 @@ function NavbarContent({ activePage, onSelectPage }) {
         setMobileSection(null);
       }
     };
-
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
@@ -154,7 +153,7 @@ function NavbarContent({ activePage, onSelectPage }) {
             key={item.page}
             type="button"
             onClick={() => navigateTo(item.page)}
-            className="min-h-11 w-fit max-w-full cursor-pointer px-3.5 py-2.5 text-left text-sm font-medium no-underline transition-colors hover:no-underline"
+            className="min-h-11 w-fit max-w-full cursor-pointer px-3.5 py-2.5 text-left text-sm font-medium no-underline transition-colors hover:no-underline break-words"
             style={{
               backgroundColor: "transparent",
               color: isActive ? "var(--gk-red)" : "var(--gk-text-body)",
@@ -258,9 +257,7 @@ function NavbarContent({ activePage, onSelectPage }) {
         onMouseLeave={scheduleClose}
         onMouseEnter={cancelClose}
         className="fixed top-0 left-0 right-0 z-50 shadow-sm"
-        style={{
-          background: surfaceBackground,
-        }}
+        style={{ background: surfaceBackground }}
       >
         <div ref={navRef} className="relative">
           <div className="max-w-6xl mx-auto px-2.5 sm:px-6">
@@ -272,12 +269,20 @@ function NavbarContent({ activePage, onSelectPage }) {
                   onMouseEnter={closeMenuImmediately}
                   onClick={() => navigateTo("home")}
                   aria-label={tp("navHome")}
-                  className="flex items-center bg-transparent border-0 p-0 cursor-pointer shrink min-w-0 max-w-full"
+                  className="flex items-center bg-transparent border-0 p-0 cursor-pointer shrink-0"
+                  style={{ height: "100%", maxHeight: "100%" }}
                 >
                   <img
                     src={logo}
                     alt={tp("brandName")}
-                    className="h-7 sm:h-12 md:h-14 w-auto max-w-[100px] sm:max-w-[180px] object-contain rounded-lg"
+                    className="block rounded-lg"
+                    style={{
+                      height: "clamp(1.75rem, 2.2vw + 1rem, 3.25rem)",
+                      width: "auto",
+                      maxWidth: "clamp(6rem, 10vw + 3rem, 11rem)",
+                      maxHeight: "100%",
+                      objectFit: "contain",
+                    }}
                   />
                 </button>
 
@@ -424,7 +429,6 @@ function NavbarContent({ activePage, onSelectPage }) {
                   <ThemeToggle />
                 </div>
 
-                {/* Small-screen hamburger only (< md) */}
                 <button
                   type="button"
                   onClick={() => {
@@ -450,29 +454,22 @@ function NavbarContent({ activePage, onSelectPage }) {
             </div>
           </div>
 
-          {/* Medium, large tablet & desktop hover dropdown */}
           {openPanel && (
             <div
               onMouseEnter={cancelClose}
               className="hidden md:block shadow-xl"
-              style={{
-                background: surfaceBackground,
-              }}
+              style={{ background: surfaceBackground }}
             >
               {renderMegaPanel()}
             </div>
           )}
 
-          {/* Small-screen dropdown menu (< md) */}
           {mobileOpen && (
             <div
               id="navbar-mobile-panel"
               className="md:hidden max-h-[calc(100dvh-3.5rem)] overflow-y-auto px-3 sm:px-6 py-3 sm:py-4 space-y-2 sm:space-y-2.5 shadow-2xl"
-              style={{
-                background: surfaceBackground,
-              }}
+              style={{ background: surfaceBackground }}
             >
-              {/* Services dropdown */}
               <div
                 className="rounded-xl border overflow-hidden"
                 style={{
@@ -519,7 +516,6 @@ function NavbarContent({ activePage, onSelectPage }) {
                 )}
               </div>
 
-              {/* Explore dropdown */}
               <div
                 className="rounded-xl border overflow-hidden"
                 style={{
@@ -566,7 +562,6 @@ function NavbarContent({ activePage, onSelectPage }) {
                 )}
               </div>
 
-              {/* Language dropdown */}
               <div
                 className="rounded-xl border overflow-hidden"
                 style={{
@@ -639,7 +634,6 @@ function NavbarContent({ activePage, onSelectPage }) {
                 )}
               </div>
 
-              {/* Direct Quick Links (Pricing & Contact) */}
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <button
                   type="button"
@@ -689,7 +683,6 @@ function NavbarContent({ activePage, onSelectPage }) {
         </div>
       </header>
 
-      {/* OPAQUE BACKDROP OVER THE REST OF THE SCREEN */}
       {hasBackdrop && (
         <div
           aria-hidden="true"
@@ -712,4 +705,4 @@ function NavbarContent({ activePage, onSelectPage }) {
 
 export default function Navbar(props) {
   return <NavbarContent key={props.activePage} {...props} />;
-} 
+}
