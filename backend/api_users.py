@@ -79,14 +79,19 @@ class UserListView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Both roles need is_staff=True so the login gate passes;
+        # only the Admin group grants write permissions beyond the gate.
         user = User.objects.create_user(
             username=username,
             email=email,
             password=password,
             is_active=True,
+            is_staff=True,
+            is_superuser=False,
         )
         group, _ = Group.objects.get_or_create(name=role)
         user.groups.add(group)
+        user.refresh_from_db()
         return Response(serialize_user_row(user), status=status.HTTP_201_CREATED)
 
 
@@ -115,6 +120,7 @@ class UserDetailUpdateView(APIView):
             staff_group, _ = Group.objects.get_or_create(name="Staff")
             target.groups.remove(admin_group, staff_group)
             target.groups.add(admin_group if role == "Admin" else staff_group)
+            target.is_staff = True
 
         if is_active is not None:
             if not isinstance(is_active, bool):
