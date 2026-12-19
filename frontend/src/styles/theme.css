@@ -3,8 +3,7 @@
 
 /* ─── Coddy Round (local, optional) ─────────────────────────────────
    If the font files exist in src/assets/fonts, they're used.
-   If not, the browser falls back to Varela Round from Google Fonts.
-   Download from: https://coddy.tech/brand/typography               */
+   If not, the browser falls back to Varela Round from Google Fonts. */
 @font-face {
   font-family: "Coddy Round";
   src: url("../assets/fonts/CoddyRound-SemiBold.ttf") format("truetype");
@@ -71,7 +70,6 @@
 }
 
 [data-theme="dark"] {
-  /* ─── Brand (brighter red for dark backgrounds) ─────────────────── */
   --gk-red: #ff1e42;
   --gk-red-dark: #d60f30;
   --gk-red-soft: rgba(255, 30, 66, 0.16);
@@ -79,27 +77,22 @@
   --gk-black-soft: #141417;
   --gk-white: #141416;
 
-  /* ─── Warm charcoal surfaces (Coddy-style, not pure black) ──────── */
   --gk-surface: #1a1a1c;
   --gk-border: #2a2a2e;
   --gk-border-subtle: #333338;
 
-  /* ─── Text ──────────────────────────────────────────────────────── */
   --gk-text-body: #f5f5f7;
   --gk-text-heading: #ffffff;
   --gk-text-muted: #a1a1aa;
 
-  /* ─── Inputs ────────────────────────────────────────────────────── */
   --gk-input-bg: #242428;
   --gk-input-border: #54545e;
 
-  /* ─── Neutral button tokens (True Black) ────────────────────────── */
   --gk-btn-surface: #242428;
   --gk-btn-surface-hover: #2e2e34;
   --gk-btn-surface-text: #ffffff;
   --gk-btn-surface-border: #3a3a40;
 
-  /* ─── Button press shadow (heavier for dark) ───────────────────── */
   --gk-btn-shadow: rgba(0, 0, 0, 0.55);
 
   color-scheme: dark;
@@ -112,9 +105,41 @@ body {
   background-color: var(--gk-surface);
   color: var(--gk-text-body);
   font-family: var(--gk-font-body);
-  /* REMOVED overflow-x: hidden to allow position: sticky to work */
   transition: background-color 0.2s ease, color 0.2s ease,
     border-color 0.2s ease;
+}
+
+/* ============================================================
+   UNIVERSAL BOX-SIZING & WORD-BREAKING
+   Every element inside the app must wrap text safely.
+   ============================================================ */
+.gk-page,
+.gk-page * {
+  box-sizing: border-box;
+}
+
+.gk-page p,
+.gk-page span,
+.gk-page li,
+.gk-page a,
+.gk-page button,
+.gk-page h1,
+.gk-page h2,
+.gk-page h3,
+.gk-page h4,
+.gk-page h5,
+.gk-page h6,
+.gk-page label {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+
+.gk-page img,
+.gk-page video,
+.gk-page svg {
+  max-width: 100%;
+  height: auto;
 }
 
 button {
@@ -132,6 +157,8 @@ textarea {
   font-family: var(--gk-font-body);
   transition: background-color 0.2s ease, color 0.2s ease,
     border-color 0.2s ease;
+  max-width: 100%;
+  min-width: 0;
 }
 
 input:focus-visible,
@@ -153,7 +180,6 @@ textarea::placeholder {
   border-radius: var(--gk-radius-md);
 }
 
-/* Skip link - hidden until focused */
 .gk-skip-link {
   position: absolute;
   top: -100px;
@@ -168,7 +194,6 @@ textarea::placeholder {
   top: 0;
 }
 
-/* ─── High-contrast mode (Windows forced colors) ─────────────────── */
 @media (forced-colors: active) {
   .gk-btn,
   .gk-card,
@@ -180,7 +205,6 @@ textarea::placeholder {
   }
 }
 
-/* ─── Global reduced-motion fallback ─────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -197,23 +221,11 @@ textarea::placeholder {
   background-color: var(--gk-surface);
   color: var(--gk-text-body);
   font-family: var(--gk-font-body);
-  /* overflow-x: clip prevents horizontal scroll WITHOUT breaking sticky */
   overflow-x: clip;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* ─── Typographic hierarchy ────────────────────────────────────────
-   h1 = Kaushan Script, brand red, once per page (page title)
-   h2 = Coddy Round, brand red, section titles
-   h3 = Coddy Round, heading color, sub-sections
-   h4 = body font, bold black, card titles / form sections
-   h5 = body font, heading color, inline labels
-   h6 = body font, uppercase muted, tiny captions
-   body = default 400 weight, body color
-   muted = softer color, hints and helpers
-   ─────────────────────────────────────────────────────────────── */
-
-/* H1 — Kaushan Script, brand red */
+/* ─── Typographic hierarchy ──────────────────────────────────────── */
 .gk-page h1,
 h1.gk-page-title {
   text-align: left;
@@ -242,10 +254,9 @@ h1.gk-page-title {
 h1.gk-home-section-title {
   text-align: center;
   margin-inline: auto;
-  font-size: clamp(2.15rem, 1.45rem + 2.8vw, 3.85rem);
+  font-size: clamp(1.9rem, 1.35rem + 2.4vw, 3.4rem);
 }
 
-/* H2 — Coddy Round, brand red, section titles */
 .gk-page h2 {
   font-family: var(--gk-font-h2);
   color: var(--gk-red);
@@ -257,7 +268,6 @@ h1.gk-home-section-title {
   text-wrap: balance;
 }
 
-/* .gk-heading utility stays on the same h2 font */
 .gk-heading {
   font-family: var(--gk-font-h2);
   color: var(--gk-red);
@@ -266,7 +276,6 @@ h1.gk-home-section-title {
   overflow-wrap: anywhere;
 }
 
-/* H3 — Coddy Round, heading color, sub-sections */
 .gk-page h3 {
   font-family: var(--gk-font-h2);
   color: var(--gk-text-heading);
@@ -276,7 +285,6 @@ h1.gk-home-section-title {
   overflow-wrap: anywhere;
 }
 
-/* H4 — body font, bold black, card titles / form sections */
 .gk-page h4 {
   font-family: var(--gk-font-body);
   color: var(--gk-black);
@@ -286,7 +294,6 @@ h1.gk-home-section-title {
   overflow-wrap: anywhere;
 }
 
-/* H5 — body font, heading color, inline labels */
 .gk-page h5 {
   font-family: var(--gk-font-body);
   color: var(--gk-text-heading);
@@ -296,7 +303,6 @@ h1.gk-home-section-title {
   overflow-wrap: anywhere;
 }
 
-/* H6 — body font, uppercase, muted, tiny captions */
 .gk-page h6 {
   font-family: var(--gk-font-body);
   color: var(--gk-text-muted);
@@ -308,7 +314,6 @@ h1.gk-home-section-title {
   overflow-wrap: anywhere;
 }
 
-/* Body + lists */
 .gk-page p,
 .gk-page li,
 .gk-page span,
@@ -319,7 +324,6 @@ h1.gk-home-section-title {
   line-height: 1.6;
 }
 
-/* Muted body copy */
 .gk-muted-text {
   font-family: var(--gk-font-body);
   color: var(--gk-text-muted);
@@ -328,22 +332,47 @@ h1.gk-home-section-title {
   font-size: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
 }
 
-/* ─── Cards ──────────────────────────────────────────────────────── */
+/* ============================================================
+   Cards — text and media wrap safely inside
+   ============================================================ */
 .gk-card {
   background-color: var(--gk-surface);
   border-radius: var(--gk-radius-xl);
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
   transition: background-color 0.2s ease, color 0.2s ease;
+  overflow: hidden;
+}
+
+.gk-card h1,
+.gk-card h2,
+.gk-card h3,
+.gk-card h4,
+.gk-card p,
+.gk-card span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+
+.gk-card img,
+.gk-card video {
+  max-width: 100%;
+  height: auto;
+  display: block;
 }
 
 .gk-surface-card {
   background-color: var(--gk-surface);
   border-radius: var(--gk-radius-xl);
+  min-width: 0;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* ─── Buttons — Coddy-style press effect ────────────────────────────
-   Buttons sit on a darker shadow that compresses on :active.
-   Mobile-first sizing (32px mobile / 38px sm+).                    */
+/* ============================================================
+   Buttons — text wraps inside, never overflows the border
+   ============================================================ */
 .gk-btn {
   box-sizing: border-box;
   display: inline-flex;
@@ -362,12 +391,20 @@ h1.gk-home-section-title {
   line-height: 1.15;
   padding: 0.375rem 0.75rem;
   text-align: center;
+  white-space: normal;
   overflow-wrap: anywhere;
+  word-break: break-word;
   cursor: pointer;
   user-select: none;
   box-shadow: 0 3px 0 var(--gk-btn-shadow);
   transition: background-color 0.15s ease, color 0.15s ease,
     border-color 0.15s ease, box-shadow 0.1s ease, transform 0.1s ease;
+}
+
+.gk-btn > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 @media (min-width: 640px) {
@@ -396,7 +433,6 @@ h1.gk-home-section-title {
   transform: translateY(3px);
 }
 
-/* Red primary */
 .gk-btn-red {
   background-color: var(--gk-red);
   color: #ffffff;
@@ -414,7 +450,6 @@ h1.gk-home-section-title {
   transform: translateY(3px);
 }
 
-/* Neutral variants */
 .gk-btn-surface,
 .gk-btn-black,
 .gk-btn-white {
@@ -438,7 +473,23 @@ h1.gk-home-section-title {
   transform: translateY(3px);
 }
 
-/* ─── Badges — micro on mobile ────────────────────────────────────── */
+/* Tiny phones — compact buttons */
+@media (max-width: 359px) {
+  .gk-btn {
+    padding: 0.3rem 0.55rem;
+    font-size: 0.625rem;
+    gap: 0.25rem;
+    min-height: 1.875rem;
+  }
+  .gk-btn > svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+}
+
+/* ============================================================
+   Badges — shrink but never overflow
+   ============================================================ */
 .gk-badge-red,
 .gk-badge-black {
   display: inline-flex;
@@ -450,7 +501,10 @@ h1.gk-home-section-title {
   font-weight: 700;
   line-height: 1.2;
   padding: 0.125rem 0.4rem;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  text-align: left;
 }
 
 @media (min-width: 640px) {
@@ -472,7 +526,9 @@ h1.gk-home-section-title {
   border: 1px solid var(--gk-btn-surface-border);
 }
 
-/* ─── Login screen ──────────────────────────────────────────────── */
+/* ============================================================
+   Login screen
+   ============================================================ */
 .gk-login-screen {
   position: fixed;
   inset: 0;
@@ -488,7 +544,6 @@ h1.gk-home-section-title {
   background-color: #000;
 }
 
-/* Force video to completely cover the entire page */
 .gk-login-bg-video {
   position: absolute;
   top: 0;
@@ -496,7 +551,7 @@ h1.gk-home-section-title {
   width: 100vw;
   height: 100vh;
   height: 100dvh;
-  object-fit: cover; /* Stretches to cover, maintaining aspect ratio */
+  object-fit: cover;
   z-index: 0;
   pointer-events: none;
 }
@@ -523,7 +578,6 @@ h1.gk-home-section-title {
   );
 }
 
-/* ─── Theme toggle — anchored top right ─────────────────────────── */
 .gk-login-topbar {
   position: absolute;
   top: 1rem;
@@ -538,7 +592,6 @@ h1.gk-home-section-title {
   }
 }
 
-/* ─── Main Card ─────────────────────────────────────────────────── */
 .gk-login-card-wrap {
   position: relative;
   z-index: 5;
@@ -556,12 +609,20 @@ h1.gk-home-section-title {
   gap: 1.1rem;
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
   width: 100%;
+  max-width: 100%;
 }
 
 @media (min-width: 640px) {
   .gk-login-card {
     padding: 2.5rem 2.25rem;
     gap: 1.25rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .gk-login-card {
+    padding: 1.25rem 1rem;
+    gap: 0.9rem;
   }
 }
 
@@ -574,6 +635,7 @@ h1.gk-home-section-title {
 .gk-login-logo {
   height: 3.5rem;
   width: auto;
+  max-width: 100%;
   object-fit: contain;
 }
 
@@ -582,6 +644,7 @@ h1.gk-home-section-title {
   font-size: 0.8125rem;
   color: var(--gk-text-muted);
   margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
 }
 
 .gk-login-error {
@@ -592,6 +655,7 @@ h1.gk-home-section-title {
   border-radius: 0.5rem;
   font-size: 0.8125rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .gk-login-warning {
@@ -628,6 +692,14 @@ h1.gk-home-section-title {
   font-size: 0.875rem;
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  min-width: 0;
+}
+
+@media (max-width: 380px) {
+  .gk-login-input {
+    padding: 0.6rem 0.75rem;
+    font-size: 0.8125rem;
+  }
 }
 
 .gk-login-input:focus-visible {
@@ -686,6 +758,7 @@ h1.gk-home-section-title {
   justify-content: space-between;
   gap: 0.5rem;
   margin-top: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .gk-login-link {
@@ -699,6 +772,9 @@ h1.gk-home-section-title {
   min-height: 32px;
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 
 .gk-login-link:disabled {
@@ -713,18 +789,17 @@ h1.gk-home-section-title {
 
 /* ─── OTP Inputs ────────────────────────────────────────────────── */
 .gk-otp-row {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
   margin: 0.5rem 0;
 }
 
 .gk-otp-input {
-  flex: 1;
   width: 100%;
   aspect-ratio: 1;
   text-align: center;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
   border: 1px solid var(--gk-border);
   border-radius: 0.5rem;
@@ -732,6 +807,24 @@ h1.gk-home-section-title {
   color: var(--gk-text-body);
   outline: none;
   padding: 0;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .gk-otp-input {
+    font-size: 1.5rem;
+    gap: 0.5rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .gk-otp-input {
+    font-size: 1rem;
+    border-radius: 0.4rem;
+  }
+  .gk-otp-row {
+    gap: 0.25rem;
+  }
 }
 
 .gk-otp-input:focus-visible {
@@ -740,6 +833,33 @@ h1.gk-home-section-title {
   outline: none;
 }
 
+/* ============================================================
+   Hero actions — stack cleanly on phones, side-by-side on tablets
+   ============================================================ */
+.gk-hero-actions > .gk-btn {
+  flex: 1 1 100%;
+  width: 100%;
+}
+
+@media (min-width: 480px) {
+  .gk-hero-actions > .gk-btn {
+    flex: 1 1 11rem;
+    width: auto;
+  }
+}
+
+/* ============================================================
+   Modals — content never spills horizontally
+   ============================================================ */
+[role="dialog"] {
+  max-width: calc(100vw - 1rem);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ============================================================
+   Reduce motion / print
+   ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   .gk-login-card,
   .gk-login-input,

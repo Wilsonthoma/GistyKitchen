@@ -116,9 +116,9 @@ export default function ServiceDirectoryPage({
   const copy = GROUP_COPY[publicLang] || GROUP_COPY.en;
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-6 md:space-y-8 px-4 py-6 sm:px-6 sm:py-10 md:py-14 min-w-0">
+    <section className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-6 md:space-y-8 px-3 sm:px-6 py-5 sm:py-10 md:py-14 min-w-0">
       <header
-        className="mx-auto w-full max-w-4xl flex flex-col gap-3 sm:gap-5 rounded-2xl border p-3.5 sm:p-6 md:flex-row md:items-center md:justify-between md:p-8 min-w-0"
+        className="mx-auto w-full max-w-4xl flex flex-col gap-3 sm:gap-5 rounded-2xl border p-3 sm:p-6 md:flex-row md:items-center md:justify-between md:p-8 min-w-0"
         style={{
           backgroundColor: "var(--gk-white)",
           borderColor: "var(--gk-border-subtle)",
@@ -130,13 +130,13 @@ export default function ServiceDirectoryPage({
             style={{
               color: "var(--gk-text-heading)",
               fontFamily: "var(--gk-font-body)",
-              fontSize: "clamp(1.15rem, 0.95rem + 1.1vw, 1.75rem)",
+              fontSize: "clamp(1.1rem, 0.95rem + 1.1vw, 1.75rem)",
             }}
           >
             {tp("servicesHeading", "Catering Services")}
           </h1>
           <p
-            className="text-[11px] leading-relaxed sm:text-sm md:text-base break-words"
+            className="text-[11px] sm:text-sm md:text-base leading-relaxed break-words"
             style={{ color: "var(--gk-text-body)" }}
           >
             {tp("servicesSubtitle", "Explore our catering services.")}
@@ -150,7 +150,7 @@ export default function ServiceDirectoryPage({
               customMenu: true,
             })
           }
-          className="w-full shrink-0 cursor-pointer rounded-xl border-0 px-3 sm:px-5 py-2 sm:py-3 text-[11px] sm:text-sm font-bold no-underline transition-opacity hover:opacity-90 sm:w-auto"
+          className="w-full sm:w-auto shrink-0 cursor-pointer rounded-xl border-0 px-3 sm:px-5 py-2 sm:py-3 text-[11px] sm:text-sm font-bold no-underline transition-opacity hover:opacity-90 break-words leading-tight text-center"
           style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
         >
           {tp("customMenuConsultationCta", "Request a Custom Menu")}
@@ -171,7 +171,6 @@ export default function ServiceDirectoryPage({
         </p>
       )}
 
-      {/* Responsive grid: 1 col phone, 2 tablet, 3 laptop, 4 large desktop */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 min-w-0">
         {GENERAL_SERVICE_GROUPS.map((group) => {
           const text = copy[group.key];
@@ -183,7 +182,10 @@ export default function ServiceDirectoryPage({
                 (resolveItemImage(service) || resolveItemVideo(service))
             );
           return (
-            <div key={group.key} className="flex flex-col gap-2 sm:gap-3 min-w-0 h-full">
+            <div
+              key={group.key}
+              className="flex flex-col gap-2 sm:gap-3 min-w-0 h-full"
+            >
               <div className="min-w-0 h-full [&>*]:h-full">
                 <EventCard
                   title={text.title}
@@ -209,20 +211,22 @@ export default function ServiceDirectoryPage({
                           ? onOpenServicePage(slug)
                           : onNavigate?.(slug)
                       }
-                      className="gk-btn gk-btn-surface text-[10px] sm:text-xs min-w-0 break-words"
+                      className="gk-btn gk-btn-surface text-[10px] sm:text-xs max-w-full whitespace-normal break-words leading-tight text-center"
                     >
-                      {service?.title || localized.name}
-                      {menuCount > 0 && (
-                        <span className="ml-1 opacity-70">
-                          ({menuCount}{" "}
-                          {tp(
-                            menuCount === 1
-                              ? "menuAvailableLabel"
-                              : "menusCountLabel"
-                          )}
-                          )
-                        </span>
-                      )}
+                      <span className="min-w-0 break-words">
+                        {service?.title || localized.name}
+                        {menuCount > 0 && (
+                          <span className="ml-1 opacity-70">
+                            ({menuCount}{" "}
+                            {tp(
+                              menuCount === 1
+                                ? "menuAvailableLabel"
+                                : "menusCountLabel"
+                            )}
+                            )
+                          </span>
+                        )}
+                      </span>
                     </button>
                   );
                 })}
