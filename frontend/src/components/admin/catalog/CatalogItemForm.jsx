@@ -223,7 +223,7 @@ function FlagsGroup({ flags }) {
 
 export default function CatalogItemForm({
   activeTab,
-  currentTab,
+  curre ntTab,
   form,
   previewUrl,
   videoPreviewUrl,
