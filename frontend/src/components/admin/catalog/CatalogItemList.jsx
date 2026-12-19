@@ -74,7 +74,7 @@ export default function CatalogItemList({
           type="button"
           onClick={onRetry}
           disabled={loading}
-          className="rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold shrink-0 cursor-pointer disabled:opacity-60"
+          className="rounded-xl border px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-extrabold shrink-0 cursor-pointer disabled:opacity-60 whitespace-nowrap"
           style={{
             borderColor: "var(--gk-border)",
             backgroundColor: "var(--gk-surface)",
@@ -162,13 +162,13 @@ export default function CatalogItemList({
             return (
               <article
                 key={item.id}
-                className="flex min-w-0 flex-col gap-2.5 sm:gap-3 rounded-2xl border p-3 sm:p-4"
+                className="flex min-w-0 flex-col gap-2.5 sm:gap-3 rounded-2xl border p-2.5 sm:p-3.5"
                 style={{
                   borderColor: "var(--gk-border)",
                   backgroundColor: "var(--gk-white)",
                 }}
               >
-                <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+                <div className="flex min-w-0 items-start gap-2 sm:gap-3">
                   {videoThumb ? (
                     <video
                       src={videoThumb}
@@ -178,20 +178,20 @@ export default function CatalogItemList({
                       loop
                       playsInline
                       preload="metadata"
-                      className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-xl border object-cover"
+                      className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-lg sm:rounded-xl border object-cover"
                       style={{ borderColor: "var(--gk-border)" }}
                     />
                   ) : thumb ? (
                     <img
                       src={thumb}
                       alt={title}
-                      className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-xl border object-cover"
+                      className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-lg sm:rounded-xl border object-cover"
                       style={{ borderColor: "var(--gk-border)" }}
                     />
                   ) : (
                     <div
                       aria-hidden="true"
-                      className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-xl border text-[9px] sm:text-[10px] font-bold uppercase opacity-50"
+                      className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border text-[9px] sm:text-[10px] font-bold uppercase opacity-50"
                       style={{
                         borderColor: "var(--gk-border)",
                         backgroundColor: "var(--gk-surface)",
@@ -201,19 +201,19 @@ export default function CatalogItemList({
                     </div>
                   )}
 
-                  <div className="min-w-0 flex-1 space-y-1 sm:space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-1 sm:gap-2 min-w-0">
-                      <h3 className="font-extrabold text-xs sm:text-base break-words line-clamp-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1 min-w-0">
+                      <h3 className="font-extrabold text-xs sm:text-sm md:text-base break-words line-clamp-2">
                         {title}
                       </h3>
                       {item.is_featured && (
-                        <span className="gk-badge-red text-[9px] sm:text-xs">
+                        <span className="gk-badge-red text-[9px] sm:text-[10px] shrink-0">
                           Featured
                         </span>
                       )}
                       {activeTab === "blog" && (
                         <span
-                          className={`text-[9px] sm:text-xs ${
+                          className={`text-[9px] sm:text-[10px] shrink-0 ${
                             isInactive ? "gk-badge-red" : "gk-badge-black"
                           }`}
                         >
@@ -221,17 +221,17 @@ export default function CatalogItemList({
                         </span>
                       )}
                       {badgeLabel && (
-                        <span className="gk-badge-black text-[9px] sm:text-xs max-w-full truncate">
+                        <span className="gk-badge-black text-[9px] sm:text-[10px] max-w-full truncate">
                           {badgeLabel}
                         </span>
                       )}
                       {isInactive && activeTab !== "blog" && (
-                        <span className="gk-badge-red text-[9px] sm:text-xs">
+                        <span className="gk-badge-red text-[9px] sm:text-[10px] shrink-0">
                           Inactive
                         </span>
                       )}
                       {isUnavailable && (
-                        <span className="gk-badge-red text-[9px] sm:text-xs">
+                        <span className="gk-badge-red text-[9px] sm:text-[10px] shrink-0">
                           Unavailable
                         </span>
                       )}
@@ -244,7 +244,7 @@ export default function CatalogItemList({
                     )}
 
                     {metaText && (
-                      <p className="break-words text-[10px] sm:text-xs opacity-80">
+                      <p className="break-words text-[10px] sm:text-xs opacity-80 line-clamp-2">
                         {metaText}
                       </p>
                     )}
@@ -261,14 +261,14 @@ export default function CatalogItemList({
                   </div>
                 </div>
 
-                {/* Action buttons — single row on all screens */}
-                <div className="mt-auto flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 overflow-x-auto min-w-0">
+                {/* Action buttons — single row, text shrinks to fit via .gk-btn-sm */}
+                <div className="mt-auto flex flex-row items-stretch gap-1.5 sm:gap-2 min-w-0 w-full">
                   {activeTab === "packages" && (
                     <button
                       type="button"
                       onClick={() => onEditPricing(item)}
                       aria-label={`Edit pricing for ${title}`}
-                      className="gk-btn gk-btn-surface text-[10px] sm:text-xs py-1.5 px-2 sm:px-3.5 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                      className="gk-btn gk-btn-sm gk-btn-surface flex-1 min-w-0 cursor-pointer"
                     >
                       Edit Pricing
                     </button>
@@ -277,7 +277,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onEdit(item)}
                     aria-label={`Edit ${title}`}
-                    className="gk-btn gk-btn-black text-[10px] sm:text-xs py-1.5 px-2 sm:px-3.5 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                    className="gk-btn gk-btn-sm gk-btn-black flex-1 min-w-0 cursor-pointer"
                   >
                     Edit
                   </button>
@@ -285,7 +285,7 @@ export default function CatalogItemList({
                     type="button"
                     onClick={() => onDelete(item.id)}
                     aria-label={`Delete ${title}`}
-                    className="gk-btn gk-btn-red text-[10px] sm:text-xs py-1.5 px-2 sm:px-3.5 rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                    className="gk-btn gk-btn-sm gk-btn-red flex-1 min-w-0 cursor-pointer"
                   >
                     Delete
                   </button>

@@ -58,7 +58,9 @@ function TextField({
 
   return (
     <label className={`block space-y-1 ${className} min-w-0`}>
-      <span className="block text-[10px] sm:text-xs font-bold">{label}</span>
+      <span className="block text-[10px] sm:text-xs font-bold break-words">
+        {label}
+      </span>
       {type === "textarea" ? (
         <textarea
           rows={rows}
@@ -101,7 +103,9 @@ function SelectField({
 }) {
   return (
     <label className={`block space-y-1 ${className} min-w-0`}>
-      <span className="block text-[10px] sm:text-xs font-bold">{label}</span>
+      <span className="block text-[10px] sm:text-xs font-bold break-words">
+        {label}
+      </span>
       <select
         required={required}
         value={value ?? ""}
@@ -136,7 +140,7 @@ function IncludedField({ values, options, onChange }) {
 
   return (
     <fieldset className="space-y-1 min-w-0">
-      <legend className="text-[10px] sm:text-xs font-bold">
+      <legend className="text-[10px] sm:text-xs font-bold break-words">
         What's Included
       </legend>
       <details className="group">
@@ -310,7 +314,7 @@ export default function CatalogItemForm({
       >
         <h3
           id="catalog-form-title"
-          className="text-sm sm:text-base font-extrabold break-words"
+          className="text-sm sm:text-base font-extrabold break-words min-w-0"
         >
           {editingId ? `Edit ${itemLabel}` : `New ${itemLabel}`}
         </h3>
@@ -318,7 +322,7 @@ export default function CatalogItemForm({
           type="button"
           onClick={onReset}
           disabled={saving}
-          className="rounded-lg border px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-bold cursor-pointer disabled:opacity-60 shrink-0"
+          className="gk-btn gk-btn-sm !min-h-0 rounded-lg border font-bold cursor-pointer disabled:opacity-60 shrink-0"
           style={{ borderColor: "var(--gk-border)" }}
         >
           {editingId ? "Cancel" : "Close"}
@@ -662,7 +666,7 @@ export default function CatalogItemForm({
         <button
           type="submit"
           disabled={saving}
-          className="gk-btn gk-btn-red w-full sm:w-auto rounded-xl text-[11px] sm:text-xs font-extrabold cursor-pointer disabled:opacity-60 py-1.5 sm:py-2 px-3 sm:px-5"
+          className="gk-btn gk-btn-red w-full sm:w-auto rounded-xl font-extrabold cursor-pointer disabled:opacity-60"
         >
           {saving
             ? `Saving… ${uploadProgress}%`
