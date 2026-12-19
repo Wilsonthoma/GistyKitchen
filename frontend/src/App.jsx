@@ -150,18 +150,23 @@ function isValidUser(currentUser) {
   return Boolean(currentUser && (currentUser.id || currentUser.username));
 }
 
+/**
+ * Admin-only check.
+ * IMPORTANT: `is_staff` alone is NOT enough — a Staff user (is_staff=true,
+ * not superuser, not in the "Admin" group) can log in and use the dashboard
+ * but cannot hit admin-only endpoints like /api/users/ or /api/analytics/.
+ * Only superuser OR membership in the "Admin" role counts.
+ */
 function isAdminAccount(currentUser) {
   return Boolean(
     isValidUser(currentUser) &&
       (currentUser.is_superuser ||
-        currentUser.is_staff ||
         (Array.isArray(currentUser.roles) &&
           currentUser.roles.includes("Admin")))
   );
 }
 
 function GistyKitchenApp() {
-  // Read the route ONCE from the URL on mount so a refresh stays on the same page.
   const [initialRoute] = useState(() =>
     normalizePathRoute(
       typeof window !== "undefined" ? window.location.pathname : "/",
@@ -171,8 +176,6 @@ function GistyKitchenApp() {
 
   const [user, setUser] = useState(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-
-  // Initial mode/page come straight from the URL — never forced to portal.
   const [showLogin, setShowLogin] = useState(initialRoute.mode === "portal");
   const [mode, setMode] = useState(initialRoute.mode);
   const [publicPage, setPublicPage] = useState(initialRoute.page);
@@ -294,8 +297,6 @@ function GistyKitchenApp() {
         err?.status === 403
       ) {
         setUser(null);
-        // IMPORTANT: do not force dashboard. Just mark unauthenticated.
-        // Only show login if the user is actually on /portal.
         if (initialRoute.mode === "portal") {
           setShowLogin(true);
         }
@@ -307,8 +308,6 @@ function GistyKitchenApp() {
     }
   }, [initialRoute.mode]);
 
-  // Legacy hash URLs (#portal / #gallery) — preserve current behavior but keep
-  // public pages on refresh.
   useEffect(() => {
     if (typeof window === "undefined" || !window.location.hash) return;
 
@@ -332,8 +331,6 @@ function GistyKitchenApp() {
     });
   }, []);
 
-  // Session check — only fetches /me. Does NOT redirect to dashboard.
-  // Keeps the current route exactly as the URL says.
   useEffect(() => {
     let active = true;
     (async () => {
@@ -349,7 +346,6 @@ function GistyKitchenApp() {
           await loadWorkspace(isAdminAccount(me));
         } else {
           setUser(null);
-          // Only show login when the user is actually on /portal.
           if (initialRoute.mode === "portal") {
             setShowLogin(true);
           }
@@ -370,7 +366,6 @@ function GistyKitchenApp() {
     };
   }, [initialRoute.mode, loadWorkspace]);
 
-  // Browser back/forward navigation — sync state to URL, do NOT force dashboard.
   useEffect(() => {
     const syncFromPath = () => {
       const route = normalizePathRoute(
@@ -527,7 +522,6 @@ function GistyKitchenApp() {
     return <LoadingSpinner fullscreen label="Loading GistyKitchen..." />;
   }
 
-  // Only show login when /portal is active and user is not authenticated.
   if (showLogin && !authenticated) {
     return <LoginView onLoginSuccess={handleLoginSuccess} />;
   }
