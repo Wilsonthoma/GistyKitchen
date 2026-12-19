@@ -150,13 +150,6 @@ function isValidUser(currentUser) {
   return Boolean(currentUser && (currentUser.id || currentUser.username));
 }
 
-/**
- * Admin-only check.
- * IMPORTANT: `is_staff` alone is NOT enough — a Staff user (is_staff=true,
- * not superuser, not in the "Admin" group) can log in and use the dashboard
- * but cannot hit admin-only endpoints like /api/users/ or /api/analytics/.
- * Only superuser OR membership in the "Admin" role counts.
- */
 function isAdminAccount(currentUser) {
   return Boolean(
     isValidUser(currentUser) &&
@@ -164,6 +157,14 @@ function isAdminAccount(currentUser) {
         (Array.isArray(currentUser.roles) &&
           currentUser.roles.includes("Admin")))
   );
+}
+
+/**
+ * Admin-only shell: does NOT render inside PublicLanguageProvider.
+ * Admin pages stay English regardless of the public language setting.
+ */
+function AdminPortalShell(props) {
+  return <AdminDashboard {...props} />;
 }
 
 function GistyKitchenApp() {
@@ -526,9 +527,10 @@ function GistyKitchenApp() {
     return <LoginView onLoginSuccess={handleLoginSuccess} />;
   }
 
+  // ADMIN: rendered OUTSIDE PublicLanguageProvider — always English.
   if (mode === "portal" && authenticated) {
     return (
-      <AdminDashboard
+      <AdminPortalShell
         user={user}
         canManageEvents={canManageEvents}
         summary={summary}
@@ -552,113 +554,114 @@ function GistyKitchenApp() {
     onOpenServicePage: handleOpenServicePage,
   };
 
+  // PUBLIC: wrapped in PublicLanguageProvider so Kiswahili applies.
   return (
-    <div className="gk-page flex flex-col pt-16 md:pt-[70px]">
-      <a href="#main-content" className="gk-skip-link">
-        Skip to main content
-      </a>
+    <PublicLanguageProvider>
+      <div className="gk-page flex flex-col pt-16 md:pt-[70px]">
+        <a href="#main-content" className="gk-skip-link">
+          Skip to main content
+        </a>
 
-      <Navbar
-        activePage={publicPage}
-        onSelectPage={handleSelectPublicPage}
-        user={user}
-        onOpenPortal={handleOpenPortal}
-        onLogout={handleLogout}
-      />
+        <Navbar
+          activePage={publicPage}
+          onSelectPage={handleSelectPublicPage}
+          user={user}
+          onOpenPortal={handleOpenPortal}
+          onLogout={handleLogout}
+        />
 
-      <main
-        id="main-content"
-        className="flex-1 max-w-6xl w-full mx-auto px-6 pt-6"
-      >
-        <div key={publicPage} ref={publicMotionRoot}>
-          <Suspense fallback={<LoadingSpinner label="Loading page..." />}>
-            {publicPage === "home" && (
-              <HomePage onNavigate={handleSelectPublicPage} />
-            )}
-            {publicPage === "about" && (
-              <AboutPage onNavigate={handleSelectPublicPage} />
-            )}
-            {publicPage === "not-found" && (
-              <NotFoundPage onNavigate={handleSelectPublicPage} />
-            )}
-            {publicPage === "services" && (
-              <ServicesPage {...sharedServiceProps} />
-            )}
-            {publicPage === "service-detail" && (
-              <ServiceDetailPage
-                serviceSlug={selectedServiceSlug}
-                {...sharedServiceProps}
-              />
-            )}
-            {publicPage === "weddings-receptions" && (
-              <WeddingsReceptionsPage {...sharedServiceProps} />
-            )}
-            {publicPage === "corporate-conferences" && (
-              <CorporateConferencesPage {...sharedServiceProps} />
-            )}
-            {publicPage === "graduations-family-gatherings" && (
-              <GraduationsFamilyGatheringsPage {...sharedServiceProps} />
-            )}
-            {publicPage === "private-parties-milestones" && (
-              <PrivatePartiesMilestonesPage {...sharedServiceProps} />
-            )}
-            {publicPage === "tea-breaks-refreshments" && (
-              <TeaBreaksRefreshmentsPage {...sharedServiceProps} />
-            )}
-            {publicPage === "buffet-live-stations" && (
-              <BuffetLiveStationsPage {...sharedServiceProps} />
-            )}
-            {publicPage === "custom-dietary-menus" && (
-              <CustomDietaryMenusPage {...sharedServiceProps} />
-            )}
-            {publicPage === "onsite-crew-cleanup" && (
-              <OnsiteCrewCleanupPage {...sharedServiceProps} />
-            )}
-            {publicPage === "menus" && (
-              <MenusPage onBookInquiry={handleBookPackage} />
-            )}
-            {publicPage === "gallery" && <GalleryPage />}
-            {publicPage === "pricing" && (
-              <PricingPage {...sharedServiceProps} />
-            )}
-            {publicPage === "faq" && (
-              <FaqPage onNavigate={handleSelectPublicPage} />
-            )}
-            {publicPage === "blog" && (
-              <BlogPage
-                onBookInquiry={handleBookPackage}
-                onNavigate={handleSelectPublicPage}
-              />
-            )}
-            {publicPage === "testimonials" && (
-              <TestimonialsPage onNavigate={handleSelectPublicPage} />
-            )}
-            {publicPage === "contact" && (
-              <ContactPage
-                key={`${selectedPackage}:${consultationMode}:${contactSourcePage}`}
-                preselectedPackage={selectedPackage}
-                customMenuConsultation={consultationMode}
-                sourcePage={contactSourcePage}
-              />
-            )}
-            {(publicPage === "privacy" || publicPage === "terms") && (
-              <LegalPage page={publicPage} />
-            )}
-          </Suspense>
-        </div>
-      </main>
+        <main
+          id="main-content"
+          className="flex-1 max-w-6xl w-full mx-auto px-6 pt-6"
+        >
+          <div key={publicPage} ref={publicMotionRoot}>
+            <Suspense fallback={<LoadingSpinner label="Loading page..." />}>
+              {publicPage === "home" && (
+                <HomePage onNavigate={handleSelectPublicPage} />
+              )}
+              {publicPage === "about" && (
+                <AboutPage onNavigate={handleSelectPublicPage} />
+              )}
+              {publicPage === "not-found" && (
+                <NotFoundPage onNavigate={handleSelectPublicPage} />
+              )}
+              {publicPage === "services" && (
+                <ServicesPage {...sharedServiceProps} />
+              )}
+              {publicPage === "service-detail" && (
+                <ServiceDetailPage
+                  serviceSlug={selectedServiceSlug}
+                  {...sharedServiceProps}
+                />
+              )}
+              {publicPage === "weddings-receptions" && (
+                <WeddingsReceptionsPage {...sharedServiceProps} />
+              )}
+              {publicPage === "corporate-conferences" && (
+                <CorporateConferencesPage {...sharedServiceProps} />
+              )}
+              {publicPage === "graduations-family-gatherings" && (
+                <GraduationsFamilyGatheringsPage {...sharedServiceProps} />
+              )}
+              {publicPage === "private-parties-milestones" && (
+                <PrivatePartiesMilestonesPage {...sharedServiceProps} />
+              )}
+              {publicPage === "tea-breaks-refreshments" && (
+                <TeaBreaksRefreshmentsPage {...sharedServiceProps} />
+              )}
+              {publicPage === "buffet-live-stations" && (
+                <BuffetLiveStationsPage {...sharedServiceProps} />
+              )}
+              {publicPage === "custom-dietary-menus" && (
+                <CustomDietaryMenusPage {...sharedServiceProps} />
+              )}
+              {publicPage === "onsite-crew-cleanup" && (
+                <OnsiteCrewCleanupPage {...sharedServiceProps} />
+              )}
+              {publicPage === "menus" && (
+                <MenusPage onBookInquiry={handleBookPackage} />
+              )}
+              {publicPage === "gallery" && <GalleryPage />}
+              {publicPage === "pricing" && (
+                <PricingPage {...sharedServiceProps} />
+              )}
+              {publicPage === "faq" && (
+                <FaqPage onNavigate={handleSelectPublicPage} />
+              )}
+              {publicPage === "blog" && (
+                <BlogPage
+                  onBookInquiry={handleBookPackage}
+                  onNavigate={handleSelectPublicPage}
+                />
+              )}
+              {publicPage === "testimonials" && (
+                <TestimonialsPage onNavigate={handleSelectPublicPage} />
+              )}
+              {publicPage === "contact" && (
+                <ContactPage
+                  key={`${selectedPackage}:${consultationMode}:${contactSourcePage}`}
+                  preselectedPackage={selectedPackage}
+                  customMenuConsultation={consultationMode}
+                  sourcePage={contactSourcePage}
+                />
+              )}
+              {(publicPage === "privacy" || publicPage === "terms") && (
+                <LegalPage page={publicPage} />
+              )}
+            </Suspense>
+          </div>
+        </main>
 
-      <Footer onSelectPage={handleSelectPublicPage} />
-    </div>
+        <Footer onSelectPage={handleSelectPublicPage} />
+      </div>
+    </PublicLanguageProvider>
   );
 }
 
 export default function App() {
   return (
     <ThemeProvider>
-      <PublicLanguageProvider>
-        <GistyKitchenApp />
-      </PublicLanguageProvider>
+      <GistyKitchenApp />
     </ThemeProvider>
   );
 }
