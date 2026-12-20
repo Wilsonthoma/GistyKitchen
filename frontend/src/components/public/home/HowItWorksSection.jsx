@@ -11,10 +11,6 @@ const STEP_IMAGES = [
   { src: image3, alt: "Pay via M-Pesa and enjoy seamless catering service" },
 ];
 
-/**
- * Mobile step — reveal-on-view, no sticky, thumbnail is fixed-size via
- * inline style so .gk-card { width } cannot override it.
- */
 function MobileStep({ step, index, accentStart, accentEnd, badgeRing }) {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
@@ -22,12 +18,10 @@ function MobileStep({ step, index, accentStart, accentEnd, badgeRing }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
-
     if (typeof IntersectionObserver === "undefined") {
       setVisible(true);
       return undefined;
     }
-
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -37,7 +31,6 @@ function MobileStep({ step, index, accentStart, accentEnd, badgeRing }) {
       },
       { rootMargin: "0px 0px -10% 0px", threshold: 0.1 }
     );
-
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -49,7 +42,6 @@ function MobileStep({ step, index, accentStart, accentEnd, badgeRing }) {
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
       }`}
     >
-      {/* Step number badge on the vertical line */}
       <div
         className="absolute top-0 -left-11 sm:-left-12 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full text-xs sm:text-sm font-bold text-white"
         style={{
@@ -62,8 +54,6 @@ function MobileStep({ step, index, accentStart, accentEnd, badgeRing }) {
       </div>
 
       <div className="flex items-start gap-3 min-w-0">
-        {/* Thumbnail — fixed width (88px) via inline style so it cannot
-            collapse or blow up. Text takes the rest. */}
         <div
           className="shrink-0 overflow-hidden rounded-xl border"
           style={{
@@ -91,7 +81,6 @@ function MobileStep({ step, index, accentStart, accentEnd, badgeRing }) {
           />
         </div>
 
-        {/* Text column — must be min-w-0 + flex:1 so it wraps normally */}
         <div style={{ flex: "1 1 0%", minWidth: 0 }}>
           <h3
             className="font-bold break-words text-sm sm:text-base"
@@ -147,7 +136,6 @@ export default function HowItWorksSection() {
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  // Desktop-only scroll progress for the snake animation
   useEffect(() => {
     if (!isDesktop) return undefined;
     const el = containerRef.current;
@@ -236,7 +224,7 @@ export default function HowItWorksSection() {
         }
       `}</style>
 
-      {/* ---------------- MOBILE: natural scroll, per-step reveal ---------------- */}
+      {/* MOBILE */}
       <section
         className="md:hidden w-full min-w-0 overflow-hidden px-4 py-10"
         style={{ backgroundColor: "var(--gk-surface)" }}
@@ -247,12 +235,10 @@ export default function HowItWorksSection() {
           </h1>
 
           <div className="relative pl-11 min-w-0">
-            {/* Vertical track line */}
             <div
               className="absolute top-2 bottom-2 left-4 w-[3px] rounded-full"
               style={{ backgroundColor: trackBase }}
             />
-
             {steps.map((step, i) => (
               <MobileStep
                 key={step.title}
@@ -267,7 +253,7 @@ export default function HowItWorksSection() {
         </div>
       </section>
 
-      {/* ---------------- DESKTOP: sticky snake ---------------- */}
+      {/* DESKTOP */}
       <section
         className="hidden md:flex sticky top-0 h-[100dvh] w-full min-w-0 max-w-full items-center overflow-hidden"
         style={{ backgroundColor: "var(--gk-surface)" }}
@@ -295,29 +281,13 @@ export default function HowItWorksSection() {
               aria-hidden="true"
             >
               <defs>
-                <linearGradient
-                  id="gkSnakeGrad"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="0%"
-                >
+                <linearGradient id="gkSnakeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" stopColor={accentStart} />
                   <stop offset="50%" stopColor={accentMid} />
                   <stop offset="100%" stopColor={accentEnd} />
                 </linearGradient>
-
-                <filter
-                  id="gkSnakeGlow"
-                  x="-25%"
-                  y="-25%"
-                  width="150%"
-                  height="150%"
-                >
-                  <feGaussianBlur
-                    stdDeviation={isDark ? "6" : "4"}
-                    result="blur"
-                  />
+                <filter id="gkSnakeGlow" x="-25%" y="-25%" width="150%" height="150%">
+                  <feGaussianBlur stdDeviation={isDark ? "6" : "4"} result="blur" />
                   <feMerge>
                     <feMergeNode in="blur" />
                     <feMergeNode in="SourceGraphic" />
@@ -343,8 +313,7 @@ export default function HowItWorksSection() {
                 style={{
                   strokeDasharray: 1400,
                   strokeDashoffset: 1400 * (1 - pathProgress),
-                  transition:
-                    "stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1)",
+                  transition: "stroke-dashoffset 0.35s cubic-bezier(0.22, 1, 0.36, 1)",
                 }}
               />
             </svg>
@@ -352,17 +321,12 @@ export default function HowItWorksSection() {
             <div className="relative grid min-h-[380px] grid-cols-3 gap-6 lg:gap-8">
               {steps.map((step, i) => {
                 const state = getStepState(i);
-                const nodeTop =
-                  i === 0 ? "top-4" : i === 1 ? "top-28" : "top-6";
-
+                const nodeTop = i === 0 ? "top-4" : i === 1 ? "top-28" : "top-6";
                 return (
                   <div
                     key={step.title}
                     className={`relative flex min-w-0 flex-col items-center ${nodeTop}`}
-                    style={{
-                      opacity: state.opacity,
-                      transform: state.transform,
-                    }}
+                    style={{ opacity: state.opacity, transform: state.transform }}
                   >
                     <div className="relative mb-4">
                       <div
@@ -404,7 +368,7 @@ export default function HowItWorksSection() {
                         className="mb-1.5 text-lg lg:text-xl font-bold break-words"
                         style={{
                           fontFamily: "var(--gk-font-heading)",
-                          color: "var(--gk-black)",9
+                          color: "var(--gk-black)",
                         }}
                       >
                         {step.title}
