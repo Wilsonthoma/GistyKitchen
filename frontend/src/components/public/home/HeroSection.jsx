@@ -83,7 +83,6 @@ const HERO_STYLES = `
     );
   }
 
-  /* ─── Video: sharp rendering ─────────────────────────────────────── */
   .gk-hero .gk-hero-video {
     position: absolute;
     inset: 0;
@@ -228,7 +227,6 @@ const HERO_STYLES = `
     .gk-hero-media { height: 30vh; height: 30svh; }
   }
 
-  /* DESKTOP / LANDSCAPE */
   @media (min-width: 1024px),
     (orientation: landscape) and (min-width: 768px),
     (orientation: landscape) and (min-width: 540px) and (max-height: 500px) {
@@ -313,7 +311,7 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-const HeroVideo = memo(function HeroVideo({ src, reducedMotion }) {
+const HeroVideo = memo(function HeroVideo({ src, reducedMotion, inView }) {
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -324,7 +322,7 @@ const HeroVideo = memo(function HeroVideo({ src, reducedMotion }) {
     video.muted = true;
     video.loop = true;
 
-    if (reducedMotion) {
+    if (reducedMotion || !inView) {
       video.pause();
       return undefined;
     }
@@ -347,17 +345,17 @@ const HeroVideo = memo(function HeroVideo({ src, reducedMotion }) {
       video.removeEventListener("loadeddata", handleLoadedData);
       document.removeEventListener("visibilitychange", playVideo);
     };
-  }, [src, reducedMotion]);
+  }, [src, reducedMotion, inView]);
 
   return (
     <video
       ref={videoRef}
       src={src}
-      autoPlay={!reducedMotion}
+      autoPlay={!reducedMotion && inView}
       muted
       loop
       playsInline
-      preload="auto"
+      preload="metadata"
       disablePictureInPicture
       tabIndex={-1}
       className="gk-hero-video"
@@ -470,9 +468,28 @@ export default function HeroSection({ onNavigate }) {
   const isDesktop = useIsDesktopHero();
   const lang = publicLang === "sw" ? "sw" : "en";
   const copy = COPY[lang];
+  const sectionRef = useRef(null);
+  const [inView, setInView] = useState(true);
 
   useEffect(() => {
     ensureHeroStyles();
+  }, []);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return undefined;
+
+    if (typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   const colors = isDark
@@ -498,10 +515,10 @@ export default function HeroSection({ onNavigate }) {
   };
 
   return (
-    <section className="gk-hero" style={themeVars}>
+    <section ref={sectionRef} className="gk-hero" style={themeVars}>
       {isDesktop && (
         <div className="gk-hero-video-bg" aria-hidden="true">
-          <HeroVideo src={heroVideo} reducedMotion={reducedMotion} />
+          <HeroVideo src={heroVideo} reducedMotion={reducedMotion} inView={inView} />
         </div>
       )}
 
@@ -533,7 +550,7 @@ export default function HeroSection({ onNavigate }) {
 
       {!isDesktop && (
         <div className="gk-hero-media" aria-hidden="true">
-          <HeroVideo src={heroVideo} reducedMotion={reducedMotion} />
+          <HeroVideo src={heroVideo} reducedMotion={reducedMotion} inView={inView} />
         </div>
       )}
     </section>

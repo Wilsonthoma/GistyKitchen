@@ -116,9 +116,9 @@ export default function ServiceDirectoryPage({
   const copy = GROUP_COPY[publicLang] || GROUP_COPY.en;
 
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-6 md:space-y-8 px-3 sm:px-6 py-5 sm:py-10 md:py-14 min-w-0">
+    <section className="mx-auto w-full max-w-6xl space-y-4 sm:space-y-6 md:space-y-8 px-4 py-6 sm:px-6 sm:py-10 md:py-14 min-w-0">
       <header
-        className="mx-auto w-full max-w-4xl flex flex-col gap-3 sm:gap-5 rounded-2xl border p-3 sm:p-6 md:flex-row md:items-center md:justify-between md:p-8 min-w-0"
+        className="mx-auto w-full max-w-4xl flex flex-col gap-3 sm:gap-5 rounded-2xl border p-3.5 sm:p-6 md:flex-row md:items-center md:justify-between md:p-8 min-w-0"
         style={{
           backgroundColor: "var(--gk-white)",
           borderColor: "var(--gk-border-subtle)",
@@ -130,13 +130,13 @@ export default function ServiceDirectoryPage({
             style={{
               color: "var(--gk-text-heading)",
               fontFamily: "var(--gk-font-body)",
-              fontSize: "clamp(1.1rem, 0.95rem + 1.1vw, 1.75rem)",
+              fontSize: "clamp(1.15rem, 0.95rem + 1.1vw, 1.75rem)",
             }}
           >
             {tp("servicesHeading", "Catering Services")}
           </h1>
           <p
-            className="text-[11px] sm:text-sm md:text-base leading-relaxed break-words"
+            className="text-[11px] leading-relaxed sm:text-sm md:text-base break-words"
             style={{ color: "var(--gk-text-body)" }}
           >
             {tp("servicesSubtitle", "Explore our catering services.")}

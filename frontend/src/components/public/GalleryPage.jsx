@@ -38,9 +38,9 @@ export default function GalleryPage() {
   const itemCount = visibleItems.length;
 
   return (
-    <main className="mx-auto max-w-7xl px-3 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-14 space-y-4 sm:space-y-6 lg:space-y-8 min-w-0">
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 md:py-14 space-y-4 sm:space-y-6 md:space-y-8 min-w-0">
       <header className="space-y-1.5 sm:space-y-2 max-w-2xl min-w-0">
-        <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight break-words">
+        <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight break-words">
           {isSw
             ? "Picha na Video za Huduma Zetu"
             : "Moments & Setups From Recent Events"}
@@ -112,7 +112,7 @@ export default function GalleryPage() {
             : "Event photos and videos will be published here soon."}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-5 min-w-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 min-w-0">
           {visibleItems.map((photo) => {
             const imageUrl = resolveItemImage(photo);
             const hasVideo = Boolean(photo.resolved_video_url);
@@ -127,7 +127,7 @@ export default function GalleryPage() {
               .join(" • ");
 
             return (
-              <div key={photo.id} className="min-w-0">
+              <div key={photo.id} className="min-w-0 h-full [&>*]:h-full">
                 <EventCard
                   id={photo.id}
                   title={photo.title}
@@ -168,7 +168,7 @@ export default function GalleryPage() {
               <button
                 type="button"
                 onClick={() => setSelectedItem(null)}
-                className="gk-btn gk-btn-black text-[10px] sm:text-xs py-1 px-2 sm:py-1.5 sm:px-3 shrink-0"
+                className="gk-btn gk-btn-sm gk-btn-black shrink-0 cursor-pointer"
               >
                 {isSw ? "Funga" : "Close"}
               </button>
@@ -192,6 +192,7 @@ export default function GalleryPage() {
                   src={resolveItemImage(selectedItem)}
                   alt={selectedItem.title}
                   className="w-full max-h-[70vh] object-contain mx-auto"
+                  loading="lazy"
                 />
               ) : (
                 <p className="p-6 sm:p-8 text-center text-[11px] sm:text-sm text-white">

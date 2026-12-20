@@ -161,7 +161,6 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
   const hasInquiryHandler =
     typeof onBookInquiry === "function" || typeof onNavigate === "function";
 
-  // ── Shared card surface tokens (match EventCard exactly) ────────────
   const cardSurfaceStyle = {
     backgroundColor: isDark ? "#3A3A3A" : "#ffffff",
     borderColor: isDark ? "#4B5563" : "#f1f5f9",
@@ -194,7 +193,6 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
       : "linear-gradient(135deg, #f59e0b, #ec6408)",
   };
 
-  // ── Reusable card renderer used by Grid and Related ────────────────
   function renderCard(post) {
     const imageUrl = post.resolved_image_url || post.image;
     const publishedDate = formatPublishedDate(post.created_at, locale);
@@ -208,7 +206,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
         className={cardInteractionClass}
       >
         <div
-          className="relative z-[1] w-full shrink-0 overflow-hidden h-28 sm:h-40 md:h-44"
+          className="relative z-[1] w-full shrink-0 overflow-hidden aspect-[4/3]"
           style={{ backgroundColor: isDark ? "#2B2B2B" : "#f1f5f9" }}
         >
           {imageUrl ? (
@@ -232,7 +230,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
 
         <div
           style={bodySurfaceStyle}
-          className="relative z-10 flex min-w-0 flex-grow flex-col gap-1.5 px-2.5 sm:px-4 pt-2 sm:pt-2.5 pb-2 sm:pb-3"
+          className="relative z-10 flex min-w-0 flex-grow flex-col gap-1.5 px-2.5 sm:px-4 pt-2 sm:pt-3 pb-2 sm:pb-3"
         >
           <div className="flex w-full items-center justify-between gap-1.5 sm:gap-2 text-[9px] sm:text-[0.7rem] min-w-0">
             <span
@@ -251,7 +249,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
 
           <h3
             style={{ color: isDark ? "#f8fafc" : "#1e293b" }}
-            className="text-[11px] sm:text-base leading-snug font-bold whitespace-normal break-words transition-colors duration-200 group-hover:text-[#f59e0b] line-clamp-2"
+            className="text-[11px] sm:text-sm md:text-base leading-snug font-bold whitespace-normal break-words transition-colors duration-200 group-hover:text-[#f59e0b] line-clamp-2"
           >
             {post.title}
           </h3>
@@ -290,7 +288,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
               borderColor: isDark ? "#52525b" : "#e2e8f0",
               color: isDark ? "#e2e8f0" : "#475569",
             }}
-            className="flex flex-1 items-center justify-center rounded-lg border px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-[0.7rem] font-semibold transition-all duration-200 hover:-translate-y-px hover:opacity-90"
+            className="flex flex-1 items-center justify-center rounded-lg border px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-[0.7rem] font-semibold transition-all duration-200 hover:-translate-y-px hover:opacity-90 whitespace-normal break-words leading-tight text-center"
           >
             {copy.read}
           </button>
@@ -301,26 +299,26 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
 
   return (
     <main
-      className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-6 lg:px-8"
+      className="gk-page w-full min-w-0 max-w-full overflow-x-clip px-4 py-8 sm:px-6 sm:py-10 md:py-14"
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
-      <div className="mx-auto max-w-6xl space-y-8">
+      <div className="mx-auto max-w-6xl space-y-6 sm:space-y-8 md:space-y-10 min-w-0">
         {!activePost && (
           <header
-            className="rounded-2xl border p-6 sm:p-8"
+            className="rounded-2xl border p-4 sm:p-6 md:p-8 min-w-0"
             style={{
               backgroundColor: "var(--gk-white)",
               borderColor: "var(--gk-border)",
             }}
           >
-            <div className="min-w-0 max-w-2xl space-y-2.5">
+            <div className="min-w-0 max-w-2xl space-y-2 sm:space-y-2.5">
               <h1 className="gk-page-title w-full min-w-0 max-w-full break-words">
                 {tp("blogTitle") !== "blogTitle"
                   ? tp("blogTitle")
                   : copy.title}
               </h1>
               <p
-                className="text-sm leading-relaxed sm:text-base"
+                className="text-[11px] sm:text-sm md:text-base leading-relaxed break-words"
                 style={{ color: "var(--gk-text-muted)" }}
               >
                 {copy.intro}
@@ -334,41 +332,43 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
             {copy.loading}
           </p>
         ) : error ? (
-          <div role="alert" className="gk-surface-card space-y-3 p-6 text-sm">
-            <p>{error || copy.loadError}</p>
+          <div role="alert" className="gk-surface-card space-y-3 p-4 sm:p-6 text-sm">
+            <p className="break-words">{error || copy.loadError}</p>
             <button
               type="button"
               onClick={loadPosts}
-              className="gk-btn gk-btn-red"
+              className="gk-btn gk-btn-red cursor-pointer"
             >
               {copy.retry}
             </button>
           </div>
         ) : posts.length === 0 ? (
           <div
-            className="rounded-2xl border p-8 text-center sm:p-10"
+            className="rounded-2xl border p-6 sm:p-8 md:p-10 text-center"
             style={{
               backgroundColor: "var(--gk-white)",
               borderColor: "var(--gk-border)",
             }}
           >
-            <p className="text-sm leading-relaxed">{copy.empty}</p>
+            <p className="text-[11px] sm:text-sm leading-relaxed break-words">
+              {copy.empty}
+            </p>
           </div>
         ) : activePost ? (
-          <div className="space-y-10">
+          <div className="space-y-8 sm:space-y-10 min-w-0">
             <article
-              className="overflow-hidden rounded-2xl border"
+              className="overflow-hidden rounded-2xl border min-w-0"
               style={{
                 backgroundColor: "var(--gk-white)",
                 borderColor: "var(--gk-border)",
               }}
             >
-              <div className="p-5 sm:p-8">
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <div className="p-4 sm:p-6 md:p-8">
+                <div className="mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedPostId(null)}
-                    className="gk-btn gk-btn-surface text-xs py-2 px-3.5 cursor-pointer"
+                    className="gk-btn gk-btn-surface cursor-pointer"
                   >
                     <span aria-hidden="true">&larr;</span>
                     {copy.back}
@@ -377,18 +377,20 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                   <button
                     type="button"
                     onClick={() => handleCopyLink(activePost.id)}
-                    className="gk-btn gk-btn-surface text-xs py-2 px-3.5 cursor-pointer"
+                    className="gk-btn gk-btn-surface cursor-pointer"
                   >
                     {copiedId === activePost.id ? copy.copied : copy.share}
                   </button>
                 </div>
 
-                <div className="mx-auto max-w-3xl space-y-3.5">
+                <div className="mx-auto max-w-3xl space-y-3 sm:space-y-3.5 min-w-0">
                   <div
-                    className="flex flex-wrap items-center gap-2.5 text-xs font-bold uppercase tracking-wider"
+                    className="flex flex-wrap items-center gap-2 sm:gap-2.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider"
                     style={{ color: "var(--gk-red)" }}
                   >
-                    <span>{getPostTopic(activePost, copy.featured)}</span>
+                    <span className="break-words">
+                      {getPostTopic(activePost, copy.featured)}
+                    </span>
                     <span
                       aria-hidden="true"
                       style={{ color: "var(--gk-text-muted)" }}
@@ -401,7 +403,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                   </div>
 
                   <h2
-                    className="text-2xl font-black leading-tight break-words sm:text-3xl"
+                    className="text-xl sm:text-2xl md:text-3xl font-black leading-tight break-words"
                     style={{ fontFamily: "var(--gk-font-body)" }}
                   >
                     {activePost.title}
@@ -410,7 +412,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                   {formatPublishedDate(activePost.created_at, locale) && (
                     <time
                       dateTime={activePost.created_at}
-                      className="block text-xs sm:text-sm"
+                      className="block text-[11px] sm:text-xs md:text-sm"
                       style={{ color: "var(--gk-text-muted)" }}
                     >
                       {copy.published}{" "}
@@ -420,7 +422,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
 
                   {activePost.summary && (
                     <p
-                      className="border-l-4 pl-4 text-sm leading-relaxed sm:text-base"
+                      className="border-l-4 pl-3 sm:pl-4 text-xs sm:text-sm md:text-base leading-relaxed break-words"
                       style={{
                         borderColor: "var(--gk-red)",
                         color: "var(--gk-text-muted)",
@@ -433,35 +435,39 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
               </div>
 
               {(activePost.resolved_image_url || activePost.image) && (
-                <div className="mx-auto max-w-3xl px-5 sm:px-8">
-                  <div className="aspect-[16/9] max-h-80 w-full overflow-hidden rounded-xl sm:max-h-96">
+                <div className="mx-auto max-w-3xl px-4 sm:px-6 md:px-8">
+                  <div className="aspect-[16/9] max-h-72 sm:max-h-80 md:max-h-96 w-full overflow-hidden rounded-xl">
                     <img
                       src={activePost.resolved_image_url || activePost.image}
                       alt={activePost.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                     />
                   </div>
                 </div>
               )}
 
-              <div className="mx-auto max-w-3xl space-y-8 px-5 py-7 sm:px-8 sm:py-10">
-                <div className="whitespace-pre-line text-sm leading-7 break-words sm:text-base sm:leading-8">
+              <div className="mx-auto max-w-3xl space-y-6 sm:space-y-8 px-4 py-6 sm:px-6 sm:py-8 md:px-8 md:py-10">
+                <div className="whitespace-pre-line text-xs sm:text-sm md:text-base leading-6 sm:leading-7 md:leading-8 break-words">
                   {activePost.content}
                 </div>
 
                 {hasInquiryHandler && (
                   <div
-                    className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+                    className="flex flex-col gap-3 rounded-xl border p-3.5 sm:p-4 md:p-5 sm:flex-row sm:items-center sm:justify-between"
                     style={{
                       backgroundColor: "var(--gk-surface)",
                       borderColor: "var(--gk-border)",
                     }}
                   >
-                    <p className="text-sm font-semibold">{activePost.title}</p>
+                    <p className="text-xs sm:text-sm font-semibold break-words min-w-0">
+                      {activePost.title}
+                    </p>
                     <button
                       type="button"
                       onClick={() => handleInquiryFromPost(activePost.title)}
-                      className="gk-btn gk-btn-red text-xs py-2 px-4 shrink-0 cursor-pointer"
+                      className="gk-btn gk-btn-red cursor-pointer shrink-0 w-full sm:w-auto"
                     >
                       {tp("homeBookCta") !== "homeBookCta"
                         ? tp("homeBookCta")
@@ -473,16 +479,16 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
             </article>
 
             {relatedPosts.length > 0 && (
-              <section aria-label={copy.related} className="space-y-4">
+              <section aria-label={copy.related} className="space-y-3 sm:space-y-4">
                 <h2
-                  className="text-lg font-extrabold sm:text-xl"
+                  className="text-base sm:text-lg md:text-xl font-extrabold"
                   style={{ fontFamily: "var(--gk-font-body)" }}
                 >
                   {copy.related}
                 </h2>
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 min-w-0">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-5 min-w-0">
                   {relatedPosts.map((post) => (
-                    <div key={post.id} className="min-w-0">
+                    <div key={post.id} className="min-w-0 h-full [&>*]:h-full">
                       {renderCard(post)}
                     </div>
                   ))}
@@ -491,9 +497,9 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
             )}
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8 md:space-y-10 min-w-0">
             {featuredPost && (
-              <section aria-label={copy.featured}>
+              <section aria-label={copy.featured} className="min-w-0">
                 <article
                   onClick={() => setSelectedPostId(featuredPost.id)}
                   style={cardSurfaceStyle}
@@ -503,22 +509,19 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                     className="relative z-[1] w-full shrink-0 overflow-hidden md:col-span-6 lg:col-span-5"
                     style={{
                       backgroundColor: isDark ? "#2B2B2B" : "#f1f5f9",
-                      minHeight: "12rem",
+                      minHeight: "11rem",
                     }}
                   >
                     {featuredPost.resolved_image_url || featuredPost.image ? (
                       <img
-                        src={
-                          featuredPost.resolved_image_url || featuredPost.image
-                        }
+                        src={featuredPost.resolved_image_url || featuredPost.image}
                         alt={featuredPost.title}
+                        loading="lazy"
+                        decoding="async"
                         className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                       />
                     ) : (
-                      <div
-                        className="h-full w-full"
-                        style={imagePlaceholderStyle}
-                      />
+                      <div className="h-full w-full" style={imagePlaceholderStyle} />
                     )}
                     <div
                       aria-hidden="true"
@@ -529,11 +532,11 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
 
                   <div
                     style={bodySurfaceStyle}
-                    className="relative z-10 flex min-w-0 flex-grow flex-col gap-2 sm:gap-3 p-3.5 sm:p-6 md:col-span-6 lg:col-span-7 md:justify-center"
+                    className="relative z-10 flex min-w-0 flex-grow flex-col gap-2 sm:gap-3 p-3.5 sm:p-5 md:p-6 md:col-span-6 lg:col-span-7 md:justify-center"
                   >
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider">
                       <span
-                        className="rounded-md px-2 py-0.5 text-white"
+                        className="rounded-md px-2 py-0.5 text-white break-words"
                         style={{
                           background:
                             "linear-gradient(135deg, #f59e0b, #ec6408)",
@@ -541,9 +544,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                       >
                         {copy.featured}
                       </span>
-                      <span
-                        style={{ color: isDark ? "#94a3b8" : "#64748b" }}
-                      >
+                      <span style={{ color: isDark ? "#94a3b8" : "#64748b" }}>
                         {estimateReadingMinutes(featuredPost)} {copy.minRead}
                       </span>
                     </div>
@@ -561,7 +562,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
 
                     <h2
                       style={{ color: isDark ? "#f8fafc" : "#1e293b" }}
-                      className="text-base sm:text-2xl font-bold leading-snug break-words transition-colors duration-200 group-hover:text-[#f59e0b]"
+                      className="text-base sm:text-xl md:text-2xl font-bold leading-snug break-words transition-colors duration-200 group-hover:text-[#f59e0b]"
                     >
                       {featuredPost.title}
                     </h2>
@@ -583,8 +584,7 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
                       }}
                       className="mt-1 flex w-fit items-center justify-center rounded-lg px-3 py-1.5 text-[10px] sm:text-xs font-semibold text-white shadow-sm shadow-orange-500/15 transition-all duration-200 hover:-translate-y-px hover:shadow-md hover:shadow-orange-500/25"
                       style={{
-                        background:
-                          "linear-gradient(135deg, #f59e0b, #ec6408)",
+                        background: "linear-gradient(135deg, #f59e0b, #ec6408)",
                       }}
                     >
                       {copy.read}
@@ -595,25 +595,25 @@ export default function BlogPage({ onBookInquiry, onNavigate }) {
             )}
 
             {gridPosts.length > 0 && (
-              <section aria-label={copy.latest} className="space-y-4">
-                <div className="flex items-center justify-between gap-4">
+              <section aria-label={copy.latest} className="space-y-3 sm:space-y-4 min-w-0">
+                <div className="flex items-center justify-between gap-3 sm:gap-4">
                   <h2
-                    className="text-lg font-extrabold sm:text-xl"
+                    className="text-base sm:text-lg md:text-xl font-extrabold"
                     style={{ fontFamily: "var(--gk-font-body)" }}
                   >
                     {copy.latest}
                   </h2>
                   <span
-                    className="text-xs font-bold"
+                    className="text-[11px] sm:text-xs font-bold tabular-nums"
                     style={{ color: "var(--gk-text-muted)" }}
                   >
                     {gridPosts.length}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 min-w-0">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 md:gap-5 min-w-0">
                   {gridPosts.map((post) => (
-                    <div key={post.id} className="min-w-0">
+                    <div key={post.id} className="min-w-0 h-full [&>*]:h-full">
                       {renderCard(post)}
                     </div>
                   ))}

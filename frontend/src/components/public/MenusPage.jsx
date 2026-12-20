@@ -26,7 +26,8 @@ const COPY = {
     loading: "Inapakia menyu...",
     error: "Imeshindwa kupakia menyu kwa sasa.",
     emptyTitle: "Hakuna menyu zilizopatikana",
-    emptyBody: "Jaribu utafutaji mwingine au wasiliana nasi kuhusu menyu maalum.",
+    emptyBody:
+      "Jaribu utafutaji mwingine au wasiliana nasi kuhusu menyu maalum.",
     requestMenu: "Omba Menyu Maalum",
     bookMenu: "Uliza Kuhusu Menyu Hii",
   },
@@ -52,7 +53,7 @@ export default function MenusPage({ onBookInquiry }) {
   }, [menus, searchQuery]);
 
   return (
-    <section className="space-y-5 sm:space-y-8 px-3 sm:px-0 py-6 sm:py-8 min-w-0">
+    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 md:py-14 space-y-4 sm:space-y-6 md:space-y-8 min-w-0">
       <header className="space-y-2 sm:space-y-3 min-w-0">
         <h1 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tight break-words">
           {t.title}
@@ -109,9 +110,12 @@ export default function MenusPage({ onBookInquiry }) {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6 min-w-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 min-w-0">
           {visibleMenus.map((item) => (
-            <div key={item.id ?? item.name} className="min-w-0">
+            <div
+              key={item.id ?? item.name}
+              className="min-w-0 h-full [&>*]:h-full"
+            >
               <EventCard
                 id={item.id ?? item.name}
                 title={item.name}

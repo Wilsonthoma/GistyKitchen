@@ -231,7 +231,6 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
           </nav>
 
           <div className="order-1 flex items-center justify-center gap-2 sm:gap-4 lg:order-2">
-            {/* Left flash — hide on very small screens to give logo room */}
             <span className="hidden sm:block">
               <FireFlash direction="left" />
             </span>
@@ -248,15 +247,17 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
                 onClick={() => navigateTo("home")}
                 aria-label={tp("navHome", "Home")}
                 className="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-[var(--gk-red)] focus-visible:outline-offset-2"
+                style={{ maxHeight: "100%" }}
               >
                 <img
                   src={logo}
                   alt={brandName}
+                  className="block"
                   style={{
-                    display: "block",
                     width: "auto",
                     height: "clamp(2rem, 2.2vw + 1.2rem, 3.5rem)",
                     maxWidth: "clamp(6rem, 9vw + 3rem, 11rem)",
+                    maxHeight: "3.5rem",
                     objectFit: "contain",
                   }}
                 />
@@ -305,7 +306,10 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs sm:text-sm">
             <a
               href="mailto:bookings@gistykitchen.co.ke"
-              aria-label={`${tp("contactEmailLabel", "Email")}: bookings@gistykitchen.co.ke`}
+              aria-label={`${tp(
+                "contactEmailLabel",
+                "Email"
+              )}: bookings@gistykitchen.co.ke`}
               className="break-all font-medium transition-opacity hover:opacity-75"
               style={{ color: "var(--gk-text-body)" }}
             >
@@ -313,7 +317,10 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
             </a>
             <a
               href="tel:+254700000000"
-              aria-label={`${tp("contactPhoneLabel", "Phone")}: +254 700 000 000`}
+              aria-label={`${tp(
+                "contactPhoneLabel",
+                "Phone"
+              )}: +254 700 000 000`}
               className="font-medium transition-opacity hover:opacity-75 whitespace-nowrap"
               style={{ color: "var(--gk-text-body)" }}
             >

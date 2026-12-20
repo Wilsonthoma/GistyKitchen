@@ -53,11 +53,10 @@ export default function ContactPage({
     sourcePage === "menus"
       ? "menu"
       : sourcePage === "pricing"
-        ? "package"
-        : sourcePage === "services" ||
-            sourcePage.includes("-")
-          ? "service"
-          : "event";
+      ? "package"
+      : sourcePage === "services" || sourcePage.includes("-")
+      ? "service"
+      : "event";
   const contactHeading = tp(
     `contact${sourceCategory[0].toUpperCase()}${sourceCategory.slice(1)}Heading`,
     tp("contactHeading")
@@ -83,9 +82,7 @@ export default function ContactPage({
       ({tp("optionalLabel")})
     </span>
   );
-  const serviceOptions = services
-    .map((service) => service.title)
-    .filter(Boolean);
+  const serviceOptions = services.map((s) => s.title).filter(Boolean);
   const packageOptions = packages.map((item) => item.name).filter(Boolean);
   const menuOptions = menus.map((item) => item.name).filter(Boolean);
   const knownOptions = [...serviceOptions, ...packageOptions, ...menuOptions];
@@ -131,7 +128,10 @@ export default function ContactPage({
         : formData.package_name.trim();
     const message = [
       formData.budget_kes &&
-        `${tp("budgetKesLabel")}: ${tp("common.currency", "KES")} ${formData.budget_kes}`,
+        `${tp("budgetKesLabel")}: ${tp(
+          "common.currency",
+          "KES"
+        )} ${formData.budget_kes}`,
       formData.is_custom_menu &&
         formData.custom_menu_notes &&
         `${tp("customMenuNotesLabel")}: ${formData.custom_menu_notes}`,
@@ -165,17 +165,15 @@ export default function ContactPage({
   function resetForm() {
     setSubmitted(false);
     setErrorMsg("");
-    setFormData(
-      createInitialForm(preselectedPackage, customMenuConsultation)
-    );
+    setFormData(createInitialForm(preselectedPackage, customMenuConsultation));
   }
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 sm:py-8 md:px-6 md:py-12">
-      <header className="mb-5 sm:mb-7 max-w-3xl space-y-2 sm:space-y-3">
+    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 md:py-14 min-w-0">
+      <header className="mb-5 sm:mb-7 max-w-3xl space-y-2 sm:space-y-3 min-w-0">
         <h1
           id="contact-page-heading"
-          className="text-xl sm:text-2xl font-extrabold md:text-3xl break-words"
+          className="text-xl sm:text-2xl md:text-3xl font-extrabold break-words"
           style={{ color: "var(--gk-text-heading)" }}
         >
           {formData.is_custom_menu
@@ -183,7 +181,7 @@ export default function ContactPage({
             : contactHeading}
         </h1>
         <p
-          className="text-[11px] sm:text-sm leading-relaxed md:text-base break-words"
+          className="text-[11px] sm:text-sm md:text-base leading-relaxed break-words"
           style={{ color: "var(--gk-text-body)" }}
         >
           {formData.is_custom_menu
@@ -192,11 +190,11 @@ export default function ContactPage({
         </p>
       </header>
 
-      <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(16rem,0.8fr)]">
+      <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(16rem,0.8fr)] min-w-0">
         {submitted ? (
           <section
             role="status"
-            className="space-y-3 sm:space-y-4 rounded-2xl border p-4 sm:p-6 transition-colors duration-200 md:p-8"
+            className="space-y-3 sm:space-y-4 rounded-2xl border p-4 sm:p-6 md:p-8 transition-colors duration-200 min-w-0"
             style={{
               backgroundColor: "var(--gk-surface)",
               borderColor: "var(--gk-border-subtle)",
@@ -227,8 +225,7 @@ export default function ContactPage({
             <button
               type="button"
               onClick={resetForm}
-              className="rounded-xl border-0 px-3 py-2 sm:px-4 sm:py-2.5 text-[11px] sm:text-sm font-bold transition-colors duration-200"
-              style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
+              className="gk-btn gk-btn-red rounded-xl cursor-pointer w-full sm:w-auto"
             >
               {tp("sendAnotherInquiryCta")}
             </button>
@@ -237,7 +234,7 @@ export default function ContactPage({
           <form
             onSubmit={handleSubmit}
             aria-labelledby="contact-page-heading"
-            className="space-y-4 sm:space-y-6 rounded-2xl border p-3.5 sm:p-5 transition-colors duration-200 sm:p-7 md:p-8"
+            className="space-y-4 sm:space-y-6 rounded-2xl border p-3.5 sm:p-7 md:p-8 transition-colors duration-200 min-w-0"
             style={{
               backgroundColor: "var(--gk-surface)",
               borderColor: "var(--gk-border-subtle)",
@@ -257,14 +254,14 @@ export default function ContactPage({
               </div>
             )}
 
-            <fieldset className="space-y-3 sm:space-y-4 border-0 p-0">
+            <fieldset className="space-y-3 sm:space-y-4 border-0 p-0 min-w-0">
               <legend
-                className="mb-1 text-sm sm:text-base font-bold"
+                className="mb-1 text-sm sm:text-base font-bold break-words"
                 style={{ color: "var(--gk-text-heading)" }}
               >
                 {tp("contactDetailsSectionTitle")}
               </legend>
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 min-w-0">
                 <label className="block space-y-1 sm:space-y-1.5 text-[11px] sm:text-sm font-semibold min-w-0">
                   <span
                     className="break-words"
@@ -308,7 +305,7 @@ export default function ContactPage({
                   />
                 </label>
 
-                <label className="block space-y-1 sm:space-y-1.5 text-[11px] sm:text-sm font-semibold sm:col-span-2 col-span-2 min-w-0">
+                <label className="block space-y-1 sm:space-y-1.5 text-[11px] sm:text-sm font-semibold sm:col-span-2 min-w-0">
                   <span
                     className="break-words"
                     style={{ color: "var(--gk-text-heading)" }}
@@ -329,14 +326,14 @@ export default function ContactPage({
               </div>
             </fieldset>
 
-            <fieldset className="space-y-3 sm:space-y-4 border-0 p-0 pt-3 sm:pt-5">
+            <fieldset className="space-y-3 sm:space-y-4 border-0 p-0 pt-3 sm:pt-5 min-w-0">
               <legend
-                className="mb-1 text-sm sm:text-base font-bold"
+                className="mb-1 text-sm sm:text-base font-bold break-words"
                 style={{ color: "var(--gk-text-heading)" }}
               >
                 {tp("eventDetailsSectionTitle")}
               </legend>
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 min-w-0">
                 <label className="block space-y-1 sm:space-y-1.5 text-[11px] sm:text-sm font-semibold min-w-0">
                   <span
                     className="break-words"
@@ -468,7 +465,7 @@ export default function ContactPage({
             {catalogError && (
               <p
                 role="status"
-                className="text-[10px] sm:text-xs"
+                className="text-[10px] sm:text-xs break-words"
                 style={{ color: "var(--gk-text-muted)" }}
               >
                 {tp("contactOptionsUnavailable")}
@@ -497,7 +494,7 @@ export default function ContactPage({
             )}
 
             <label
-              className="flex cursor-pointer items-start gap-2 sm:gap-3 rounded-xl border p-2.5 sm:p-3.5 text-[11px] sm:text-sm font-semibold transition-colors duration-200 break-words"
+              className="flex cursor-pointer items-start gap-2 sm:gap-3 rounded-xl border p-2.5 sm:p-3.5 text-[11px] sm:text-sm font-semibold transition-colors duration-200 break-words min-w-0"
               style={{
                 backgroundColor: "var(--gk-input-bg)",
                 borderColor: "var(--gk-input-border)",
@@ -510,7 +507,9 @@ export default function ContactPage({
                 onChange={handleChange("is_custom_menu")}
                 className="mt-0.5 shrink-0 accent-[var(--gk-red)]"
               />
-              <span>{tp("customMenuConsultationCheckbox")}</span>
+              <span className="min-w-0 break-words">
+                {tp("customMenuConsultationCheckbox")}
+              </span>
             </label>
 
             {formData.is_custom_menu && (
@@ -552,8 +551,7 @@ export default function ContactPage({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-xl border-0 px-4 py-2.5 sm:px-6 sm:py-3 text-[11px] sm:text-sm font-bold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-              style={{ backgroundColor: "var(--gk-red)", color: "#ffffff" }}
+              className="gk-btn gk-btn-red rounded-xl w-full sm:w-auto cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
                 ? tp("submittingLabel")
@@ -566,7 +564,7 @@ export default function ContactPage({
 
         <aside
           aria-labelledby="contact-support-heading"
-          className="space-y-3 sm:space-y-4 rounded-2xl border p-3.5 sm:p-5 transition-colors duration-200 md:p-6 min-w-0"
+          className="space-y-3 sm:space-y-4 rounded-2xl border p-3.5 sm:p-5 md:p-6 transition-colors duration-200 min-w-0"
           style={{
             backgroundColor: "var(--gk-surface)",
             borderColor: "var(--gk-border-subtle)",

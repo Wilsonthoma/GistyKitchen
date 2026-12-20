@@ -59,6 +59,9 @@ export default function FeaturedPackagesSection({ onNavigate }) {
                   ? pkg.features.slice(0, 2).join(" • ")
                   : "Catering Package");
 
+              const resolvedFromApi = resolveItemImage(pkg);
+              const imageUrl = resolvedFromApi || media.image;
+
               return (
                 <div
                   key={pkg.id ?? pkg.name}
@@ -68,7 +71,7 @@ export default function FeaturedPackagesSection({ onNavigate }) {
                     id={pkg.id ?? media.id}
                     title={pkg.name}
                     category={summaryText}
-                    imageUrl={resolveItemImage(pkg) || media.image}
+                    imageUrl={imageUrl}
                     county="Nakuru & Rift Valley"
                     price={Number(pkg.price_kes) || 0}
                     priceSuffix={pkg.per_guest ? "/ guest" : ""}
