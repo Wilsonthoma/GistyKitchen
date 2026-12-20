@@ -11,31 +11,53 @@ const STEP_IMAGES = [
   { src: image3, alt: "Pay via M-Pesa and enjoy seamless catering service" },
 ];
 
-export default function HowItWorksSection() {
-  const { tp } = usePublicLanguage();
-  const { theme } = useTheme();
-  const isDark = theme === "dark";
-
-  const rawSteps = Array.isArray(tp("howItWorksSteps"))
-    ? tp("howItWorksSteps")
-    : [];
-
-  const steps = rawSteps.map((step, i) => ({
-    title: step.title,
-    desc: step.desc,
-    imageUrl: STEP_IMAGES[i % STEP_IMAGES.length].src,
-    imageAlt: step.alt || STEP_IMAGES[i % STEP_IMAGES.length].alt,
-  }));
-
-  const containerRef = useRef(null);
-  const [progress, setProgress] = useState(0);
-
-  // Reduced scroll room: 100vh on mobile, 120vh on desktop.
-  // This gives enough room for the 3-step animation without trapping the user.
-  const SCROLL_ROOM_VH_MOBILE = 100;
-  const SCROLL_ROOM_VH_DESKTOP = 120;
+/**
+ * Hook: intersect-based reveal for mobile (no scroll-jacking).
+ * Each step fades/slides in when it enters the viewport.
+ */
+function useRevealOnView() {
+  const [visible, setVisible] = useState({});
+  const observerRef = useRef(null);
 
   useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") {
+      // Fallback — show everything immediately
+      setVisible({ 0: true, 1: true, 2: true });
+      return undefined;
+    }
+
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = Number(entry.target.dataset.stepIndex);
+            setVisible((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+          }
+        });
+      },
+      { rootMargin: "0px 0px -15% 0px", threshold: 0.15 }
+    );
+
+    const nodes = document.querySelectorAll("[data-hiw-step]");
+    nodes.forEach((n) => observerRef.current.observe(n));
+
+    return () => {
+      if (observerRef.current) observerRef.current.disconnect();
+    };
+  }, []);
+
+  return visible;
+}
+
+/**
+ * Desktop scroll-progress hook (unchanged from before — works fine on
+ * tablet / laptop / desktop because there's enough viewport room).
+ */
+function useDesktopScrollProgress(containerRef, enabled) {
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
     const el = containerRef.current;
     if (!el) return undefined;
 
@@ -50,7 +72,6 @@ export default function HowItWorksSection() {
       const scrollable = rect.height - vh;
       if (scrollable <= 0) return 0;
       const scrolled = -rect.top;
-      // Map progress from 0 to 1 based on scroll distance
       return Math.max(0, Math.min(1, scrolled / scrollable));
     };
 
@@ -86,21 +107,60 @@ export default function HowItWorksSection() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
+  }, [containerRef, enabled]);
+
+  return progress;
+}
+
+export default function HowItWorksSection() {
+  const { tp } = usePublicLanguage();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
+  const rawSteps = Array.isArray(tp("howItWorksSteps"))
+    ? tp("howItWorksSteps")
+    : [];
+
+  const steps = rawSteps.map((step, i) => ({
+    title: step.title,
+    desc: step.desc,
+    imageUrl: STEP_IMAGES[i % STEP_IMAGES.length].src,
+    imageAlt: step.alt || STEP_IMAGES[i % STEP_IMAGES.length].alt,
+  }));
+
+  const containerRef = useRef(null);
+
+  // Detect whether we should run the desktop scroll-snake at all.
+  // Tablet/laptop/desktop: yes (>= 768px). Mobile: no — use reveal-on-view.
+  const [isDesktopViewport, setIsDesktopViewport] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(min-width: 768px)").matches;
+  });
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsDesktopViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
   }, []);
+
+  const progress = useDesktopScrollProgress(
+    containerRef,
+    isDesktopViewport
+  );
+  const revealVisible = useRevealOnView();
 
   const getStepState = (index) => {
     const STAGGER = 0.28;
     const DURATION = 0.34;
-
     const start = index * STAGGER;
     const end = start + DURATION;
     const tVal = Math.max(0, Math.min(1, (progress - start) / (end - start)));
     const eased = 1 - Math.pow(1 - tVal, 5);
-
     return {
       opacity: eased,
       transform: `translateY(${24 * (1 - eased)}px) scale(${0.96 + 0.04 * eased})`,
-      transition: "none",
     };
   };
 
@@ -113,6 +173,9 @@ export default function HowItWorksSection() {
   const trackBase = isDark ? "rgb(63, 63, 70)" : "rgb(203, 213, 225)";
   const badgeRing = isDark ? "#0b0b0d" : "#ffffff";
 
+  // On desktop, the sticky snake needs scroll room. On mobile, no sticky.
+  const SCROLL_ROOM_VH_DESKTOP = 120;
+
   return (
     <div
       ref={containerRef}
@@ -120,16 +183,141 @@ export default function HowItWorksSection() {
       style={{ backgroundColor: "var(--gk-surface)" }}
     >
       <style>{`
-        /* Mobile: shorter scroll room so user can get past quickly */
-        .gk-hiw-root { height: calc(100dvh + ${SCROLL_ROOM_VH_MOBILE}dvh); }
-        /* Desktop: slightly more room for the snake animation */
+        /* Desktop only: enough scroll room for the snake animation */
         @media (min-width: 768px) {
           .gk-hiw-root { height: calc(100dvh + ${SCROLL_ROOM_VH_DESKTOP}dvh); }
         }
+        /* Mobile: no extra height — the section just flows with content */
+        @media (max-width: 767px) {
+          .gk-hiw-root { height: auto; }
+        }
+
+        /* Reveal animation for mobile steps */
+        .gk-hiw-mobile-step {
+          opacity: 0;
+          transform: translateY(18px) scale(0.98);
+          transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: opacity, transform;
+        }
+        .gk-hiw-mobile-step.is-visible {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .gk-hiw-mobile-step {
+            opacity: 1;
+            transform: none;
+            transition: none;
+          }
+        }
       `}</style>
 
+      {/* ---------- MOBILE + TABLET VERTICAL LIST (sticky disabled) ---------- */}
+      <div className="md:hidden">
+        <section
+          className="relative w-full min-w-0 overflow-hidden px-4 py-10 sm:px-8 sm:py-14"
+          style={{ backgroundColor: "var(--gk-surface)" }}
+        >
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: isDark
+                ? "radial-gradient(ellipse 45% 40% at 50% 30%, rgba(255, 59, 92, 0.08), rgba(255, 59, 92, 0) 70%)"
+                : "radial-gradient(ellipse 45% 40% at 50% 30%, rgba(228, 0, 43, 0.06), rgba(228, 0, 43, 0) 70%)",
+            }}
+          />
+
+          <div className="relative z-10 mx-auto w-full min-w-0 max-w-3xl">
+            <div className="mb-6 sm:mb-8 text-center">
+              <h1 className="gk-page-title gk-home-section-title w-full min-w-0 max-w-full break-words">
+                {tp("howItWorksTitle")}
+              </h1>
+            </div>
+
+            <div className="relative pl-12 sm:pl-14">
+              {/* Vertical track */}
+              <div
+                className="absolute top-2 bottom-2 left-5 w-[3px] overflow-hidden rounded-full sm:left-6"
+                style={{ backgroundColor: trackBase }}
+              >
+                <div
+                  className="w-full origin-top transition-colors duration-500"
+                  style={{
+                    height: `${
+                      (Object.values(revealVisible).filter(Boolean).length /
+                        Math.max(steps.length, 1)) *
+                      100
+                    }%`,
+                    background: `linear-gradient(to bottom, ${accentStart}, ${accentMid}, ${accentEnd})`,
+                    transition: "height 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
+                    boxShadow: `0 0 12px ${accentStart}`,
+                  }}
+                />
+              </div>
+
+              {steps.map((step, i) => {
+                const isVisible = revealVisible[i] === true;
+                return (
+                  <div
+                    key={step.title}
+                    data-hiw-step
+                    data-step-index={i}
+                    className={`gk-hiw-mobile-step relative mb-7 min-w-0 last:mb-0 sm:mb-9 ${
+                      isVisible ? "is-visible" : ""
+                    }`}
+                  >
+                    {/* Step number */}
+                    <div
+                      className="absolute top-0 -left-12 flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white transition-all duration-500 sm:-left-14 sm:h-11 sm:w-11"
+                      style={{
+                        background: `linear-gradient(135deg, ${accentStart}, ${accentEnd})`,
+                        boxShadow: `0 8px 20px -6px ${accentStart}`,
+                        outline: `4px solid ${badgeRing}`,
+                      }}
+                    >
+                      {i + 1}
+                    </div>
+
+                    <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+                      <div className="gk-card w-24 shrink-0 overflow-hidden p-0 sm:w-28">
+                        <img
+                          src={step.imageUrl}
+                          alt={step.imageAlt}
+                          className="aspect-[4/3] w-full object-cover"
+                          loading="lazy"
+                          decoding="async"
+                          draggable={false}
+                        />
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <h3
+                          className="gk-heading mb-1 text-base font-bold break-words sm:text-lg"
+                          style={{
+                            fontFamily: "var(--gk-font-heading)",
+                            color: "var(--gk-black)",
+                          }}
+                        >
+                          {step.title}
+                        </h3>
+                        <p className="text-xs leading-relaxed break-words sm:text-sm">
+                          {step.desc}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* ---------- DESKTOP STICKY SNAKE (md+) ---------- */}
       <section
-        className="sticky top-0 flex h-[100dvh] w-full min-w-0 max-w-full items-center overflow-hidden transition-colors duration-300"
+        className="hidden md:flex sticky top-0 h-[100dvh] w-full min-w-0 max-w-full items-center overflow-hidden transition-colors duration-300"
         style={{ backgroundColor: "var(--gk-surface)" }}
       >
         <div
@@ -148,8 +336,7 @@ export default function HowItWorksSection() {
             </h1>
           </div>
 
-          {/* ---------- DESKTOP SNAKE ---------- */}
-          <div className="relative hidden md:block">
+          <div className="relative">
             <svg
               className="pointer-events-none absolute inset-0 h-full w-full"
               viewBox="0 0 1000 380"
@@ -283,80 +470,6 @@ export default function HowItWorksSection() {
                 );
               })}
             </div>
-          </div>
-
-          {/* ---------- MOBILE VERTICAL ---------- */}
-          <div className="relative pl-14 sm:pl-16 md:hidden">
-            <div
-              className="absolute top-2 bottom-2 left-6 w-[3px] overflow-hidden rounded-full transition-colors duration-500 sm:left-7"
-              style={{ backgroundColor: trackBase }}
-            >
-              <div
-                className="w-full origin-top transition-colors duration-500"
-                style={{
-                  height: `${pathProgress * 100}%`,
-                  background: `linear-gradient(to bottom, ${accentStart}, ${accentMid}, ${accentEnd})`,
-                  transition:
-                    "height 0.35s cubic-bezier(0.22, 1, 0.36, 1)",
-                  boxShadow: `0 0 12px ${accentStart}`,
-                }}
-              />
-            </div>
-
-            {steps.map((step, i) => {
-              const state = getStepState(i);
-
-              return (
-                <div
-                  key={step.title}
-                  className="relative mb-7 min-w-0 last:mb-0 sm:mb-9"
-                  style={{
-                    opacity: state.opacity,
-                    transform: state.transform,
-                    willChange: "transform, opacity",
-                  }}
-                >
-                  <div
-                    className="absolute top-0 -left-14 flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold text-white transition-all duration-500 sm:-left-16"
-                    style={{
-                      background: `linear-gradient(135deg, ${accentStart}, ${accentEnd})`,
-                      boxShadow: `0 8px 20px -6px ${accentStart}`,
-                      outline: `4px solid ${badgeRing}`,
-                    }}
-                  >
-                    {i + 1}
-                  </div>
-
-                  <div className="flex min-w-0 items-start gap-3.5">
-                    <div className="gk-card w-24 shrink-0 overflow-hidden p-0 sm:w-28">
-                      <img
-                        src={step.imageUrl}
-                        alt={step.imageAlt}
-                        className="aspect-[4/3] w-full object-cover"
-                        loading="lazy"
-                        decoding="async"
-                        draggable={false}
-                      />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <h3
-                        className="gk-heading mb-1 text-base font-bold break-words sm:text-lg"
-                        style={{
-                          fontFamily: "var(--gk-font-heading)",
-                          color: "var(--gk-black)",
-                        }}
-                      >
-                        {step.title}
-                      </h3>
-                      <p className="text-xs leading-relaxed break-words sm:text-sm">
-                        {step.desc}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </div>
       </section>
