@@ -8,6 +8,15 @@ import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 const DARK_CARD_GRADIENT =
   "linear-gradient(145deg, rgba(36, 36, 40, 0.99) 0%, rgba(24, 24, 28, 0.99) 100%)";
 
+const LOGO_STYLE = {
+  display: "block",
+  width: "auto",
+  height: "clamp(1.75rem, 2.2vw + 1rem, 3.25rem)",
+  maxWidth: "clamp(6rem, 10vw + 3rem, 11rem)",
+  maxHeight: "100%",
+  objectFit: "contain",
+};
+
 function NavbarContent({ activePage, onSelectPage }) {
   const { language, setLanguage, t, copy } = usePublicLanguage();
   const publicLang = language;
@@ -153,7 +162,7 @@ function NavbarContent({ activePage, onSelectPage }) {
             key={item.page}
             type="button"
             onClick={() => navigateTo(item.page)}
-            className="min-h-11 w-fit max-w-full cursor-pointer px-3.5 py-2.5 text-left text-sm font-medium no-underline transition-colors hover:no-underline break-words"
+            className="min-h-11 w-fit max-w-full cursor-pointer px-3 sm:px-3.5 py-2 sm:py-2.5 text-left text-[12px] sm:text-sm font-medium no-underline transition-colors hover:no-underline break-words"
             style={{
               backgroundColor: "transparent",
               color: isActive ? "var(--gk-red)" : "var(--gk-text-body)",
@@ -172,7 +181,7 @@ function NavbarContent({ activePage, onSelectPage }) {
     if (openPanel === "menu") {
       return (
         <div key="panel-menu" id="navbar-explore-panel">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 sm:py-4">
             {renderLinkGrid(
               exploreLinks,
               "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 items-start gap-x-2 gap-y-1"
@@ -185,7 +194,7 @@ function NavbarContent({ activePage, onSelectPage }) {
     if (openPanel === "services") {
       return (
         <div key="panel-services" id="navbar-services-panel">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 sm:py-4">
             {renderLinkGrid(
               allServiceLinks,
               "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-start gap-x-2 gap-y-1"
@@ -198,7 +207,7 @@ function NavbarContent({ activePage, onSelectPage }) {
     if (openPanel === "language") {
       return (
         <div key="panel-language" id="navbar-language-panel">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
             <div className="max-w-md mx-auto">
               <div className="grid grid-cols-2 gap-3">
                 {languages.map((lang) => {
@@ -211,7 +220,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                         setPublicLang(lang.code);
                         setOpenPanel(null);
                       }}
-                      className="flex items-center justify-center px-4 py-3.5 rounded-xl text-sm font-medium cursor-pointer transition-all"
+                      className="flex items-center justify-center px-4 py-3 sm:py-3.5 rounded-xl text-sm font-medium cursor-pointer transition-all"
                       style={{
                         backgroundColor: selected
                           ? "var(--gk-red-soft)"
@@ -275,14 +284,7 @@ function NavbarContent({ activePage, onSelectPage }) {
                   <img
                     src={logo}
                     alt={tp("brandName")}
-                    className="block rounded-lg"
-                    style={{
-                      height: "clamp(1.75rem, 2.2vw + 1rem, 3.25rem)",
-                      width: "auto",
-                      maxWidth: "clamp(6rem, 10vw + 3rem, 11rem)",
-                      maxHeight: "100%",
-                      objectFit: "contain",
-                    }}
+                    style={LOGO_STYLE}
                   />
                 </button>
 
@@ -585,11 +587,11 @@ function NavbarContent({ activePage, onSelectPage }) {
                         : "var(--gk-text-body)",
                   }}
                 >
-                  <span>
+                  <span className="min-w-0 break-words text-left">
                     {chooseLanguageLabel}: {activeLanguageLabel}
                   </span>
                   <span
-                    className={`text-xs transition-transform duration-200 ${
+                    className={`text-xs transition-transform duration-200 shrink-0 ${
                       mobileSection === "language" ? "rotate-180" : ""
                     }`}
                   >

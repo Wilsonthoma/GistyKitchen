@@ -257,8 +257,8 @@ export default function CatalogItemList({
                   </div>
                 </div>
 
-                {/* Action buttons — compact, single row, consistent size */}
-                <div className="mt-auto flex flex-row items-center justify-end gap-1.5 sm:gap-2 min-w-0 w-full">
+                {/* Action buttons — compact, single row, labels shrink to fit via .gk-btn-sm clamp */}
+                <div className="mt-auto flex flex-row items-center justify-end gap-1 sm:gap-1.5 min-w-0 w-full">
                   {activeTab === "packages" && (
                     <button
                       type="button"

@@ -369,7 +369,6 @@ export default function CatalogManagerView() {
           </button>
         </div>
 
-        {/* Tabs — one horizontal scroll row on all screen sizes */}
         <div
           aria-label="Catalog sections"
           role="group"
@@ -421,7 +420,7 @@ export default function CatalogManagerView() {
 
       {formOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-5"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) handleCloseForm();
           }}
@@ -430,8 +429,9 @@ export default function CatalogManagerView() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="catalog-form-title"
-            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl shadow-xl"
+            className="relative w-full flex flex-col overflow-hidden rounded-2xl shadow-xl"
             style={{
+              maxWidth: "min(672px, calc(100vw - 1.5rem))",
               backgroundColor: "var(--gk-white)",
               color: "var(--gk-text-body)",
             }}
@@ -460,7 +460,7 @@ export default function CatalogManagerView() {
 
       {pricingItem && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2 sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !pricingSaving) {
               setPricingItem(null);
@@ -496,8 +496,7 @@ export default function CatalogManagerView() {
                 onClick={() => setPricingItem(null)}
                 disabled={pricingSaving}
                 aria-label="Close pricing dialog"
-                className="rounded-lg border px-2 py-1 sm:px-2.5 text-[11px] sm:text-xs font-bold disabled:opacity-60 shrink-0"
-                style={{ borderColor: "var(--gk-border)" }}
+                className="gk-btn gk-btn-sm gk-btn-surface rounded-lg cursor-pointer disabled:opacity-60 shrink-0"
               >
                 Close
               </button>
@@ -583,7 +582,7 @@ export default function CatalogManagerView() {
               <button
                 type="submit"
                 disabled={pricingSaving}
-                className="gk-btn gk-btn-red rounded-xl text-[11px] sm:text-xs font-extrabold disabled:opacity-60"
+                className="gk-btn gk-btn-red rounded-xl font-extrabold disabled:opacity-60"
               >
                 {pricingSaving ? "Saving..." : "Save Pricing"}
               </button>

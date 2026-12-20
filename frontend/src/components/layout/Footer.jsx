@@ -3,7 +3,6 @@ import { usePublicLanguage } from "../../context/PublicLanguageContext";
 import { useTheme } from "../../context/ThemeContext";
 import logo from "../../assets/Gisty-Kitchen-Logo-Adaptive.svg";
 
-// Warm charcoal gradient matching --gk-surface / --gk-white in the new theme
 const DARK_SURFACE_GRADIENT =
   "linear-gradient(180deg, rgba(30, 30, 34, 0.98) 0%, rgba(22, 22, 26, 1) 100%)";
 
@@ -175,7 +174,6 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
     [onSelectPage]
   );
 
-  // Simplified left nav: Home, Services, Menus, Pricing
   const leftNavLinks = [
     { page: "home", label: tp("navHome", "Home") },
     { page: "services", label: tp("navServices", "Services") },
@@ -183,7 +181,6 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
     { page: "pricing", label: tp("navPricing", "Pricing") },
   ];
 
-  // Simplified right nav: Gallery, About, Contact, FAQ
   const rightNavLinks = [
     { page: "gallery", label: tp("navGallery", "Gallery") },
     { page: "about", label: tp("navAbout", "About") },
@@ -206,7 +203,7 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
           <button
             type="button"
             onClick={() => navigateTo(item.page)}
-            className="cursor-pointer rounded-sm border-0 bg-transparent p-0 text-sm font-medium transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-[var(--gk-red)] focus-visible:outline-offset-2"
+            className="cursor-pointer rounded-sm border-0 bg-transparent p-0 text-xs sm:text-sm font-medium transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-[var(--gk-red)] focus-visible:outline-offset-2 whitespace-normal"
             style={{ color: "var(--gk-text-body)" }}
           >
             {item.label}
@@ -233,11 +230,13 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
             {renderNavGroup(leftNavLinks, "lg:justify-end")}
           </nav>
 
-          <div className="order-1 flex items-center justify-center gap-3 sm:gap-4 lg:order-2">
-            {/* Left flash points left (outwards) */}
-            <FireFlash direction="left" />
+          <div className="order-1 flex items-center justify-center gap-2 sm:gap-4 lg:order-2">
+            {/* Left flash — hide on very small screens to give logo room */}
+            <span className="hidden sm:block">
+              <FireFlash direction="left" />
+            </span>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <span
                 aria-hidden="true"
                 className="hidden h-8 w-px sm:inline-block"
@@ -253,7 +252,13 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
                 <img
                   src={logo}
                   alt={brandName}
-                  className="h-12 w-auto object-contain"
+                  style={{
+                    display: "block",
+                    width: "auto",
+                    height: "clamp(2rem, 2.2vw + 1.2rem, 3.5rem)",
+                    maxWidth: "clamp(6rem, 9vw + 3rem, 11rem)",
+                    objectFit: "contain",
+                  }}
                 />
               </button>
 
@@ -264,8 +269,9 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
               />
             </div>
 
-            {/* Right flash points right (outwards) */}
-            <FireFlash direction="right" />
+            <span className="hidden sm:block">
+              <FireFlash direction="right" />
+            </span>
           </div>
 
           <nav
@@ -296,7 +302,7 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-sm">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs sm:text-sm">
             <a
               href="mailto:bookings@gistykitchen.co.ke"
               aria-label={`${tp("contactEmailLabel", "Email")}: bookings@gistykitchen.co.ke`}
@@ -308,7 +314,7 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
             <a
               href="tel:+254700000000"
               aria-label={`${tp("contactPhoneLabel", "Phone")}: +254 700 000 000`}
-              className="font-medium transition-opacity hover:opacity-75"
+              className="font-medium transition-opacity hover:opacity-75 whitespace-nowrap"
               style={{ color: "var(--gk-text-body)" }}
             >
               +254 700 000 000
@@ -318,7 +324,7 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
 
         <div className="mt-8 space-y-2.5">
           <p
-            className="m-0 text-center text-[11px] font-bold uppercase tracking-wider opacity-75"
+            className="m-0 text-center text-[10px] sm:text-[11px] font-bold uppercase tracking-wider opacity-75"
             style={{ color: "var(--gk-red)" }}
           >
             {tp(
@@ -339,7 +345,7 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
               {[0, 1].map((copy) => (
                 <div
                   key={copy}
-                  className="flex shrink-0 gap-3 pr-3"
+                  className="flex shrink-0 gap-2 sm:gap-3 pr-2 sm:pr-3"
                   role="list"
                   aria-hidden={copy === 1 ? "true" : undefined}
                 >
@@ -350,9 +356,8 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
                       <div
                         key={badge.id}
                         title={badge.name}
-                        className="flex w-56 shrink-0 items-center justify-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left"
+                        className="flex w-44 sm:w-56 shrink-0 items-center justify-center gap-2 sm:gap-2.5 rounded-xl px-2.5 sm:px-3.5 py-2 sm:py-2.5 text-left"
                         style={{
-                          // Warm-charcoal surface in dark mode — matches --gk-surface
                           backgroundColor:
                             theme === "dark"
                               ? "rgba(255, 255, 255, 0.06)"
@@ -366,18 +371,29 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
                             alt=""
                             aria-hidden="true"
                             loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
                             onError={() =>
                               setFailedLogos((prev) => ({
                                 ...prev,
                                 [badge.id]: true,
                               }))
                             }
-                            className="h-8 w-12 shrink-0 rounded bg-white/95 object-contain p-1"
+                            style={{
+                              height: "1.75rem",
+                              width: "2.5rem",
+                              flexShrink: 0,
+                              borderRadius: "0.25rem",
+                              backgroundColor: "rgba(255,255,255,0.95)",
+                              objectFit: "contain",
+                              padding: "0.125rem",
+                              display: "block",
+                            }}
                           />
                         ) : (
                           <span
                             aria-hidden="true"
-                            className="inline-flex h-8 shrink-0 items-center justify-center rounded px-2 text-[11px] font-extrabold tracking-wide"
+                            className="inline-flex h-7 shrink-0 items-center justify-center rounded px-1.5 text-[10px] sm:text-[11px] font-extrabold tracking-wide"
                             style={{
                               backgroundColor: "var(--gk-red-soft)",
                               color: "var(--gk-red)",
@@ -386,7 +402,7 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
                             {badge.badgeMark}
                           </span>
                         )}
-                        <span className="truncate text-xs font-semibold opacity-90">
+                        <span className="min-w-0 flex-1 truncate text-[10px] sm:text-xs font-semibold opacity-90">
                           {badge.shortLabel}
                         </span>
                       </div>
@@ -398,9 +414,9 @@ export default function Footer({ onSelectPage, onOpenPortal }) {
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 items-center gap-2 text-center text-xs opacity-75 sm:grid-cols-[1fr_auto_1fr]">
-          <p className="m-0 sm:col-start-2">{copyrightText}</p>
-          <div className="flex items-center justify-center gap-4 sm:col-start-3 sm:justify-self-end">
+        <div className="mt-8 grid grid-cols-1 items-center gap-2 text-center text-[11px] sm:text-xs opacity-75 sm:grid-cols-[1fr_auto_1fr]">
+          <p className="m-0 sm:col-start-2 break-words">{copyrightText}</p>
+          <div className="flex items-center justify-center gap-3 sm:gap-4 flex-wrap sm:col-start-3 sm:justify-self-end">
             <button
               type="button"
               onClick={() => navigateTo("privacy")}

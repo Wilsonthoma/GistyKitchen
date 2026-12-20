@@ -404,7 +404,7 @@ export default function HowItWorksSection() {
                         className="mb-1.5 text-lg lg:text-xl font-bold break-words"
                         style={{
                           fontFamily: "var(--gk-font-heading)",
-                          color: "var(--gk-black)",
+                          color: "var(--gk-black)",9
                         }}
                       >
                         {step.title}
